@@ -22,3 +22,14 @@ export function pastilles(actions) {
   const paris = (actions.defis ?? 0) + (actions.paris ?? 0)
   return { fil, paris, total: fil + paris }
 }
+
+/**
+ * Bouton retour du téléphone : historique à deux niveaux (page de départ, puis une autre page).
+ * Retour depuis n'importe quelle page = page de départ ; retour depuis la page de départ = sortie de l'app.
+ * @returns {'aucune' | 'empiler' | 'remplacer' | 'revenir'}
+ */
+export function transition(courante, cible, depart = PAGE_DEPART) {
+  if (courante === cible) return 'aucune'
+  if (cible === depart) return 'revenir'
+  return courante === depart ? 'empiler' : 'remplacer'
+}

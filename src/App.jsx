@@ -17,8 +17,8 @@ import { useResultats } from './resultats/useResultats.js'
 import { PageClassements } from './classements/PageClassements.jsx'
 import { PageRecords } from './records/PageRecords.jsx'
 import { PageParis } from './paris/PageParis.jsx'
-import { PAGE_DEPART } from './pages/navigation.js'
 import { useActions } from './pages/useActions.js'
+import { usePage } from './pages/usePage.js'
 import { Empty } from './ui/atomes.jsx'
 
 function Accueil({ children }) {
@@ -76,7 +76,7 @@ function AppConnectee({ themeDepart }) {
 function Application({ session, profil, setProfil, themeDepart }) {
   const userId = session.user.id
   const [theme, setTheme] = useState(themeDepart)
-  const [page, setPage] = useState(PAGE_DEPART)
+  const [page, allerA] = usePage()
   const [invitation, setInvitation] = useState(CODE_INVITATION)
   const { groupes, groupe, recharger } = useGroupes(userId, profil?.groupe_courant)
   const pastilles = useActions(groupe?.id, page)
@@ -87,16 +87,16 @@ function Application({ session, profil, setProfil, themeDepart }) {
     if (groupe === undefined) return <p className="discret">Chargement…</p>
     if (groupe === null) return <SansGroupe onChange={async () => { const { profil: p } = await lireMonProfil(userId); setProfil(p); recharger() }} />
     if (page === 'groupe') return <PageGroupe key={groupe.id} groupe={groupe} groupes={groupes} userId={userId} onChange={recharger} onProfil={majProfil} />
-    return <EspaceGroupe key={groupe.id} page={page} groupe={groupe} userId={userId} allerA={setPage} />
+    return <EspaceGroupe key={groupe.id} page={page} groupe={groupe} userId={userId} allerA={allerA} />
   }
 
   return (
-    <Coquille page={page} allerA={setPage} profil={profil} nomGroupe={groupe?.nom} pastilles={pastilles}>
+    <Coquille page={page} allerA={allerA} profil={profil} nomGroupe={groupe?.nom} pastilles={pastilles}>
       {contenu()}
       {invitation && profil && (
         <RejoindreParLien code={invitation} onFini={(id) => {
           setInvitation(null)
-          if (id) { majProfil({ groupe_courant: id }); recharger(); setPage('fil') }
+          if (id) { majProfil({ groupe_courant: id }); recharger(); allerA('fil') }
         }} />
       )}
     </Coquille>
