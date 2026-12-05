@@ -1,6 +1,7 @@
 -- 99_tests_rls.sql : vérifie les droits. Tout se passe dans une transaction annulée à la fin :
 -- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor.
--- Succès : le message « Tests RLS : tout est vert ». Échec : une erreur qui nomme le test.
+-- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
+-- Échec : une erreur « ÉCHEC … » qui nomme le test.
 -- S2 : profils et registre. Les 4 rôles (propriétaire, membre, étranger, membre retiré) arrivent avec les groupes en S3.
 
 begin;
@@ -16,7 +17,7 @@ end $$;
 
 -- ===== En tant que A =====
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true); end $$;
 
 do $$
 declare n int;
@@ -69,7 +70,7 @@ end $$;
 -- ===== En tant qu'anonyme =====
 reset role;
 set local role anon;
-select set_config('request.jwt.claims', '{"role":"anon"}', true);
+do $$ begin perform set_config('request.jwt.claims', '{"role":"anon"}', true); end $$;
 
 do $$ begin
   begin
@@ -83,5 +84,5 @@ do $$ begin
 end $$;
 
 reset role;
-do $$ begin raise notice 'Tests RLS : tout est vert'; end $$;
+select 'Tests RLS : tout est vert' as resultat;
 rollback;
