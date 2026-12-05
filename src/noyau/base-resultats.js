@@ -31,7 +31,8 @@ export const saisirResultat = (groupeId, disciplineId, camps) =>
   rpc('saisir_resultat', { p_groupe: groupeId, p_discipline: disciplineId, p_camps: camps })
 export const confirmerResultat = (id) => rpc('confirmer_resultat', { p_resultat: id })
 export const contesterResultat = (id, motif) => rpc('contester_resultat', { p_resultat: id, p_motif: motif })
-export const corrigerResultat = (id, camps) => rpc('corriger_resultat', { p_resultat: id, p_camps: camps })
+export const corrigerResultat = (id, camps, disciplineId) =>
+  rpc('corriger_resultat', { p_resultat: id, p_camps: camps, p_discipline: disciplineId })
 export const annulerResultat = (id) => rpc('annuler_resultat', { p_resultat: id })
 
 /** Soirée ouverte (ou dernière terminée) et son bilan. */

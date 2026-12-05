@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
 -- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 05).
--- À jouer après 01 à 10. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- À jouer après 01 à 11. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -261,6 +261,44 @@ begin
   exception when raise_exception then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
 end $$;
 
+-- ===== Correction avec changement de discipline : babyfoot -> ping-pong, puis retour =====
+do $$
+declare r uuid := current_setting('test.r1')::uuid; d uuid := current_setting('test.baby')::uuid; pp uuid;
+begin
+  select id into pp from public.disciplines where groupe_id = current_setting('test.g')::uuid and nom = 'Ping-pong';
+  perform set_config('test.pp', pp::text, true);
+  perform public.corriger_resultat(r, jsonb_build_array(
+    jsonb_build_object('joueurs', jsonb_build_array(current_setting('test.jm')), 'rang', 2, 'score', 8),
+    jsonb_build_object('joueurs', jsonb_build_array(current_setting('test.jp')), 'rang', 1, 'score', 10)), pp);
+  if (select discipline_id from public.resultats where id = r) <> pp then raise exception 'ÉCHEC correction_discipline'; end if;
+  if exists (select 1 from public.elo_joueurs where discipline_id = d) then raise exception 'ÉCHEC correction_discipline_elo_ancien'; end if;
+end $$;
+
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$
+declare r uuid := current_setting('test.r1')::uuid; d uuid := current_setting('test.baby')::uuid; pp uuid := current_setting('test.pp')::uuid;
+begin
+  perform public.confirmer_resultat(r);
+  if (select count(*) from public.elo_joueurs where discipline_id = pp) <> 2 then raise exception 'ÉCHEC correction_discipline_elo_nouveau'; end if;
+  perform public.corriger_resultat(r, jsonb_build_array(
+    jsonb_build_object('joueurs', jsonb_build_array(current_setting('test.jm')), 'rang', 2, 'score', 8),
+    jsonb_build_object('joueurs', jsonb_build_array(current_setting('test.jp')), 'rang', 1, 'score', 10)), d);
+end $$;
+
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true); end $$;
+do $$
+declare r uuid := current_setting('test.r1')::uuid; d uuid := current_setting('test.baby')::uuid; pp uuid := current_setting('test.pp')::uuid;
+begin
+  perform public.confirmer_resultat(r);
+  if exists (select 1 from public.elo_joueurs where discipline_id = pp) then raise exception 'ÉCHEC correction_retour_elo_ancien'; end if;
+  if (select valeur from public.elo_joueurs where discipline_id = d and joueur_id = current_setting('test.jp')::uuid) <> 1016
+  then raise exception 'ÉCHEC correction_retour_elo'; end if;
+end $$;
+
 reset role;
 set local role authenticated;
 do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
@@ -338,6 +376,10 @@ begin
     jsonb_build_object('joueurs', jsonb_build_array(current_setting('test.jp')), 'rang', 1, 'score', 10),
     jsonb_build_object('joueurs', jsonb_build_array(current_setting('test.jm')), 'rang', 2, 'score', 4)))::text, true);
   if (select soiree_id from public.resultats where id = current_setting('test.r3')::uuid) is distinct from s then raise exception 'ÉCHEC rattachement_soiree'; end if;
+  -- Match nul pendant la soirée : ce n'est une victoire pour personne.
+  perform set_config('test.r4', public.saisir_resultat(g, current_setting('test.baby')::uuid, jsonb_build_array(
+    jsonb_build_object('joueurs', jsonb_build_array(current_setting('test.jp')), 'rang', 1, 'score', 10),
+    jsonb_build_object('joueurs', jsonb_build_array(current_setting('test.jm')), 'rang', 1, 'score', 10)))::text, true);
 end $$;
 
 reset role;
@@ -350,6 +392,9 @@ begin
   if (select joueur_id from public.v_records_historique where discipline_id = d and en_cours) <> current_setting('test.jm')::uuid
   then raise exception 'ÉCHEC record_sans_preuve'; end if;
   perform public.confirmer_resultat(current_setting('test.r3')::uuid);
+  perform public.confirmer_resultat(current_setting('test.r4')::uuid);
+  if (select victoires from public.v_bilan_soiree where soiree_id = current_setting('test.s')::uuid and joueur_id = current_setting('test.jm')::uuid) <> 0
+  then raise exception 'ÉCHEC bilan_nul_pas_victoire'; end if;
   if (select victoires from public.v_bilan_soiree where soiree_id = current_setting('test.s')::uuid and joueur_id = current_setting('test.jp')::uuid) <> 1
   then raise exception 'ÉCHEC bilan_soiree'; end if;
   perform public.fermer_soiree(current_setting('test.s')::uuid);
@@ -614,7 +659,7 @@ begin
   if (select role from public.membres where groupe_id = g and user_id = '00000000-0000-0000-0000-00000000000b') <> 'proprietaire'
   then raise exception 'ÉCHEC transmission_proprietaire'; end if;
   if (select nom from public.v_joueurs where id = current_setting('test.jp')::uuid) <> 'Ancien membre' then raise exception 'ÉCHEC ancien_membre'; end if;
-  if (select count(*) from public.resultats where groupe_id = g and statut = 'confirme') <> 3 then raise exception 'ÉCHEC historique_garde'; end if;
+  if (select count(*) from public.resultats where groupe_id = g and statut = 'confirme') <> 4 then raise exception 'ÉCHEC historique_garde'; end if;
   if exists (select 1 from public.groupes where nom = 'Solo') then raise exception 'ÉCHEC groupe_solo_supprime'; end if;
 end $$;
 

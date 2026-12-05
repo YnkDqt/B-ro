@@ -92,7 +92,7 @@ export function PageFil({ groupe, userId, donnees, allerA }) {
             <p className="discret">Le résultat repasse en attente : l’autre équipe devra le confirmer à nouveau.</p>
             <Saisie groupe={groupe} userId={userId} resultats={resultats} elo={elo} initial={initialCorrection(action.element)}
               libelleBouton="Envoyer la correction"
-              onValider={(_disciplineId, camps) => executer(corrigerResultat(action.element.id, camps))} />
+              onValider={(disciplineId, camps) => executer(corrigerResultat(action.element.id, camps, disciplineId))} />
           </>
         )}
       </Modal>
