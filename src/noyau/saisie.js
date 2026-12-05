@@ -42,7 +42,6 @@ export function messageErreurAuth(erreur) {
   if (code === 'user_already_exists' || code === 'email_exists') return 'Un compte existe déjà avec cette adresse. Connecte-toi.'
   if (code === 'weak_password') return 'Mot de passe trop faible. Allonge-le.'
   if (code === 'email_not_confirmed') return 'Compte créé, mais Supabase demande une confirmation par e-mail : préviens Ynk.'
-  if (code === 'captcha_failed') return 'Vérification anti-robot refusée. Refais-la puis réessaie.'
   if (code === 'signup_disabled') return 'Les inscriptions sont fermées pour le moment.'
   if (code === 'over_request_rate_limit' || erreur?.status === 429) return 'Trop de tentatives. Attends une minute avant de réessayer.'
   return 'Ça n’a pas marché. Vérifie ta connexion et réessaie.'

@@ -361,4 +361,3 @@ button.option-pari { cursor: pointer; }
 .onglet__icone { position: relative; display: inline-flex; }
 .onglet__icone .pastille-nav { position: absolute; top: -6px; right: -12px; }
 .rail__lien .pastille-nav { margin-left: auto; }
-.captcha { min-height: 65px; display: flex; justify-content: center; }
