@@ -33,3 +33,16 @@ export const confirmerResultat = (id) => rpc('confirmer_resultat', { p_resultat:
 export const contesterResultat = (id, motif) => rpc('contester_resultat', { p_resultat: id, p_motif: motif })
 export const corrigerResultat = (id, camps) => rpc('corriger_resultat', { p_resultat: id, p_camps: camps })
 export const annulerResultat = (id) => rpc('annuler_resultat', { p_resultat: id })
+
+/** Soirée ouverte (ou dernière terminée) et son bilan. */
+export async function chargerSoiree(groupeId) {
+  const { data, error } = await supabase.from('soirees').select('id, nom, debut, fin')
+    .eq('groupe_id', groupeId).order('debut', { ascending: false }).limit(1)
+  const soiree = data?.[0] ?? null
+  if (error || !soiree) return { soiree: null, bilan: [], erreur: error }
+  const b = await supabase.from('v_bilan_soiree').select('joueur_id, nom, matchs, victoires, total').eq('soiree_id', soiree.id)
+  return { soiree, bilan: b.data ?? [], erreur: b.error }
+}
+
+export const ouvrirSoiree = (groupeId, nom) => rpc('ouvrir_soiree', { p_groupe: groupeId, p_nom: nom })
+export const fermerSoiree = (id) => rpc('fermer_soiree', { p_soiree: id })

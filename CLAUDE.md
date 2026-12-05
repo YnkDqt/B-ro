@@ -66,11 +66,12 @@ Pas de connecteur MCP ni d'IA en V1.
 10. `localStorage` : session Supabase = 2e exception.
 11. Clé : `VITE_SUPABASE_PUBLISHABLE_KEY` (les clés anon / service_role sont dépréciées d'ici fin 2026).
 12. Ordinateur : rail latéral. 13. Polices hébergées.
+14. Ex æquo (05/12/2026) : dans tous les jeux, jeux de société compris (Monopoly…), plusieurs joueurs peuvent finir à la même place, y compris premiers (partie longue, victoire partagée). Saisie « chacun pour soi » avec places libres ; rangs de compétition (1, 1, 3) ; Elo : 0,5 entre ex æquo.
 
 À intégrer au modèle (phase 1) : table `camps` (rang, score) ; Elo des paires par clé de camp ; règles Elo à écrire pour défi, mêlée à la performance, 3 camps ou plus, ex æquo (départage par date de saisie) ; une performance sans preuve n'est jamais un record ; l'historique des records se calcule depuis les performances avec preuve, sans table de saisie.
 
 ## Plan V1
-S1 cadrage et maquette (fait) · S2 socle (fait) · S3 groupes, joueurs, invitations, RLS et tests · S4 disciplines, saisie, confirmation, contestation · S5 Elo, classements, Fil (S3 à S5 faites le 05/12/2026) · **S6 preuves, records, Mur des records** · S7 soirée, suppression de compte, test à deux comptes, puis Ynk invite son cercle · S8 paris, gages, défis à distance · S9 notifications, export, finitions.
+S1 cadrage et maquette (fait) · S2 socle (fait) · S3 groupes, joueurs, invitations, RLS et tests · S4 disciplines, saisie, confirmation, contestation · S5 Elo, classements, Fil · S6 preuves, records, Mur des records · S7 soirée, suppression de compte, test à deux comptes, puis Ynk invite son cercle (S3 à S7 faites le 05/12/2026) · **S8 paris, gages, défis à distance** · S9 notifications, export, finitions.
 
 ## Session 2 : socle (faite)
 But : Ynk se connecte depuis son téléphone sur une page déployée.

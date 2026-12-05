@@ -1,22 +1,26 @@
 import { useState } from 'react'
 import { moyenne, texteDelta, variationsElo, ELO_DEPART } from '../classements/elo.js'
 import { Btn, Tuile } from '../ui/atomes.jsx'
+import { campsDepuisPlaces, erreurPlaces, rangsDeCompetition } from './places.js'
 import { construireCamps, dernieresEquipes, erreurSaisie } from './regles.js'
+import { SaisieLibre } from './SaisieLibre.jsx'
 
 const vides = (taille) => [Array(taille).fill(''), Array(taille).fill('')]
 
 /**
  * Saisie rapide : discipline, format, équipes, qui a gagné, score des perdants.
- * initial (correction) : { disciplineId, equipes, gagnant, scores }.
+ * Deux formes : équipes (1 contre 1, 2 contre 2) ou chacun pour soi (2 à 8 joueurs, ex æquo à toute place).
+ * initial (correction) : { disciplineId, equipes, gagnant, scores } ou { disciplineId, places }.
  */
 export function Saisie({ groupe, userId, resultats, elo, initial, libelleBouton = 'Enregistrer', onValider }) {
-  const disciplines = groupe.disciplines.filter((d) => !d.archivee || d.id === initial?.disciplineId)
+  const disciplines = groupe.disciplines.filter((d) => d.mode !== 'performance' && (!d.archivee || d.id === initial?.disciplineId))
   const joueurs = groupe.joueurs.filter((j) => j.actif)
   const moi = groupe.joueurs.find((j) => j.user_id === userId)?.id ?? ''
   const [disciplineId, setDisciplineId] = useState(initial?.disciplineId ?? disciplines[0]?.id)
   const [equipes, setEquipes] = useState(initial?.equipes ?? [[moi], ['']])
   const [gagnant, setGagnant] = useState(initial?.gagnant ?? null)
   const [scores, setScores] = useState(initial?.scores ?? [null, null])
+  const [places, setPlaces] = useState(initial?.places ?? null) // null = équipes
   const [erreur, setErreur] = useState(null)
   const [occupe, setOccupe] = useState(false)
 
@@ -30,6 +34,8 @@ export function Saisie({ groupe, userId, resultats, elo, initial, libelleBouton 
   const perdant = gagnant === 0 ? 1 : gagnant === 1 ? 0 : null
 
   function choisirFormat(t) {
+    if (t === 'libre') return setPlaces([{ joueur: moi, place: 1, score: null }, { joueur: '', place: 2, score: null }])
+    setPlaces(null)
     setEquipes(t === 'memes' ? memes : (() => { const v = vides(t); v[0][0] = moi; return v })())
     setGagnant(null)
   }
@@ -48,13 +54,16 @@ export function Saisie({ groupe, userId, resultats, elo, initial, libelleBouton 
   const apercu = pret && gagnant !== 'egalite'
     ? variationsElo(equipes.map((e, i) => ({ moy: moyenne(e.map(eloDe)), rang: gagnant === i ? 1 : 2 })))
     : null
+  const apercuLibre = places && !erreurPlaces(places)
+    ? variationsElo(places.map((p, i) => ({ moy: eloDe(p.joueur), rang: rangsDeCompetition(places)[i] })))
+    : null
   const resume = gagnant === null ? '' : gagnant === 'egalite' ? ' (égalité)' : scores.some((s) => s !== null) ? ` ${scores.map((s) => s ?? '–').join(' / ')}` : ''
 
   async function enregistrer() {
-    const msg = erreurSaisie({ equipes, gagnant })
+    const msg = places ? erreurPlaces(places) : erreurSaisie({ equipes, gagnant })
     if (msg) return setErreur(msg)
     setOccupe(true)
-    const err = await onValider(disciplineId, construireCamps({ equipes, gagnant, scores }))
+    const err = await onValider(disciplineId, places ? campsDepuisPlaces(places) : construireCamps({ equipes, gagnant, scores }))
     setOccupe(false)
     setErreur(err)
   }
@@ -69,10 +78,23 @@ export function Saisie({ groupe, userId, resultats, elo, initial, libelleBouton 
         ))}
       </div>
       <div className="choix" role="group" aria-label="Format">
-        <Tuile titre="1 contre 1" actif={taille === 1} onClick={() => choisirFormat(1)} />
-        <Tuile titre="2 contre 2" actif={taille === 2} onClick={() => choisirFormat(2)} />
+        <Tuile titre="1 contre 1" actif={!places && taille === 1} onClick={() => choisirFormat(1)} />
+        <Tuile titre="2 contre 2" actif={!places && taille === 2} onClick={() => choisirFormat(2)} />
+        <Tuile titre="Chacun pour soi" actif={Boolean(places)} onClick={() => choisirFormat('libre')} />
         {memes && <Tuile titre="Mêmes équipes" onClick={() => choisirFormat('memes')} />}
       </div>
+
+      {places ? (
+        <>
+          <SaisieLibre places={places} setPlaces={setPlaces} joueurs={joueurs} />
+          {apercuLibre && (
+            <p className="discret">Une fois confirmé par un autre joueur : {places.map((p, i) => (
+              <span key={i}>{i > 0 && ', '}<b>{nomDe(p.joueur)}</b> <span className={`chiffre ${apercuLibre[i] > 0.5 ? 'ok' : apercuLibre[i] < -0.5 ? 'ko' : ''}`}>{texteDelta(apercuLibre[i])}</span></span>
+            ))}.</p>
+          )}
+        </>
+      ) : (
+      <>
 
       <div className="equipes">
         {equipes.map((e, i) => (
@@ -131,9 +153,11 @@ export function Saisie({ groupe, userId, resultats, elo, initial, libelleBouton 
           <b>{nomEquipe(equipes[perdant])}</b> <span className="chiffre ko">{texteDelta(apercu[perdant])}</span>.
         </p>
       )}
+      </>
+      )}
       {erreur && <p className="ko" role="alert">{erreur}</p>}
       <Btn variante="primaire" plein className="btn--grand" disabled={occupe} onClick={enregistrer}>
-        {occupe ? 'Enregistrement…' : `${libelleBouton}${resume}`}
+        {occupe ? 'Enregistrement…' : `${libelleBouton}${places ? '' : resume}`}
       </Btn>
     </div>
   )

@@ -21,7 +21,7 @@ export async function chargerGroupe(groupeId) {
   const [membres, joueurs, disciplines] = await Promise.all([
     supabase.from('membres').select('user_id, role, statut, rejoint_le').eq('groupe_id', groupeId),
     supabase.from('v_joueurs').select('id, user_id, nom, invite, actif').eq('groupe_id', groupeId),
-    supabase.from('disciplines').select('id, nom, score_victoire, archivee').eq('groupe_id', groupeId).order('nom'),
+    supabase.from('disciplines').select('id, nom, score_victoire, archivee, mode, unite').eq('groupe_id', groupeId).order('nom'),
   ])
   const erreur = membres.error ?? joueurs.error ?? disciplines.error
   if (erreur) return { erreur }
@@ -44,8 +44,10 @@ export async function choisirGroupeCourant(userId, groupeId) {
   return { erreur: error }
 }
 
-export async function ajouterDiscipline(groupeId, nom, scoreVictoire) {
-  const { error } = await supabase.from('disciplines').insert({ groupe_id: groupeId, nom, score_victoire: scoreVictoire })
+/** unite : null (match), 'temps' ou 'points' (performance). */
+export async function ajouterDiscipline(groupeId, nom, scoreVictoire, unite) {
+  const { error } = await supabase.from('disciplines')
+    .insert({ groupe_id: groupeId, nom, score_victoire: scoreVictoire, mode: unite ? 'performance' : 'match', unite })
   return { erreur: error }
 }
 

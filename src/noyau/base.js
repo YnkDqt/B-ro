@@ -28,3 +28,8 @@ export async function enregistrerPseudo(userId, pseudo) {
   const { data, error } = await supabase.from('profils').update({ pseudo }).eq('id', userId).select('id, pseudo, avatar_chemin, groupe_courant').single()
   return { profil: data, erreur: error }
 }
+
+export async function supprimerMonCompte() {
+  const { error } = await supabase.rpc('supprimer_mon_compte')
+  return { erreur: error }
+}

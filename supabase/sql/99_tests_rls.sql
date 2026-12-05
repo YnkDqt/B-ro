@@ -1,5 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
 -- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 05).
+-- À jouer après 01 à 07.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
 -- 4 comptes : P propriétaire, M membre, E étranger, R membre retiré.
@@ -267,6 +268,126 @@ declare r2 uuid := current_setting('test.r2')::uuid;
 begin
   perform public.annuler_resultat(r2);
   if (select statut from public.resultats where id = r2) <> 'annule' then raise exception 'ÉCHEC annulation'; end if;
+end $$;
+
+-- ===== S6 : performances, preuves, records =====
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid := current_setting('test.g')::uuid; d uuid; p1 uuid;
+begin
+  insert into public.disciplines (groupe_id, nom, mode, unite) values (g, '5 km', 'performance', 'temps') returning id into d;
+  perform set_config('test.d5', d::text, true);
+  insert into storage.objects (bucket_id, name, owner, owner_id) values ('preuves', g || '/m1.jpg', auth.uid(), auth.uid()::text);
+  begin
+    perform public.saisir_resultat(g, d, jsonb_build_array(
+      jsonb_build_object('joueurs', jsonb_build_array(current_setting('test.jm')), 'rang', 1),
+      jsonb_build_object('joueurs', jsonb_build_array(current_setting('test.jp')), 'rang', 2)));
+    raise exception 'ÉCHEC match_sur_performance';
+  exception when raise_exception then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
+  p1 := public.saisir_performance(g, d, current_setting('test.jm')::uuid, 1308, null, g || '/m1.jpg');
+  perform set_config('test.p1', p1::text, true);
+  if public.peut_confirmer_perf(p1) then raise exception 'ÉCHEC perf_auto_confirmation'; end if;
+end $$;
+
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid := current_setting('test.g')::uuid;
+begin
+  if (select count(*) from public.performances) + (select count(*) from storage.objects) <> 0 then raise exception 'ÉCHEC etranger_preuves'; end if;
+  begin
+    insert into storage.objects (bucket_id, name, owner, owner_id) values ('preuves', g || '/e.jpg', auth.uid(), auth.uid()::text);
+    raise exception 'ÉCHEC etranger_envoie_preuve';
+  exception when insufficient_privilege then null; end;
+  begin
+    insert into storage.objects (bucket_id, name, owner, owner_id) values ('preuves', 'pas-un-uuid/e.jpg', auth.uid(), auth.uid()::text);
+    raise exception 'ÉCHEC dossier_invalide';
+  exception when insufficient_privilege then null; end;
+end $$;
+
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid := current_setting('test.g')::uuid; d uuid := current_setting('test.d5')::uuid; p2 uuid; s uuid;
+begin
+  if (select count(*) from storage.objects) <> 1 then raise exception 'ÉCHEC membre_voit_preuve'; end if;
+  perform public.confirmer_performance(current_setting('test.p1')::uuid);
+  if (select count(*) from public.v_records_historique where discipline_id = d and en_cours) <> 1 then raise exception 'ÉCHEC record_cree'; end if;
+  -- Meilleure mais sans preuve : pas un record.
+  p2 := public.saisir_performance(g, d, current_setting('test.jp')::uuid, 1290);
+  perform set_config('test.p2', p2::text, true);
+  begin
+    perform public.ajouter_preuve(p2, g || '/m1.jpg');
+    raise exception 'ÉCHEC preuve_d_autrui';
+  exception when raise_exception then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
+  begin
+    perform public.retirer_preuve(current_setting('test.p1')::uuid);
+    raise exception 'ÉCHEC retirer_preuve_d_autrui';
+  exception when raise_exception then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
+  delete from storage.objects where name = g || '/m1.jpg';
+  if (select count(*) from storage.objects) <> 1 then raise exception 'ÉCHEC suppression_preuve_d_autrui'; end if;
+
+  -- Soirée : un résultat saisi pendant la soirée lui est rattaché.
+  s := public.ouvrir_soiree(g, '');
+  if public.ouvrir_soiree(g, 'Autre') <> s then raise exception 'ÉCHEC une_seule_soiree'; end if;
+  perform set_config('test.s', s::text, true);
+  perform set_config('test.r3', public.saisir_resultat(g, current_setting('test.baby')::uuid, jsonb_build_array(
+    jsonb_build_object('joueurs', jsonb_build_array(current_setting('test.jp')), 'rang', 1, 'score', 10),
+    jsonb_build_object('joueurs', jsonb_build_array(current_setting('test.jm')), 'rang', 2, 'score', 4)))::text, true);
+  if (select soiree_id from public.resultats where id = current_setting('test.r3')::uuid) is distinct from s then raise exception 'ÉCHEC rattachement_soiree'; end if;
+end $$;
+
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid := current_setting('test.g')::uuid; d uuid := current_setting('test.d5')::uuid;
+begin
+  perform public.confirmer_performance(current_setting('test.p2')::uuid);
+  if (select joueur_id from public.v_records_historique where discipline_id = d and en_cours) <> current_setting('test.jm')::uuid
+  then raise exception 'ÉCHEC record_sans_preuve'; end if;
+  perform public.confirmer_resultat(current_setting('test.r3')::uuid);
+  if (select victoires from public.v_bilan_soiree where soiree_id = current_setting('test.s')::uuid and joueur_id = current_setting('test.jp')::uuid) <> 1
+  then raise exception 'ÉCHEC bilan_soiree'; end if;
+  perform public.fermer_soiree(current_setting('test.s')::uuid);
+  -- M retire sa preuve : le record disparaît.
+  delete from storage.objects where name = g || '/m1.jpg';
+  perform public.retirer_preuve(current_setting('test.p1')::uuid);
+  if exists (select 1 from public.v_records_historique where discipline_id = d) then raise exception 'ÉCHEC record_sans_preuve_apres_retrait'; end if;
+end $$;
+
+-- ===== S7 : suppression de compte =====
+-- P supprime son compte : M devient propriétaire, l'historique reste sous « Ancien membre ».
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true); end $$;
+do $$ begin perform public.supprimer_mon_compte(); end $$;
+-- E crée un groupe seul puis supprime son compte : le groupe disparaît avec ses données.
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid;
+begin
+  g := public.creer_groupe('Solo');
+  perform public.ouvrir_soiree(g, 'Seul');
+  perform public.supprimer_mon_compte();
+end $$;
+
+reset role;
+do $$
+declare g uuid := current_setting('test.g')::uuid;
+begin
+  if exists (select 1 from auth.users where id = '00000000-0000-0000-0000-00000000000a') then raise exception 'ÉCHEC compte_supprime'; end if;
+  if (select role from public.membres where groupe_id = g and user_id = '00000000-0000-0000-0000-00000000000b') <> 'proprietaire'
+  then raise exception 'ÉCHEC transmission_proprietaire'; end if;
+  if (select nom from public.v_joueurs where id = current_setting('test.jp')::uuid) <> 'Ancien membre' then raise exception 'ÉCHEC ancien_membre'; end if;
+  if (select count(*) from public.resultats where groupe_id = g and statut = 'confirme') <> 2 then raise exception 'ÉCHEC historique_garde'; end if;
+  if exists (select 1 from public.groupes where nom = 'Solo') then raise exception 'ÉCHEC groupe_solo_supprime'; end if;
 end $$;
 
 -- ===== Anonyme =====

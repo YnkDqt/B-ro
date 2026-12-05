@@ -1,0 +1,55 @@
+// Accès base : performances, preuves (bucket privé « preuves ») et Mur des records.
+import { supabase } from './supabase.js'
+
+const BUCKET = 'preuves'
+const rpc = async (nom, args) => {
+  const { data, error } = await supabase.rpc(nom, args)
+  return { data, erreur: error }
+}
+
+/** Envoie une preuve déjà réduite. Chemin : <groupe>/<identifiant>.jpg */
+export async function envoyerPreuve(groupeId, blob) {
+  const chemin = `${groupeId}/${crypto.randomUUID()}.jpg`
+  const { error } = await supabase.storage.from(BUCKET).upload(chemin, blob, { contentType: 'image/jpeg' })
+  return { chemin: error ? null : chemin, erreur: error }
+}
+
+export async function effacerFichierPreuve(chemin) {
+  const { error } = await supabase.storage.from(BUCKET).remove([chemin])
+  return { erreur: error }
+}
+
+/** Adresse temporaire (10 minutes) pour afficher une preuve. */
+export async function adressePreuve(chemin) {
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(chemin, 600)
+  return { url: data?.signedUrl ?? null, erreur: error }
+}
+
+export async function chargerPerformances(groupeId) {
+  const [perfs, historique, champions] = await Promise.all([
+    supabase.from('performances')
+      .select('id, discipline_id, joueur_id, valeur, realise_le, saisi_par, saisi_le, statut, motif, preuve_chemin, preuve_par, confirme_par')
+      .eq('groupe_id', groupeId).neq('statut', 'annule').order('saisi_le', { ascending: false }).limit(50),
+    supabase.from('v_records_historique').select('id, discipline_id, joueur_id, nom, valeur, unite, realise_le, saisi_le, en_cours')
+      .eq('groupe_id', groupeId).order('saisi_le', { ascending: false }),
+    supabase.from('v_champions').select('saison, joueur_id, nom, total').eq('groupe_id', groupeId).order('saison', { ascending: false }),
+  ])
+  return {
+    performances: perfs.data ?? [], historique: historique.data ?? [], champions: champions.data ?? [],
+    erreur: perfs.error ?? historique.error ?? champions.error,
+  }
+}
+
+/** Mes preuves (pour les effacer avant la suppression de compte). */
+export async function cheminsDeMesPreuves(userId) {
+  const { data } = await supabase.from('performances').select('preuve_chemin').eq('preuve_par', userId)
+  return (data ?? []).map((p) => p.preuve_chemin).filter(Boolean)
+}
+
+export const saisirPerformance = (groupeId, disciplineId, joueurId, valeur, preuve) =>
+  rpc('saisir_performance', { p_groupe: groupeId, p_discipline: disciplineId, p_joueur: joueurId, p_valeur: valeur, p_preuve: preuve })
+export const ajouterPreuve = (id, chemin) => rpc('ajouter_preuve', { p_perf: id, p_chemin: chemin })
+export const retirerPreuve = (id) => rpc('retirer_preuve', { p_perf: id })
+export const confirmerPerformance = (id) => rpc('confirmer_performance', { p_perf: id })
+export const contesterPerformance = (id, motif) => rpc('contester_performance', { p_perf: id, p_motif: motif })
+export const annulerPerformance = (id) => rpc('annuler_performance', { p_perf: id })

@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useState } from 'react'
-import { chargerClassements, chargerResultats } from '../noyau/base-resultats.js'
+import { chargerPerformances } from '../noyau/base-records.js'
+import { chargerClassements, chargerResultats, chargerSoiree } from '../noyau/base-resultats.js'
 
-/** Résultats récents et classements du groupe ; rechargés à la demande et au retour sur l'app. */
+/** Résultats, performances, records et classements du groupe ; rechargés à la demande et au retour sur l'app. */
 export function useResultats(groupeId) {
-  const [etat, setEtat] = useState({ pret: false, resultats: [], variations: [], elo: [], saison: [], erreur: null })
+  const [etat, setEtat] = useState({ pret: false, resultats: [], variations: [], elo: [], saison: [], performances: [], historique: [], champions: [], soiree: null, bilan: [], erreur: null })
   const [tour, setTour] = useState(0)
   const recharger = useCallback(() => setTour((t) => t + 1), [])
 
   useEffect(() => {
     let actif = true
-    Promise.all([chargerResultats(groupeId), chargerClassements(groupeId)]).then(([r, c]) => {
-      if (actif) setEtat({ pret: true, ...r, elo: c.elo, saison: c.saison, erreur: r.erreur ?? c.erreur })
-    })
+    Promise.all([chargerResultats(groupeId), chargerClassements(groupeId), chargerPerformances(groupeId), chargerSoiree(groupeId)])
+      .then(([r, c, p, s]) => {
+        if (actif) setEtat({ pret: true, ...r, elo: c.elo, saison: c.saison, ...p, soiree: s.soiree, bilan: s.bilan, erreur: r.erreur ?? c.erreur ?? p.erreur ?? s.erreur })
+      })
     return () => { actif = false }
   }, [groupeId, tour])
 

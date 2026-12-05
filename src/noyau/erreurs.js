@@ -19,6 +19,11 @@ const MESSAGES = {
   correction_refusee: 'Seuls les joueurs du match peuvent le corriger.',
   resultat_annule: 'Ce résultat a été annulé.',
   annulation_refusee: 'Seul l’auteur d’un résultat non confirmé peut l’annuler.',
+  valeur_invalide: 'Valeur illisible.',
+  preuve_invalide: 'La photo n’a pas été trouvée. Renvoie-la.',
+  preuve_refusee: 'Seul l’auteur de la photo peut la retirer, et seuls l’auteur ou le joueur peuvent en ajouter une.',
+  preuve_deja_la: 'Il y a déjà une preuve.',
+  soiree_introuvable: 'Cette soirée est déjà terminée.',
   '23505': 'Ce nom existe déjà dans le groupe.',
   '23514': 'Valeur refusée : vérifie la longueur du nom.',
 }
