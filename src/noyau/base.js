@@ -19,12 +19,12 @@ export async function lireMigrationsAppliquees() {
 
 /** Profil de la personne connectée, ou null s'il n'existe pas (SQL 02 non exécuté). */
 export async function lireMonProfil(userId) {
-  const { data, error } = await supabase.from('profils').select('id, pseudo, avatar_chemin').eq('id', userId).maybeSingle()
+  const { data, error } = await supabase.from('profils').select('id, pseudo, avatar_chemin, groupe_courant').eq('id', userId).maybeSingle()
   if (tableAbsente(error)) return { profil: null, erreur: null }
   return { profil: data, erreur: error }
 }
 
 export async function enregistrerPseudo(userId, pseudo) {
-  const { data, error } = await supabase.from('profils').update({ pseudo }).eq('id', userId).select('id, pseudo, avatar_chemin').single()
+  const { data, error } = await supabase.from('profils').update({ pseudo }).eq('id', userId).select('id, pseudo, avatar_chemin, groupe_courant').single()
   return { profil: data, erreur: error }
 }

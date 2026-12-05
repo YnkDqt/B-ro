@@ -7,7 +7,7 @@ export const ENTREES = [
   { id: 'paris', libelle: 'Paris & défis', icone: 'paris' },
 ]
 
-export const PAGES = [...ENTREES.map((e) => e.id), 'profil']
+export const PAGES = [...ENTREES.map((e) => e.id), 'profil', 'groupe']
 export const PAGE_DEPART = 'fil'
 
 /** Page valable ou page de départ. */

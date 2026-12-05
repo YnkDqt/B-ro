@@ -139,7 +139,13 @@ h1, h2, h3 { font-family: var(--font-titre); font-weight: 800; margin: 0; line-h
   color: var(--text);
   font: 500 14px var(--font-texte);
   padding: 0 var(--e3);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e1);
+  cursor: pointer;
+  max-width: 60vw;
 }
+.entete__groupe[aria-current='page'] { border-color: var(--accent); }
 .avatar {
   width: var(--cible);
   height: var(--cible);
@@ -254,3 +260,7 @@ h1, h2, h3 { font-family: var(--font-titre); font-weight: 800; margin: 0; line-h
 .pile > .btn { align-self: flex-start; }
 .accueil h1 { font-size: 30px; }
 .carte .champ { max-width: 400px; }
+.rangee { display: flex; gap: var(--e2); flex-wrap: wrap; align-items: center; }
+.rangee--fin { justify-content: flex-end; }
+.grille-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--e2); }
+.lien-invitation { overflow-wrap: anywhere; font-size: 14px; padding: var(--e2) var(--e3); background: var(--bg); border-radius: var(--rayon); }

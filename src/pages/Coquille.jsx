@@ -6,7 +6,7 @@ function initiale(pseudo) {
 }
 
 /** Cadre commun : barre du bas (téléphone) ou rail latéral (à partir de 768 px). */
-export function Coquille({ page, allerA, profil, children }) {
+export function Coquille({ page, allerA, profil, nomGroupe, children }) {
   const courant = (id) => (page === id ? 'page' : undefined)
   return (
     <div className="coquille">
@@ -31,8 +31,8 @@ export function Coquille({ page, allerA, profil, children }) {
       <div className="coquille__contenu">
         <header className="entete">
           <span className="logo entete__logo-mobile">B<span>/</span>ro</span>
-          <button type="button" className="entete__groupe" disabled title="Les groupes arrivent à la session 3">
-            Aucun groupe
+          <button type="button" className="entete__groupe" aria-current={courant('groupe')} onClick={() => allerA('groupe')}>
+            {nomGroupe ?? 'Aucun groupe'} <Icone nom="bas" taille={16} />
           </button>
           <button type="button" className="avatar entete__logo-mobile" aria-label="Profil" onClick={() => allerA('profil')}>
             {initiale(profil?.pseudo)}
