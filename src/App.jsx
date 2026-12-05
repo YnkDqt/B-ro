@@ -12,6 +12,10 @@ import { lireMonProfil } from './noyau/base.js'
 import { configurationOk } from './noyau/supabase.js'
 import { Coquille } from './pages/Coquille.jsx'
 import { EcranVide } from './pages/EcransVides.jsx'
+import { PageAjouter } from './resultats/PageAjouter.jsx'
+import { PageFil } from './resultats/PageFil.jsx'
+import { useResultats } from './resultats/useResultats.js'
+import { PageClassements } from './classements/PageClassements.jsx'
 import { PAGE_DEPART } from './pages/navigation.js'
 import { Empty } from './ui/atomes.jsx'
 
@@ -80,7 +84,7 @@ function Application({ session, profil, setProfil, themeDepart }) {
     if (groupe === undefined) return <p className="discret">Chargement…</p>
     if (groupe === null) return <SansGroupe onChange={async () => { const { profil: p } = await lireMonProfil(userId); setProfil(p); recharger() }} />
     if (page === 'groupe') return <PageGroupe key={groupe.id} groupe={groupe} groupes={groupes} userId={userId} onChange={recharger} onProfil={majProfil} />
-    return <EcranVide page={page} />
+    return <EspaceGroupe key={groupe.id} page={page} groupe={groupe} userId={userId} allerA={setPage} />
   }
 
   return (
@@ -94,4 +98,13 @@ function Application({ session, profil, setProfil, themeDepart }) {
       )}
     </Coquille>
   )
+}
+
+/** Pages qui vivent des résultats du groupe courant. */
+function EspaceGroupe({ page, groupe, userId, allerA }) {
+  const donnees = useResultats(groupe.id)
+  if (page === 'fil') return <PageFil groupe={groupe} userId={userId} donnees={donnees} allerA={allerA} />
+  if (page === 'ajouter') return <PageAjouter groupe={groupe} userId={userId} donnees={donnees} allerA={allerA} />
+  if (page === 'classements') return <PageClassements groupe={groupe} donnees={donnees} />
+  return <EcranVide page={page} />
 }
