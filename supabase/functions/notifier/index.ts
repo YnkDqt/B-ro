@@ -7,9 +7,14 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 import * as webpush from 'jsr:@negrel/webpush@0.5.0'
 
 const URL_PROJET = Deno.env.get('SUPABASE_URL')!
+// Clé secrète du projet (nouveau format en priorité, sinon l'ancienne clé service_role).
 const CLE = (() => {
-  const nouvelles = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}')
-  return (Object.values(nouvelles)[0] as string | undefined) ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+  try {
+    const nouvelles = Object.values(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}'))
+    const cle = nouvelles.find((v) => typeof v === 'string' && v.startsWith('sb_secret_'))
+    if (cle) return cle as string
+  } catch { /* variable absente ou illisible */ }
+  return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
 })()
 
 const db = createClient(URL_PROJET, CLE, { auth: { persistSession: false } })
@@ -22,14 +27,16 @@ function base64url(octets: ArrayBuffer): string {
 /** Clés VAPID : lues en base, ou créées au premier appel. */
 async function clesVapid(): Promise<CryptoKeyPair> {
   const { data, error } = await db.from('push_reglages').select('cles_vapid').eq('id', 1).single()
-  if (error) throw new Error('reglages_illisibles')
+  if (error) throw new Error(`reglages_illisibles (${error.message})`)
   if (data.cles_vapid) return await webpush.importVapidKeys(data.cles_vapid)
   const cles = await webpush.generateVapidKeys({ extractable: true })
   const exportees = await webpush.exportVapidKeys(cles)
   const publique = base64url(await crypto.subtle.exportKey('raw', cles.publicKey))
-  await db.from('push_reglages').update({ cles_vapid: exportees, cle_publique: publique }).eq('id', 1).is('cles_vapid', null)
+  const ecrit = await db.from('push_reglages').update({ cles_vapid: exportees, cle_publique: publique }).eq('id', 1).is('cles_vapid', null)
+  if (ecrit.error) throw new Error(`reglages_non_ecrits (${ecrit.error.message})`)
   const relu = await db.from('push_reglages').select('cles_vapid').eq('id', 1).single()
-  return await webpush.importVapidKeys(relu.data!.cles_vapid)
+  if (relu.error || !relu.data?.cles_vapid) throw new Error('cles_absentes')
+  return await webpush.importVapidKeys(relu.data.cles_vapid)
 }
 
 Deno.serve(async (req) => {
@@ -40,7 +47,7 @@ Deno.serve(async (req) => {
     // Réserve la file (envoyee_le) pour qu'un appel simultané n'envoie pas deux fois.
     const { data: file, error } = await db.from('notifications').update({ envoyee_le: new Date().toISOString() })
       .is('envoyee_le', null).select('id, user_id, titre, texte')
-    if (error) throw new Error('file_illisible')
+    if (error) throw new Error(`file_illisible (${error.message})`)
 
     let envoyees = 0
     let echecs = 0
@@ -67,7 +74,9 @@ Deno.serve(async (req) => {
     console.log(`notifier : ${file?.length ?? 0} en file, ${envoyees} envoyées, ${echecs} échecs`)
     return new Response(JSON.stringify({ envoyees, echecs }), { headers: enTetes })
   } catch (e) {
-    console.log(`notifier : erreur ${e instanceof Error ? e.message : 'inconnue'}`)
-    return new Response(JSON.stringify({ erreur: true }), { status: 500, headers: enTetes })
+    // Message technique seulement (jamais le contenu d'une notification).
+    const message = `${CLE ? '' : 'cle_secrete_absente ; '}${e instanceof Error ? e.message : 'inconnue'}`
+    console.log(`notifier : erreur ${message}`)
+    return new Response(JSON.stringify({ erreur: message }), { status: 500, headers: enTetes })
   }
 })

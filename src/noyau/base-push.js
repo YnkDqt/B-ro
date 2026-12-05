@@ -6,14 +6,22 @@ const rpc = async (nom, args) => {
   return { data, erreur: error }
 }
 
-/** Clé publique VAPID ; si elle manque, appelle une fois la fonction « notifier » qui la crée. */
+/**
+ * Clé publique VAPID ; si elle manque, appelle une fois la fonction « notifier » qui la crée.
+ * diagnostic : raison technique si la fonction a échoué (affichée pour le dépannage).
+ */
 export async function clePubliquePush() {
   let { data, erreur } = await rpc('cle_publique_push')
+  let diagnostic = null
   if (!erreur && !data) {
-    await supabase.functions.invoke('notifier', { body: {} })
+    const appel = await supabase.functions.invoke('notifier', { body: {} })
+    if (appel.error) {
+      const corps = await appel.error.context?.json?.().catch(() => null)
+      diagnostic = corps?.erreur ?? appel.error.message
+    }
     ;({ data, erreur } = await rpc('cle_publique_push'))
   }
-  return { cle: data ?? null, erreur }
+  return { cle: data ?? null, erreur, diagnostic }
 }
 
 export const enregistrerAbonnement = ({ endpoint, keys }) =>

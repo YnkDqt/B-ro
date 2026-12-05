@@ -27,8 +27,9 @@ export function Notifications() {
     setMessage(null)
     try {
       if (await Notification.requestPermission() !== 'granted') return setMessage('Permission refusée. Elle se rétablit dans les réglages du téléphone.')
-      const { cle, erreur } = await clePubliquePush()
-      if (erreur || !cle) return setMessage(erreur ? messageErreur(erreur) : 'Le serveur de notifications n’est pas encore installé.')
+      const { cle, erreur, diagnostic } = await clePubliquePush()
+      if (erreur) return setMessage(messageErreur(erreur))
+      if (!cle) return setMessage(`La fonction « notifier » ne répond pas correctement${diagnostic ? ` : ${diagnostic}` : '.'}`)
       const reg = await navigator.serviceWorker.ready
       const s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64urlVersOctets(cle) })
       const { erreur: err } = await enregistrerAbonnement(s.toJSON())
