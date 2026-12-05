@@ -4,7 +4,7 @@ import { Btn, Card, PageTitle } from '../ui/atomes.jsx'
 import { ChangerMotDePasse } from './ChangerMotDePasse.jsx'
 import { ChoixPseudo } from './ChoixPseudo.jsx'
 import { ControleBase } from './ControleBase.jsx'
-import { EssaiNotifications } from './EssaiNotifications.jsx'
+import { Notifications } from './Notifications.jsx'
 import { ExportDonnees } from './ExportDonnees.jsx'
 import { SupprimerCompte } from './SupprimerCompte.jsx'
 
@@ -31,7 +31,7 @@ export function Profil({ session, profil, onProfil, theme, onTheme }) {
         <Btn onClick={basculerTheme}>{theme === 'sombre' ? 'Passer en thème clair' : 'Passer en thème sombre'}</Btn>
       </Card>
       <ControleBase />
-      <EssaiNotifications />
+      <Notifications />
       <ExportDonnees />
       <Btn variante="danger" plein onClick={deconnecter}>Se déconnecter</Btn>
       <SupprimerCompte userId={session.user.id} />

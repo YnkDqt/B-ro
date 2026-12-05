@@ -31,3 +31,11 @@ end;
 $$;
 drop trigger if exists protect_delete on storage.objects;
 create trigger protect_delete before delete on storage.objects for each row execute function storage.protect_delete();
+
+-- pg_net (minimal) : les appels sont notés dans net.appels au lieu d'être envoyés.
+create schema if not exists net;
+create table if not exists net.appels (id bigint generated always as identity, url text, le timestamptz default now());
+create or replace function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}',
+  timeout_milliseconds int default 5000) returns bigint language sql as $$
+  insert into net.appels (url) values (url) returning id
+$$;

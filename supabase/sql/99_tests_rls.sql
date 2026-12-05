@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
 -- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 05).
--- À jouer après 01 à 09. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- À jouer après 01 à 10. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -525,6 +525,56 @@ do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000
 do $$ begin
   if public.mes_actions(current_setting('test.g')::uuid) is not null then raise exception 'ÉCHEC actions_etranger'; end if;
   if jsonb_array_length(public.exporter_mes_donnees() -> 'groupes') <> 0 then raise exception 'ÉCHEC export_etranger'; end if;
+end $$;
+
+-- ===== S9 : push (abonnements, file d'envoi) =====
+reset role;
+update public.push_reglages set fonction_url = 'https://exemple.invalid/functions/v1/notifier' where id = 1;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$ begin
+  perform public.enregistrer_abonnement('https://push.exemple.invalid/m', 'cle', 'auth');
+  if (select count(*) from public.abonnements_push) <> 1 then raise exception 'ÉCHEC abonnement_soi'; end if;
+  if not public.tester_push() then raise exception 'ÉCHEC tester_push'; end if;
+  begin
+    perform 1 from public.notifications;
+    raise exception 'ÉCHEC file_lisible';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.notifier(array[auth.uid()], 'x', 'y');
+    raise exception 'ÉCHEC notifier_appelable';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform 1 from public.push_reglages;
+    raise exception 'ÉCHEC reglages_lisibles';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid := current_setting('test.g')::uuid;
+begin
+  if (select count(*) from public.abonnements_push) <> 0 then raise exception 'ÉCHEC abonnement_d_autrui_visible'; end if;
+  perform public.retirer_abonnement('https://push.exemple.invalid/m');
+  perform public.creer_pari(g, 'Pizza ou burger ?', array['Pizza', 'Burger'], now() + interval '1 day');
+  perform public.lancer_defi(g, current_setting('test.baby')::uuid, current_setting('test.jm')::uuid, now() + interval '3 days');
+  perform public.saisir_resultat(g, current_setting('test.baby')::uuid, jsonb_build_array(
+    jsonb_build_object('joueurs', jsonb_build_array(current_setting('test.jp')), 'rang', 1),
+    jsonb_build_object('joueurs', jsonb_build_array(current_setting('test.jm')), 'rang', 2)));
+  set constraints all immediate;
+end $$;
+reset role;
+do $$
+declare m uuid := '00000000-0000-0000-0000-00000000000b';
+begin
+  if not exists (select 1 from public.abonnements_push where user_id = m) then raise exception 'ÉCHEC retirer_abonnement_d_autrui'; end if;
+  if (select string_agg(titre, ',' order by id) from public.notifications where user_id = m)
+     <> 'B/ro,Nouveau pari,Nouveau défi,À confirmer' then raise exception 'ÉCHEC notifications_m : %',
+       (select string_agg(titre, ',' order by id) from public.notifications where user_id = m); end if;
+  if exists (select 1 from public.notifications where user_id <> m) then raise exception 'ÉCHEC notification_sans_abonnement'; end if;
+  if (select count(*) from net.appels) < 4 then raise exception 'ÉCHEC appel_fonction'; end if;
+  perform public.relancer_confirmations();
 end $$;
 
 -- ===== S7 : suppression de compte =====

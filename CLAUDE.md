@@ -71,7 +71,7 @@ Pas de connecteur MCP ni d'IA en V1.
 À intégrer au modèle (phase 1) : table `camps` (rang, score) ; Elo des paires par clé de camp ; règles Elo à écrire pour défi, mêlée à la performance, 3 camps ou plus, ex æquo (départage par date de saisie) ; une performance sans preuve n'est jamais un record ; l'historique des records se calcule depuis les performances avec preuve, sans table de saisie.
 
 ## Plan V1
-S1 cadrage et maquette (fait) · S2 socle (fait) · S3 groupes, joueurs, invitations, RLS et tests · S4 disciplines, saisie, confirmation, contestation · S5 Elo, classements, Fil · S6 preuves, records, Mur des records · S7 soirée, suppression de compte, test à deux comptes, puis Ynk invite son cercle (S3 à S8 faites le 05/12/2026) · S8 paris, gages, défis à distance · **S9 notifications, export (fait), finitions**.
+S1 cadrage et maquette (fait) · S2 socle (fait) · S3 groupes, joueurs, invitations, RLS et tests · S4 disciplines, saisie, confirmation, contestation · S5 Elo, classements, Fil · S6 preuves, records, Mur des records · S7 soirée, suppression de compte, test à deux comptes, puis Ynk invite son cercle (S3 à S8 faites le 05/12/2026) · S8 paris, gages, défis à distance · **S9 notifications et export (faits), finitions**.
 
 ## Session 2 : socle (faite)
 But : Ynk se connecte depuis son téléphone sur une page déployée.
