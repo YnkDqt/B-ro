@@ -19,3 +19,11 @@ create table if not exists storage.objects (
 alter table storage.objects enable row level security;
 grant usage on schema storage to anon, authenticated;
 grant select, insert, delete on storage.objects to authenticated;
+-- Comme Supabase : effacer un fichier en SQL est interdit (seule l'API Storage le peut).
+create or replace function storage.protect_delete() returns trigger language plpgsql as $$
+begin
+  raise exception 'Direct deletion from storage tables is not allowed. Use the Storage API instead.' using errcode = '42501';
+end;
+$$;
+drop trigger if exists protect_delete on storage.objects;
+create trigger protect_delete before delete on storage.objects for each row execute function storage.protect_delete();

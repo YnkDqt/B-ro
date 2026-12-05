@@ -1,6 +1,7 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
 -- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 05).
--- À jouer après 01 à 07.
+-- À jouer après 01 à 07. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
 -- 4 comptes : P propriétaire, M membre, E étranger, R membre retiré.
@@ -328,8 +329,6 @@ begin
     perform public.retirer_preuve(current_setting('test.p1')::uuid);
     raise exception 'ÉCHEC retirer_preuve_d_autrui';
   exception when raise_exception then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
-  delete from storage.objects where name = g || '/m1.jpg';
-  if (select count(*) from storage.objects) <> 1 then raise exception 'ÉCHEC suppression_preuve_d_autrui'; end if;
 
   -- Soirée : un résultat saisi pendant la soirée lui est rattaché.
   s := public.ouvrir_soiree(g, '');
@@ -354,8 +353,7 @@ begin
   if (select victoires from public.v_bilan_soiree where soiree_id = current_setting('test.s')::uuid and joueur_id = current_setting('test.jp')::uuid) <> 1
   then raise exception 'ÉCHEC bilan_soiree'; end if;
   perform public.fermer_soiree(current_setting('test.s')::uuid);
-  -- M retire sa preuve : le record disparaît.
-  delete from storage.objects where name = g || '/m1.jpg';
+  -- M retire sa preuve (dans l'app, le fichier est d'abord effacé par l'API Storage) : le record disparaît.
   perform public.retirer_preuve(current_setting('test.p1')::uuid);
   if exists (select 1 from public.v_records_historique where discipline_id = d) then raise exception 'ÉCHEC record_sans_preuve_apres_retrait'; end if;
 end $$;
