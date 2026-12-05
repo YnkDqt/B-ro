@@ -580,6 +580,13 @@ begin
   end if;
   perform public.relancer_confirmations();
 end $$;
+-- La fonction « notifier » (rôle service_role) doit pouvoir lire les réglages et vider la file.
+do $$ begin
+  if not (has_table_privilege('service_role', 'public.push_reglages', 'SELECT, UPDATE')
+          and has_table_privilege('service_role', 'public.notifications', 'SELECT, UPDATE, DELETE')
+          and has_table_privilege('service_role', 'public.abonnements_push', 'SELECT, DELETE'))
+  then raise exception 'ÉCHEC droits_fonction_notifier'; end if;
+end $$;
 
 -- ===== S7 : suppression de compte =====
 -- P supprime son compte : M devient propriétaire, l'historique reste sous « Ancien membre ».

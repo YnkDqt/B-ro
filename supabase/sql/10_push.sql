@@ -46,6 +46,11 @@ drop policy if exists abonnements_lecture_soi on public.abonnements_push;
 create policy abonnements_lecture_soi on public.abonnements_push for select to authenticated using (user_id = (select auth.uid()));
 revoke all on public.abonnements_push, public.push_reglages, public.notifications from anon, public, authenticated;
 grant select on public.abonnements_push to authenticated;
+-- La fonction « notifier » lit et vide ces tables avec la clé secrète (rôle service_role) : droits explicites,
+-- car le projet ne donne pas automatiquement l'accès aux nouvelles tables.
+grant select, update on public.push_reglages to service_role;
+grant select, update, delete on public.notifications to service_role;
+grant select, delete on public.abonnements_push to service_role;
 
 -- ---------- Abonnement depuis l'app ----------
 create or replace function public.cle_publique_push()
