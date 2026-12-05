@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { codeComplet, emailValide, erreurPseudo, messageErreurAuth, normaliserCode, normaliserEmail, normaliserPseudo } from './saisie.js'
+import { emailValide, erreurMotDePasse, erreurPseudo, messageErreurAuth, normaliserEmail, normaliserPseudo } from './saisie.js'
 
 describe('e-mail', () => {
   it('normalise espaces et majuscules', () => {
@@ -13,16 +13,12 @@ describe('e-mail', () => {
   })
 })
 
-describe('code à 6 chiffres', () => {
-  it('garde uniquement les chiffres, 6 au plus', () => {
-    expect(normaliserCode('123 456')).toBe('123456')
-    expect(normaliserCode('12-34-56-78')).toBe('123456')
-    expect(normaliserCode(null)).toBe('')
-  })
-  it('exige exactement 6 chiffres', () => {
-    expect(codeComplet('123456')).toBe(true)
-    expect(codeComplet('12345')).toBe(false)
-    expect(codeComplet('12345a')).toBe(false)
+describe('mot de passe', () => {
+  it('exige 8 caractères au moins, 72 au plus', () => {
+    expect(erreurMotDePasse('1234567')).not.toBeNull()
+    expect(erreurMotDePasse('12345678')).toBeNull()
+    expect(erreurMotDePasse('x'.repeat(73))).not.toBeNull()
+    expect(erreurMotDePasse(undefined)).not.toBeNull()
   })
 })
 
@@ -39,9 +35,10 @@ describe('pseudo', () => {
 
 describe('erreurs d’authentification', () => {
   it('traduit les cas connus', () => {
-    expect(messageErreurAuth({ code: 'otp_expired' })).toMatch(/expiré/)
-    expect(messageErreurAuth({ status: 429 })).toMatch(/Trop de demandes/)
-    expect(messageErreurAuth({ code: 'signup_disabled' })).toMatch(/invitée/)
+    expect(messageErreurAuth({ code: 'invalid_credentials' })).toMatch(/incorrect/)
+    expect(messageErreurAuth({ code: 'user_already_exists' })).toMatch(/existe déjà/)
+    expect(messageErreurAuth({ code: 'email_not_confirmed' })).toMatch(/confirmation/)
+    expect(messageErreurAuth({ status: 429 })).toMatch(/Trop de tentatives/)
     expect(messageErreurAuth({})).toMatch(/réessaie/)
   })
 })

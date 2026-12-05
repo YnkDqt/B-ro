@@ -10,13 +10,14 @@ export function emailValide(texte) {
   return MOTIF_EMAIL.test(normaliserEmail(texte))
 }
 
-/** Garde les chiffres seulement (collage « 123 456 », etc.), 6 au plus. */
-export function normaliserCode(texte) {
-  return String(texte ?? '').replace(/\D/g, '').slice(0, 6)
-}
+export const MDP_MIN = 8
 
-export function codeComplet(texte) {
-  return /^\d{6}$/.test(String(texte ?? ''))
+/** Renvoie null si le mot de passe est acceptable, sinon le message à afficher. */
+export function erreurMotDePasse(texte) {
+  const m = String(texte ?? '')
+  if (m.length < MDP_MIN) return `Au moins ${MDP_MIN} caractères.`
+  if (m.length > 72) return '72 caractères au plus.'
+  return null
 }
 
 export const PSEUDO_MIN = 2
@@ -37,10 +38,11 @@ export function erreurPseudo(texte) {
 /** Message lisible pour les erreurs d'authentification Supabase. */
 export function messageErreurAuth(erreur) {
   const code = erreur?.code ?? ''
-  const statut = erreur?.status
-  if (code === 'otp_expired') return 'Code expiré ou incorrect. Demande un nouveau code.'
-  if (code === 'over_email_send_rate_limit' || statut === 429) return 'Trop de demandes. Attends une minute avant de réessayer.'
-  if (code === 'otp_disabled' || code === 'signup_disabled' || code === 'user_not_found')
-    return 'Cette adresse n’a pas encore été invitée.'
+  if (code === 'invalid_credentials') return 'E-mail ou mot de passe incorrect.'
+  if (code === 'user_already_exists' || code === 'email_exists') return 'Un compte existe déjà avec cette adresse. Connecte-toi.'
+  if (code === 'weak_password') return 'Mot de passe trop faible. Allonge-le.'
+  if (code === 'email_not_confirmed') return 'Compte créé, mais Supabase demande une confirmation par e-mail : préviens Ynk.'
+  if (code === 'signup_disabled') return 'Les inscriptions sont fermées pour le moment.'
+  if (code === 'over_request_rate_limit' || erreur?.status === 429) return 'Trop de tentatives. Attends une minute avant de réessayer.'
   return 'Ça n’a pas marché. Vérifie ta connexion et réessaie.'
 }

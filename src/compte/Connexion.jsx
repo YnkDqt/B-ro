@@ -1,59 +1,54 @@
 import { useState } from 'react'
-import { demanderCode, verifierCode } from '../noyau/auth.js'
-import { codeComplet, emailValide, messageErreurAuth, normaliserCode, normaliserEmail } from '../noyau/saisie.js'
+import { creerCompte, seConnecter } from '../noyau/auth.js'
+import { emailValide, erreurMotDePasse, messageErreurAuth } from '../noyau/saisie.js'
 import { Btn, Field } from '../ui/atomes.jsx'
 
-/** Connexion sans mot de passe : e-mail, puis code à 6 chiffres reçu par e-mail. */
+/** Connexion par e-mail et mot de passe, ou création de compte. */
 export function Connexion() {
-  const [etape, setEtape] = useState('email')
+  const [mode, setMode] = useState('connexion')
   const [email, setEmail] = useState('')
-  const [code, setCode] = useState('')
+  const [mdp, setMdp] = useState('')
+  const [voir, setVoir] = useState(false)
   const [erreur, setErreur] = useState(null)
   const [occupe, setOccupe] = useState(false)
+  const creation = mode === 'creation'
 
-  async function envoyer(e) {
+  async function valider(e) {
     e.preventDefault()
     if (!emailValide(email)) return setErreur('Adresse e-mail invalide.')
+    const msgMdp = creation ? erreurMotDePasse(mdp) : (mdp ? null : 'Entre ton mot de passe.')
+    if (msgMdp) return setErreur(msgMdp)
     setOccupe(true)
     setErreur(null)
-    const err = await demanderCode(email)
-    setOccupe(false)
-    if (err) return setErreur(messageErreurAuth(err))
-    setEtape('code')
-  }
-
-  async function verifier(e) {
-    e.preventDefault()
-    if (!codeComplet(code)) return setErreur('Le code fait 6 chiffres.')
-    setOccupe(true)
-    setErreur(null)
-    const err = await verifierCode(email, code)
+    const err = creation ? await creerCompte(email, mdp) : await seConnecter(email, mdp)
     setOccupe(false)
     if (err) setErreur(messageErreurAuth(err))
     // Succès : useSession reçoit la nouvelle session et l'app bascule seule.
   }
 
+  function basculer() {
+    setMode(creation ? 'connexion' : 'creation')
+    setErreur(null)
+  }
+
   return (
     <div className="accueil">
-      <div className="accueil__boite">
+      <form onSubmit={valider} className="accueil__boite" noValidate>
         <span className="logo">B<span>/</span>ro</span>
-        {etape === 'email' ? (
-          <form onSubmit={envoyer} className="accueil__boite" noValidate>
-            <p className="discret">Entre ton adresse : tu reçois un code à 6 chiffres. Accès sur invitation.</p>
-            <Field libelle="Adresse e-mail" type="email" autoComplete="email" inputMode="email" value={email}
-              onChange={(e) => setEmail(e.target.value)} erreur={erreur} required />
-            <Btn type="submit" variante="primaire" plein disabled={occupe}>{occupe ? 'Envoi…' : 'Recevoir un code'}</Btn>
-          </form>
-        ) : (
-          <form onSubmit={verifier} className="accueil__boite code-saisie" noValidate>
-            <p className="discret">Code envoyé à <b>{normaliserEmail(email)}</b>. Regarde aussi les indésirables.</p>
-            <Field libelle="Code reçu" inputMode="numeric" autoComplete="one-time-code" value={code}
-              onChange={(e) => setCode(normaliserCode(e.target.value))} erreur={erreur} required />
-            <Btn type="submit" variante="primaire" plein disabled={occupe || !codeComplet(code)}>{occupe ? 'Vérification…' : 'Se connecter'}</Btn>
-            <Btn plein onClick={() => { setEtape('email'); setCode(''); setErreur(null) }}>Changer d’adresse</Btn>
-          </form>
-        )}
-      </div>
+        <h1>{creation ? 'Créer ton compte' : 'Connexion'}</h1>
+        <Field libelle="Adresse e-mail" type="email" autoComplete="email" inputMode="email" value={email}
+          onChange={(e) => setEmail(e.target.value)} />
+        <Field libelle="Mot de passe" type={voir ? 'text' : 'password'} autoComplete={creation ? 'new-password' : 'current-password'}
+          aide={creation ? '8 caractères au moins. Note-le bien : sans e-mail, pas de récupération automatique.' : undefined}
+          value={mdp} onChange={(e) => setMdp(e.target.value)} />
+        <Btn onClick={() => setVoir((v) => !v)} aria-pressed={voir}>{voir ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}</Btn>
+        {erreur && <p className="ko" role="alert">{erreur}</p>}
+        <Btn type="submit" variante="primaire" plein disabled={occupe}>
+          {occupe ? 'Un instant…' : creation ? 'Créer mon compte' : 'Se connecter'}
+        </Btn>
+        <Btn plein onClick={basculer}>{creation ? 'J’ai déjà un compte' : 'Créer un compte'}</Btn>
+        {!creation && <p className="discret">Mot de passe oublié ? Demande à Ynk de le réinitialiser.</p>}
+      </form>
     </div>
   )
 }

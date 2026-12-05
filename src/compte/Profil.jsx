@@ -1,6 +1,7 @@
 import { deconnecter } from '../noyau/auth.js'
 import { choisirTheme } from '../noyau/theme.js'
 import { Btn, Card, PageTitle } from '../ui/atomes.jsx'
+import { ChangerMotDePasse } from './ChangerMotDePasse.jsx'
 import { ChoixPseudo } from './ChoixPseudo.jsx'
 import { ControleBase } from './ControleBase.jsx'
 import { EssaiNotifications } from './EssaiNotifications.jsx'
@@ -23,6 +24,7 @@ export function Profil({ session, profil, onProfil, theme, onTheme }) {
           <p className="ko">Profil introuvable : exécute les fichiers SQL signalés ci-dessous.</p>
         )}
       </Card>
+      <ChangerMotDePasse />
       <Card titre="Affichage">
         <Btn onClick={basculerTheme}>{theme === 'sombre' ? 'Passer en thème clair' : 'Passer en thème sombre'}</Btn>
       </Card>

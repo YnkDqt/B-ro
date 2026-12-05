@@ -59,7 +59,7 @@ Pas de connecteur MCP ni d'IA en V1.
 3. Jeux coopératifs : pas en V1.
 4. Invités sans compte : prévus dans le schéma (table `joueurs` par groupe, `user_id` facultatif), écran après la V1. Départ ou suppression de compte : le joueur devient « Ancien membre », l'historique reste.
 5. Domaine : `b-ro.fr` (disponible au 30/11/2026, à acheter par Ynk).
-6. Connexion : code à 6 chiffres envoyé par e-mail, sans mot de passe. Demande un SMTP personnalisé (Brevo ou Resend) : le SMTP par défaut de Supabase n'envoie qu'aux membres de l'équipe du projet, et le modèle d'e-mail n'y est pas modifiable. Inscriptions fermées côté serveur, entrée par invitation seulement.
+6. Connexion (révisée le 05/12/2026) : e-mail + mot de passe, sans SMTP. Chacun crée son compte dans l'app (inscriptions ouvertes, « Confirm email » désactivé dans Supabase) ; les données restent protégées par l'appartenance au groupe. Mot de passe oublié : Ynk le remet avec `supabase/admin/reinitialiser_mot_de_passe.sql`, la personne le change dans Profil. Code par e-mail et SMTP abandonnés.
 7. Babyfoot : score des perdants facultatif, sans effet sur l'Elo.
 8. Général de saison : somme des variations Elo, classé à partir de 3 résultats. Saison = un trimestre.
 9. Corriger un résultat confirmé : un participant propose, retour en attente, nouvelle confirmation.
@@ -72,12 +72,12 @@ Pas de connecteur MCP ni d'IA en V1.
 ## Plan V1
 S1 cadrage et maquette (fait) · **S2 socle** · S3 groupes, joueurs, invitations, RLS et tests · S4 disciplines, saisie, confirmation, contestation · S5 Elo, classements, Fil · S6 preuves, records, Mur des records · S7 soirée, suppression de compte, test à deux comptes, puis Ynk invite son cercle · S8 paris, gages, défis à distance · S9 notifications, export, finitions.
 
-## Session 2 : socle (à faire)
+## Session 2 : socle (faite)
 But : Ynk se connecte depuis son téléphone sur une page déployée.
 1. Projet Vite + React, dossiers et `LISEZMOI.md`, atomes, variables CSS de la charte (deux thèmes), polices hébergées, navigation par état, coquille (barre en bas / rail), écrans vides.
-2. Client Supabase centralisé dans `src/noyau`, auth par code e-mail, gestion de la session, écran « Contrôle de la base ».
+2. Client Supabase centralisé dans `src/noyau`, auth par e-mail + mot de passe, gestion de la session, écran « Contrôle de la base ».
 3. ESLint, tests (Vitest), GitHub Actions (lint, test, build).
 4. PWA : manifeste, icônes, installation ; **essai précoce des notifications push sur iPhone** (installé sur l'écran d'accueil).
 5. SQL numéroté : `profils` et ce qu'il faut pour la connexion. Le reste du modèle arrive en S3.
 6. Liste de ce qui n'a pas pu être testé en réel.
-Avant de commencer, demander à Ynk : nom du dépôt GitHub, URL Supabase, clé publishable, état du domaine et du SMTP (sans le SMTP, la connexion par code ne peut pas être testée : proposer de commencer par le socle et la CI).
+Fait le 05/12/2026 (voir `docs/NOTES.md`).

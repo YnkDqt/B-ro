@@ -2,20 +2,24 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
 import { normaliserEmail } from './saisie.js'
 
-/**
- * Envoie un code à 6 chiffres. shouldCreateUser: false : personne ne peut créer
- * de compte depuis l'app (inscriptions fermées aussi côté serveur, entrée par invitation).
- */
-export async function demanderCode(email) {
-  const { error } = await supabase.auth.signInWithOtp({
-    email: normaliserEmail(email),
-    options: { shouldCreateUser: false },
-  })
+export async function seConnecter(email, motDePasse) {
+  const { error } = await supabase.auth.signInWithPassword({ email: normaliserEmail(email), password: motDePasse })
   return error
 }
 
-export async function verifierCode(email, code) {
-  const { error } = await supabase.auth.verifyOtp({ email: normaliserEmail(email), token: code, type: 'email' })
+/**
+ * Création de compte libre. « Confirm email » doit être désactivé dans Supabase (pas de SMTP) :
+ * la session arrive alors tout de suite. Sinon on le signale.
+ */
+export async function creerCompte(email, motDePasse) {
+  const { data, error } = await supabase.auth.signUp({ email: normaliserEmail(email), password: motDePasse })
+  if (error) return error
+  if (!data.session) return { code: 'email_not_confirmed' }
+  return null
+}
+
+export async function changerMotDePasse(motDePasse) {
+  const { error } = await supabase.auth.updateUser({ password: motDePasse })
   return error
 }
 

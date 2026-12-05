@@ -241,7 +241,6 @@ h1, h2, h3 { font-family: var(--font-titre); font-weight: 800; margin: 0; line-h
 }
 .accueil__boite { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: var(--e4); }
 .accueil .logo { font-size: 64px; }
-.code-saisie input { font: 500 28px var(--font-chiffre); letter-spacing: 0.3em; text-align: center; }
 
 .liste-lignes { display: flex; flex-direction: column; }
 .ligne { display: flex; align-items: center; gap: var(--e3); min-height: 40px; border-top: 1px solid var(--line); }
@@ -252,3 +251,6 @@ h1, h2, h3 { font-family: var(--font-titre); font-weight: 800; margin: 0; line-h
 .pile { display: flex; flex-direction: column; gap: var(--e4); }
 .ligne__libelle { flex: 1; }
 .carte > .btn { align-self: flex-start; }
+.pile > .btn { align-self: flex-start; }
+.accueil h1 { font-size: 30px; }
+.carte .champ { max-width: 400px; }
