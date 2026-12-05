@@ -1,0 +1,43 @@
+// Accès base : paris, mises, défis à distance et gages. Les états et les gages dus sont calculés en base.
+import { supabase } from './supabase.js'
+
+const rpc = async (nom, args) => {
+  const { data, error } = await supabase.rpc(nom, args)
+  return { data, erreur: error }
+}
+
+export async function chargerParisDefis(groupeId) {
+  const [paris, defis, gages] = await Promise.all([
+    supabase.from('paris').select('id, question, options, gage, cree_par, cree_le, ferme_le, statut, gagnante, resolu_par')
+      .eq('groupe_id', groupeId).neq('statut', 'annule').order('cree_le', { ascending: false }).limit(40),
+    supabase.from('v_defis').select('id, discipline_id, auteur_id, cible_id, valeur, message, gage, limite, cree_le, etat, debiteur_id')
+      .eq('groupe_id', groupeId).not('etat', 'in', '(annule,refuse)').order('cree_le', { ascending: false }).limit(40),
+    supabase.from('v_gages').select('source, source_id, joueur_id, gage, sujet, honore, le')
+      .eq('groupe_id', groupeId).order('le', { ascending: false }).limit(60),
+  ])
+  const ids = (paris.data ?? []).map((p) => p.id)
+  const mises = ids.length
+    ? await supabase.from('mises').select('pari_id, joueur_id, choix').in('pari_id', ids)
+    : { data: [], error: null }
+  return {
+    paris: paris.data ?? [], mises: mises.data ?? [], defis: defis.data ?? [], gages: gages.data ?? [],
+    erreur: paris.error ?? defis.error ?? gages.error ?? mises.error,
+  }
+}
+
+export const creerPari = (groupeId, question, options, fermeLe, gage) =>
+  rpc('creer_pari', { p_groupe: groupeId, p_question: question, p_options: options, p_ferme_le: fermeLe, p_gage: gage || null })
+export const miser = (pariId, choix) => rpc('miser', { p_pari: pariId, p_choix: choix })
+export const resoudrePari = (pariId, gagnante) => rpc('resoudre_pari', { p_pari: pariId, p_gagnante: gagnante })
+export const confirmerPari = (pariId) => rpc('confirmer_pari', { p_pari: pariId })
+export const contesterPari = (pariId) => rpc('contester_pari', { p_pari: pariId })
+export const annulerPari = (pariId) => rpc('annuler_pari', { p_pari: pariId })
+
+export const lancerDefi = (groupeId, { disciplineId, cibleId, limite, valeur, message, gage }) =>
+  rpc('lancer_defi', {
+    p_groupe: groupeId, p_discipline: disciplineId, p_cible: cibleId, p_limite: limite,
+    p_valeur: valeur ?? null, p_message: message || null, p_gage: gage || null,
+  })
+export const repondreDefi = (defiId, accepte) => rpc('repondre_defi', { p_defi: defiId, p_accepte: accepte })
+export const annulerDefi = (defiId) => rpc('annuler_defi', { p_defi: defiId })
+export const honorerGage = (source, id, joueurId) => rpc('honorer_gage', { p_source: source, p_id: id, p_joueur: joueurId })

@@ -1,7 +1,7 @@
 // Liste des fichiers SQL attendus, dans l'ordre. À compléter à chaque nouveau fichier
 // de supabase/sql/. Chaque fichier se termine par son enregistrement dans
 // public.migrations_appliquees : l'écran « Contrôle de la base » compare les deux.
-export const MIGRATIONS_ATTENDUES = ['01_controle_base.sql', '02_profils.sql', '03_groupes.sql', '04_resultats.sql', '05_elo.sql', '06_records.sql', '07_soirees_compte.sql']
+export const MIGRATIONS_ATTENDUES = ['01_controle_base.sql', '02_profils.sql', '03_groupes.sql', '04_resultats.sql', '05_elo.sql', '06_records.sql', '07_soirees_compte.sql', '08_paris_defis.sql']
 
 /**
  * Compare les fichiers attendus et ceux enregistrés en base.

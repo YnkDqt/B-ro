@@ -17,3 +17,11 @@ export function saisonDe(date = new Date()) {
   const d = new Date(date)
   return `T${Math.floor(d.getMonth() / 3) + 1} ${d.getFullYear()}`
 }
+
+/** « 12 déc. » ; l'année seulement si elle diffère. */
+export function dateCourte(date, maintenant = new Date()) {
+  const d = new Date(date)
+  const options = { day: 'numeric', month: 'short' }
+  if (d.getFullYear() !== maintenant.getFullYear()) options.year = 'numeric'
+  return d.toLocaleDateString('fr-FR', options)
+}

@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
 -- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 05).
--- À jouer après 01 à 07. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- À jouer après 01 à 08. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -358,6 +358,149 @@ begin
   if exists (select 1 from public.v_records_historique where discipline_id = d) then raise exception 'ÉCHEC record_sans_preuve_apres_retrait'; end if;
 end $$;
 
+-- ===== S8 : paris, défis, gages =====
+-- Tout se passe dans la même transaction (même heure) : les matchs déjà joués sont reculés d'une heure.
+reset role;
+update public.resultats set joue_le = now() - interval '1 hour' where groupe_id = current_setting('test.g')::uuid;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid := current_setting('test.g')::uuid; pa uuid; n int;
+begin
+  pa := public.creer_pari(g, 'Qui gagne mardi ?', array['Pierre', 'Marie', ' pierre ', ''], now() + interval '1 day', 'Les croissants');
+  perform set_config('test.pa', pa::text, true);
+  if (select array_length(options, 1) from public.paris where id = pa) <> 2 then raise exception 'ÉCHEC options_nettoyees'; end if;
+  begin
+    perform public.creer_pari(g, 'Seul ?', array['Oui'], now() + interval '1 day');
+    raise exception 'ÉCHEC options_minimum';
+  exception when raise_exception then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
+  begin
+    perform public.creer_pari(g, 'Passé ?', array['Oui', 'Non'], now() - interval '1 hour');
+    raise exception 'ÉCHEC cloture_passee';
+  exception when raise_exception then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
+  begin
+    insert into public.paris (groupe_id, question, options, ferme_le) values (g, 'Direct', array['a', 'b'], now() + interval '1 day');
+    raise exception 'ÉCHEC pari_direct';
+  exception when insufficient_privilege then null; end;
+  perform public.miser(pa, 1);
+  begin
+    perform public.miser(pa, 3);
+    raise exception 'ÉCHEC choix_hors_liste';
+  exception when raise_exception then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
+
+  -- Défi performance sans valeur : le meilleur temps confirmé de P (1290) est à battre.
+  perform set_config('test.df1', public.lancer_defi(g, current_setting('test.d5')::uuid, current_setting('test.jm')::uuid,
+    now() + interval '7 days')::text, true);
+  if (select valeur from public.defis where id = current_setting('test.df1')::uuid) <> 1290 then raise exception 'ÉCHEC valeur_par_defaut'; end if;
+  perform set_config('test.df2', public.lancer_defi(g, current_setting('test.baby')::uuid, current_setting('test.jm')::uuid,
+    now() + interval '7 days', null, 'Revanche', 'La vaisselle')::text, true);
+  begin
+    perform public.lancer_defi(g, current_setting('test.baby')::uuid, current_setting('test.jr')::uuid, now() + interval '7 days');
+    raise exception 'ÉCHEC defi_membre_retire';
+  exception when raise_exception then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
+  begin
+    perform public.lancer_defi(g, current_setting('test.baby')::uuid, current_setting('test.jp')::uuid, now() + interval '7 days');
+    raise exception 'ÉCHEC defi_soi_meme';
+  exception when raise_exception then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
+  begin
+    perform public.repondre_defi(current_setting('test.df2')::uuid, true);
+    raise exception 'ÉCHEC auteur_accepte';
+  exception when raise_exception then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
+  if public.etat_defi(current_setting('test.df2')::uuid) <> 'propose' then raise exception 'ÉCHEC etat_propose'; end if;
+end $$;
+
+-- E (étranger) et R (retiré) ne voient ni ne touchent rien.
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true); end $$;
+do $$ begin
+  if (select count(*) from public.paris) + (select count(*) from public.mises) + (select count(*) from public.v_defis)
+     + (select count(*) from public.v_gages) <> 0 then raise exception 'ÉCHEC etranger_paris'; end if;
+  begin
+    perform public.miser(current_setting('test.pa')::uuid, 1);
+    raise exception 'ÉCHEC etranger_mise';
+  exception when raise_exception then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
+  begin
+    perform public.resoudre_pari(current_setting('test.pa')::uuid, 1);
+    raise exception 'ÉCHEC etranger_resout';
+  exception when raise_exception then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
+end $$;
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000d","role":"authenticated"}', true); end $$;
+do $$ begin
+  if (select count(*) from public.paris) + (select count(*) from public.defis) <> 0 then raise exception 'ÉCHEC retire_paris'; end if;
+  begin
+    perform public.miser(current_setting('test.pa')::uuid, 2);
+    raise exception 'ÉCHEC retire_mise';
+  exception when raise_exception then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
+end $$;
+
+-- M mise, propose la réponse, accepte les défis, bat le temps et gagne au babyfoot.
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid := current_setting('test.g')::uuid; pa uuid := current_setting('test.pa')::uuid;
+begin
+  perform public.miser(pa, 1);
+  perform public.miser(pa, 2);
+  if (select count(*) from public.mises where pari_id = pa) <> 2 then raise exception 'ÉCHEC mise_unique'; end if;
+  perform public.resoudre_pari(pa, 1);
+  begin
+    perform public.confirmer_pari(pa);
+    raise exception 'ÉCHEC pari_auto_confirme';
+  exception when raise_exception then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
+  begin
+    perform public.miser(pa, 1);
+    raise exception 'ÉCHEC mise_apres_reponse';
+  exception when raise_exception then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
+  begin
+    perform public.annuler_pari(pa);
+    raise exception 'ÉCHEC annuler_pari_d_autrui';
+  exception when raise_exception then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
+
+  perform public.repondre_defi(current_setting('test.df1')::uuid, true);
+  perform public.repondre_defi(current_setting('test.df2')::uuid, true);
+  perform set_config('test.p3', public.saisir_performance(g, current_setting('test.d5')::uuid, current_setting('test.jm')::uuid, 1250)::text, true);
+  if public.etat_defi(current_setting('test.df1')::uuid) <> 'en_cours' then raise exception 'ÉCHEC defi_en_attente_de_confirmation'; end if;
+  perform set_config('test.r4', public.saisir_resultat(g, current_setting('test.baby')::uuid, jsonb_build_array(
+    jsonb_build_object('joueurs', jsonb_build_array(current_setting('test.jm')), 'rang', 1, 'score', 10),
+    jsonb_build_object('joueurs', jsonb_build_array(current_setting('test.jp')), 'rang', 2, 'score', 7)))::text, true);
+end $$;
+
+-- P confirme : pari résolu, défis réussis par M, gages dus.
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true); end $$;
+do $$
+declare pa uuid := current_setting('test.pa')::uuid; df2 uuid := current_setting('test.df2')::uuid;
+begin
+  perform public.confirmer_pari(pa);
+  perform public.confirmer_performance(current_setting('test.p3')::uuid);
+  perform public.confirmer_resultat(current_setting('test.r4')::uuid);
+  if public.etat_defi(current_setting('test.df1')::uuid) <> 'reussi' then raise exception 'ÉCHEC defi_perf_reussi'; end if;
+  if (select etat || debiteur_id from public.v_defis where id = df2) <> 'reussi' || current_setting('test.jp') then raise exception 'ÉCHEC defi_match_reussi'; end if;
+  if (select count(*) from public.v_gages where not honore) <> 2 then raise exception 'ÉCHEC gages_dus'; end if;
+  begin
+    perform public.honorer_gage('defi', df2, current_setting('test.jp')::uuid);
+    raise exception 'ÉCHEC gage_auto_honore';
+  exception when raise_exception then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
+  begin
+    perform public.annuler_defi(df2);
+    raise exception 'ÉCHEC annuler_defi_termine';
+  exception when raise_exception then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
+  perform public.honorer_gage('pari', pa, current_setting('test.jm')::uuid);
+end $$;
+
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$ begin
+  perform public.honorer_gage('defi', current_setting('test.df2')::uuid, current_setting('test.jp')::uuid);
+  if exists (select 1 from public.v_gages where not honore) then raise exception 'ÉCHEC gages_honores'; end if;
+end $$;
+
 -- ===== S7 : suppression de compte =====
 -- P supprime son compte : M devient propriétaire, l'historique reste sous « Ancien membre ».
 reset role;
@@ -384,7 +527,7 @@ begin
   if (select role from public.membres where groupe_id = g and user_id = '00000000-0000-0000-0000-00000000000b') <> 'proprietaire'
   then raise exception 'ÉCHEC transmission_proprietaire'; end if;
   if (select nom from public.v_joueurs where id = current_setting('test.jp')::uuid) <> 'Ancien membre' then raise exception 'ÉCHEC ancien_membre'; end if;
-  if (select count(*) from public.resultats where groupe_id = g and statut = 'confirme') <> 2 then raise exception 'ÉCHEC historique_garde'; end if;
+  if (select count(*) from public.resultats where groupe_id = g and statut = 'confirme') <> 3 then raise exception 'ÉCHEC historique_garde'; end if;
   if exists (select 1 from public.groupes where nom = 'Solo') then raise exception 'ÉCHEC groupe_solo_supprime'; end if;
 end $$;
 

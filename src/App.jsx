@@ -11,12 +11,12 @@ import { useSession } from './noyau/auth.js'
 import { lireMonProfil } from './noyau/base.js'
 import { configurationOk } from './noyau/supabase.js'
 import { Coquille } from './pages/Coquille.jsx'
-import { EcranVide } from './pages/EcransVides.jsx'
 import { PageAjouter } from './resultats/PageAjouter.jsx'
 import { PageFil } from './resultats/PageFil.jsx'
 import { useResultats } from './resultats/useResultats.js'
 import { PageClassements } from './classements/PageClassements.jsx'
 import { PageRecords } from './records/PageRecords.jsx'
+import { PageParis } from './paris/PageParis.jsx'
 import { PAGE_DEPART } from './pages/navigation.js'
 import { Empty } from './ui/atomes.jsx'
 
@@ -108,5 +108,5 @@ function EspaceGroupe({ page, groupe, userId, allerA }) {
   if (page === 'ajouter') return <PageAjouter groupe={groupe} userId={userId} donnees={donnees} allerA={allerA} />
   if (page === 'classements') return <PageClassements groupe={groupe} donnees={donnees} />
   if (page === 'records') return <PageRecords groupe={groupe} donnees={donnees} allerA={allerA} />
-  return <EcranVide page={page} />
+  return <PageParis groupe={groupe} userId={userId} allerA={allerA} />
 }
