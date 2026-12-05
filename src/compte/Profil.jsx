@@ -5,6 +5,7 @@ import { ChangerMotDePasse } from './ChangerMotDePasse.jsx'
 import { ChoixPseudo } from './ChoixPseudo.jsx'
 import { ControleBase } from './ControleBase.jsx'
 import { EssaiNotifications } from './EssaiNotifications.jsx'
+import { ExportDonnees } from './ExportDonnees.jsx'
 import { SupprimerCompte } from './SupprimerCompte.jsx'
 
 export function Profil({ session, profil, onProfil, theme, onTheme }) {
@@ -31,6 +32,7 @@ export function Profil({ session, profil, onProfil, theme, onTheme }) {
       </Card>
       <ControleBase />
       <EssaiNotifications />
+      <ExportDonnees />
       <Btn variante="danger" plein onClick={deconnecter}>Se déconnecter</Btn>
       <SupprimerCompte userId={session.user.id} />
     </div>

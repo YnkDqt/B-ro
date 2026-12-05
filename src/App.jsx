@@ -18,6 +18,7 @@ import { PageClassements } from './classements/PageClassements.jsx'
 import { PageRecords } from './records/PageRecords.jsx'
 import { PageParis } from './paris/PageParis.jsx'
 import { PAGE_DEPART } from './pages/navigation.js'
+import { useActions } from './pages/useActions.js'
 import { Empty } from './ui/atomes.jsx'
 
 function Accueil({ children }) {
@@ -78,6 +79,7 @@ function Application({ session, profil, setProfil, themeDepart }) {
   const [page, setPage] = useState(PAGE_DEPART)
   const [invitation, setInvitation] = useState(CODE_INVITATION)
   const { groupes, groupe, recharger } = useGroupes(userId, profil?.groupe_courant)
+  const pastilles = useActions(groupe?.id, page)
   const majProfil = (champs) => setProfil((p) => ({ ...p, ...champs }))
 
   function contenu() {
@@ -89,7 +91,7 @@ function Application({ session, profil, setProfil, themeDepart }) {
   }
 
   return (
-    <Coquille page={page} allerA={setPage} profil={profil} nomGroupe={groupe?.nom}>
+    <Coquille page={page} allerA={setPage} profil={profil} nomGroupe={groupe?.nom} pastilles={pastilles}>
       {contenu()}
       {invitation && profil && (
         <RejoindreParLien code={invitation} onFini={(id) => {

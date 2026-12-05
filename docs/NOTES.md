@@ -1,26 +1,26 @@
 # B/ro : état actuel
 
-_Mis à jour : 05/12/2026, fin des sessions 6 et 7._
+_Mis à jour : 05/12/2026, fin des sessions 8 et 9 (première partie)._
 
 ## Fait
-- S2 socle (vérifié en réel), S3 groupes et invitations, S4 saisie et confirmation, S5 Elo et classements.
-- S6 : disciplines à la performance (temps : plus court gagne ; score : plus haut gagne), saisie avec photo (réduite à 1600 px, réencodée en JPEG, sans GPS), bucket privé `preuves` (dossier = groupe), confirmation par un autre membre, Mur des records (en cours, détenteurs précédents, records détenus, champions de saison). Record = confirmé + preuve ; ex æquo : le premier saisi garde le record.
-- S7 : soirées (résultats rattachés, bilan victoires et Elo), suppression de compte (preuves effacées par l'API Storage, groupes transmis au membre le plus ancien ou supprimés, « Ancien membre » dans l'historique).
-- Ex æquo partout (décision 14) : format « chacun pour soi » de 2 à 8 joueurs, places libres.
-- SQL 01 à 07 + `99_tests_rls.sql` verts sur Postgres 16 local (4 comptes, stockage imité). 01 à 05 exécutés par Ynk.
+- S2 à S7 : socle, groupes et invitations, saisie et confirmation, Elo et classements, performances et preuves privées, Mur des records, soirées, suppression de compte. Ex æquo partout (décision 14).
+- S8 : paris (2 à 6 réponses, choix modifiable jusqu'à l'échéance, réponse proposée par un membre et confirmée par un autre, contestation = pari rouvert), défis à distance (performance : battre une valeur, par défaut le meilleur confirmé de l'auteur ; match : le premier résultat confirmé entre les deux décide), gages (texte libre, jamais d'argent ; un autre membre que le débiteur les marque « Fait »). États et gages calculés en base (`etat_defi`, `v_defis`, `v_gages`).
+- S9 (partie 1) : pastilles « à toi de jouer » sur Fil et Paris & défis + badge de l'icône (`mes_actions`), export JSON de mes données dans le Profil (`exporter_mes_donnees`, photos exclues).
+- SQL 01 à 09 + `99_tests_rls.sql` verts sur Postgres 16 local. 01 à 07 et 99 exécutés et verts chez Ynk.
 - Vercel : https://b-ro-psi.vercel.app (`dev` = production tant que `main` n'existe pas).
 
 ## En attente côté Ynk
-- Coller 06, 07 puis 99.
-- Test à deux comptes (S7), puis inviter le cercle.
+- Coller 08, 09, puis 99.
+- Test à deux comptes, puis inviter le cercle.
+- Notifications push serveur : méthode de déploiement de l'Edge Function à choisir (question posée).
 
 ## Points d'attention
 - Dépôt public ; docs 01 à 04 absents (palette de la maquette, or clair choisi par Claude).
-- Inscriptions ouvertes : un inconnu ne voit rien sans lien d'invitation. Pas de captcha.
-- Un membre retiré ne peut pas revenir par un lien.
-- Saisie par équipes limitée à 2 équipes (2 contre 2 contre 2 non prévu à l'écran).
-- Performances : pas de correction (annuler et ressaisir), pas d'Elo (« mêlée à la performance » à écrire).
-- Pas de relances ni de notifications serveur (S9).
+- Inscriptions ouvertes sans captcha : un inconnu ne voit rien sans lien d'invitation.
+- Un membre retiré ne peut pas revenir par un lien. Saisie par équipes limitée à 2 équipes.
+- Performances : pas de correction ni d'Elo. Défi : une seule cible (pas « tout le groupe »).
+- Supabase interdit d'effacer un fichier en SQL : suppression des preuves par l'API Storage seulement (imitée en local).
+- Pas encore de push serveur ni de relances automatiques : les pastilles se mettent à jour à l'ouverture de l'app.
 
 ## Prochaine étape
-S8 : paris, gages, défis à distance.
+S9 partie 2 : push serveur (abonnements, Edge Function, déclencheurs) selon la méthode choisie par Ynk, puis finitions retenues.

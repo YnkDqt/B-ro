@@ -33,3 +33,15 @@ export async function supprimerMonCompte() {
   const { error } = await supabase.rpc('supprimer_mon_compte')
   return { erreur: error }
 }
+
+/** Ce qui attend ma réponse dans le groupe (null si SQL 09 absent). */
+export async function chargerActions(groupeId) {
+  const { data, error } = await supabase.rpc('mes_actions', { p_groupe: groupeId })
+  return { actions: error ? null : data, erreur: error }
+}
+
+/** Toutes mes données lisibles, en JSON (droit d'accès). */
+export async function exporterMesDonnees() {
+  const { data, error } = await supabase.rpc('exporter_mes_donnees')
+  return { donnees: data, erreur: error }
+}

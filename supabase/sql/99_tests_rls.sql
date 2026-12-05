@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
 -- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 05).
--- À jouer après 01 à 08. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- À jouer après 01 à 09. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -499,6 +499,32 @@ do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000
 do $$ begin
   perform public.honorer_gage('defi', current_setting('test.df2')::uuid, current_setting('test.jp')::uuid);
   if exists (select 1 from public.v_gages where not honore) then raise exception 'ÉCHEC gages_honores'; end if;
+end $$;
+
+-- ===== S9 : actions en attente, export =====
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated","email":"p@test.invalid"}', true); end $$;
+do $$
+declare g uuid := current_setting('test.g')::uuid; x jsonb;
+begin
+  perform public.creer_pari(g, 'Encore une ?', array['Oui', 'Non'], now() + interval '1 day');
+  x := public.exporter_mes_donnees();
+  if x -> 'compte' ->> 'email' <> 'p@test.invalid' or jsonb_array_length(x -> 'groupes') <> 1
+     or jsonb_array_length(x -> 'groupes' -> 0 -> 'paris') <> 2 then raise exception 'ÉCHEC export'; end if;
+end $$;
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$ begin
+  if (public.mes_actions(current_setting('test.g')::uuid) ->> 'paris')::int <> 1 then raise exception 'ÉCHEC actions_pari'; end if;
+end $$;
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true); end $$;
+do $$ begin
+  if public.mes_actions(current_setting('test.g')::uuid) is not null then raise exception 'ÉCHEC actions_etranger'; end if;
+  if jsonb_array_length(public.exporter_mes_donnees() -> 'groupes') <> 0 then raise exception 'ÉCHEC export_etranger'; end if;
 end $$;
 
 -- ===== S7 : suppression de compte =====
