@@ -1,0 +1,83 @@
+# B/ro : consignes pour Claude Code
+
+Application web pour se défier entre amis (sport, jeux, babyfoot, arcade, paris), classements Elo, records avec preuve. Affichage : **B/ro**. Identifiant technique : `bro`. Un seul développeur humain : Ynk.
+
+## Au début de chaque session
+1. Lire `docs/NOTES.md` (état actuel, prime sur tout le reste), puis les documents utiles dans `docs/` : `01-cahier-des-charges.md`, `02-charte-graphique.md`, `03-modele-donnees-securite.md`, `04-retours-david.md`, `BACKLOG.md`.
+2. Ordre de priorité en cas de conflit : `NOTES.md` > décisions ci-dessous > cahier, charte, modèle > retours de David.
+3. Lire le code existant avant toute modification. Ne rien inventer.
+
+## Façon de travailler
+- Français, tutoiement, direct, honnête. Anticiper les problèmes.
+- Demande ambiguë : UNE question claire. Meilleure approche en vue : le dire.
+- Gros blocs cohérents, réfléchis en amont. Modifications ciblées sauf si plus de 5 zones liées. Vérifier après chaque modification.
+- Une logique partagée = un seul helper. Logique métier (scores, Elo, classements, droits) dans des modules purs et testés.
+- Pas de code mort, pas de réglage inutile. Demander l'autorisation avant de déplacer ou découper des fichiers. Découper tôt (alerte à 400 lignes).
+- Chaque écran vérifié à 390 px et 1200 px, thèmes clair et sombre. Dire clairement ce qui n'a pas été testé en réel.
+- Fin de réponse : liste courte de ce qui a changé, commande Git, SQL prêt à coller dans l'ordre si Supabase est touché, puis **toutes les améliorations repérées** en liste numérotée (une ligne, effort petit/moyen/gros, recommandation). Ynk répond par numéros ; les non retenues vont dans `BACKLOG.md`.
+- Fin de chantier important : mettre à jour `docs/NOTES.md` (remplacer et condenser, jamais empiler) sans demander. Un seul NOTES.md, un seul BACKLOG.md.
+- Jetons limités (fenêtre de 5 h) : gros chantier = sessions numérotées, 1 à 2 agents au plus, arrêt net en fin de session avec ce qui est vert commité.
+
+## Stack
+React 18 (hooks) + Vite, Recharts. Supabase (Auth, Postgres + RLS, Storage, Edge Functions Deno/TS, pg_cron). GitHub puis Vercel. PWA installable.
+Interdits : Tailwind, Bootstrap, MUI, React Router (navigation par état). Pas de `localStorage` pour les données ; exceptions : préférence de thème et session Supabase.
+Dossiers : `src/noyau` (client Supabase, auth, accès base centralisé), `src/ui` (atomes, palette, styles globaux), `src/defis`, `src/resultats`, `src/classements`, `src/records`, `src/paris`, `src/groupes`, `src/compte`, `src/pages`, chacun avec un `LISEZMOI.md`.
+Atomes : Btn, Card, KPI, PageTitle, Field, Modal, ConfirmDialog, Empty, Tuile. CRUD = Empty + Modal + ConfirmDialog.
+GitHub Actions à chaque push : `npm run lint`, `npm test`, `npm run build`. Un test en échec sort avec un code d'erreur.
+
+## Design
+Voir `docs/02-charte-graphique.md`. Couleurs et espacements uniquement par variables CSS. Mobile-first, barre d'onglets en bas, bascule à 768 px, pas d'emojis décoratifs.
+Ajout à la charte : `--line-strong` (sombre #716BA6, clair #85809F) pour les bordures de champs et boutons secondaires (≥ 3:1). Texte ≥ 4,5:1.
+Polices **hébergées dans l'app** (paquets `@fontsource/barlow-condensed`, `@fontsource/dm-sans`, `@fontsource/dm-mono`), pas de Google Fonts.
+Maquette validée (Fil, saisie babyfoot, Mur des records ; téléphone et ordinateur ; 2 thèmes) : https://claude.ai/artifact/WgDP8WnGMnee7dxfaNNPre
+- Téléphone : barre en bas, 5 entrées : Fil, Classements, **+** (central), Records, Paris & défis. Profil en haut à droite, nom du groupe en haut (ouvre le groupe : changer, inviter).
+- Ordinateur : rail latéral gauche (logo, bouton « + Ajouter », mêmes entrées), colonne latérale droite sur le Fil.
+- Saisie rapide : discipline, format, équipes préremplies, « qui a gagné », score des perdants, Enregistrer. Objectif : moins de 15 secondes.
+- Mur des records : records en cours, historique des détenteurs (déroulant), records détenus par joueur, champions de saison.
+
+## Git et déploiement
+- `main` (production), `dev` (travail, prévisualisation). Jamais de commit direct sur `main`. Fusion seulement sur demande : `git checkout main && git merge dev && git push && git checkout dev`.
+- Livraison : `git add . && git commit -m "description courte en minuscules" && git push`. Un seul push par bloc (limite de déploiements Vercel).
+- **Vercel Hobby + dépôt privé : l'auteur du commit doit être le propriétaire du compte.** Si un déploiement est « blocked », vérifier l'e-mail Git et la ligne `Co-Authored-By` : désactiver l'attribution automatique de Claude Code (réglage `includeCoAuthoredBy: false`) avant d'aller plus loin.
+- Front : uniquement `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY`. Aucun secret dans le dépôt, jamais la clé secrète. Export JSON et sauvegardes hors Git.
+
+## Supabase : règles
+- Fournir le SQL complet, numéroté (`01_…sql`), prêt à coller ; Ynk confirme l'exécution. Edge Functions : fichier complet + procédure de déploiement (demander sa méthode à la première).
+- RLS sur toutes les tables, **par appartenance au groupe**, jamais « user_id = auth.uid() » partout. Testée avec 4 faux comptes (propriétaire, membre, étranger, membre retiré) dans `99_tests_rls.sql`, joués d'abord sur Postgres local.
+- Fonctions sensibles : SECURITY DEFINER, `search_path` explicite, EXECUTE retiré à `anon` et `public`, puis testé. `gen_random_bytes` indisponible avec un `search_path` restreint.
+- Scores, Elo et classements calculés côté base, jamais par le client. Jamais « insérer puis supprimer » : upsert sur clé fonctionnelle.
+- Toute modification d'un résultat tracée dans `change_log` (qui, avant, après), visible du groupe.
+- Écran « Contrôle de la base » dans le Profil, qui signale un fichier SQL non exécuté.
+
+## Sécurité et vie privée (non négociable)
+Données minimales : e-mail, pseudo, avatar facultatif. Preuves : bucket privé, visibles du groupe seul, image réduite (1600 px) et réencodée avant envoi (supprime le GPS), effaçables par leur auteur, suppression par l'API Storage. Adultes uniquement, pas d'argent (gages et défis). Aucun partage public, aucun contenu dans les logs, export et suppression de compte possibles. Avant d'ouvrir au-delà du cercle : RGPD, modération, signalement.
+Pas de connecteur MCP ni d'IA en V1.
+
+## Décisions déjà prises (réponses de Ynk, 05/12/2026)
+1. Un record ne rapporte aucun point au général ; un compteur de records détenus à côté.
+2. Résultat non confirmé : reste en attente, avec relances ; jamais validé tout seul.
+3. Jeux coopératifs : pas en V1.
+4. Invités sans compte : prévus dans le schéma (table `joueurs` par groupe, `user_id` facultatif), écran après la V1. Départ ou suppression de compte : le joueur devient « Ancien membre », l'historique reste.
+5. Domaine : `b-ro.fr` (disponible au 30/11/2026, à acheter par Ynk).
+6. Connexion : code à 6 chiffres envoyé par e-mail, sans mot de passe. Demande un SMTP personnalisé (Brevo ou Resend) : le SMTP par défaut de Supabase n'envoie qu'aux membres de l'équipe du projet, et le modèle d'e-mail n'y est pas modifiable. Inscriptions fermées côté serveur, entrée par invitation seulement.
+7. Babyfoot : score des perdants facultatif, sans effet sur l'Elo.
+8. Général de saison : somme des variations Elo, classé à partir de 3 résultats. Saison = un trimestre.
+9. Corriger un résultat confirmé : un participant propose, retour en attente, nouvelle confirmation.
+10. `localStorage` : session Supabase = 2e exception.
+11. Clé : `VITE_SUPABASE_PUBLISHABLE_KEY` (les clés anon / service_role sont dépréciées d'ici fin 2026).
+12. Ordinateur : rail latéral. 13. Polices hébergées.
+
+À intégrer au modèle (phase 1) : table `camps` (rang, score) ; Elo des paires par clé de camp ; règles Elo à écrire pour défi, mêlée à la performance, 3 camps ou plus, ex æquo (départage par date de saisie) ; une performance sans preuve n'est jamais un record ; l'historique des records se calcule depuis les performances avec preuve, sans table de saisie.
+
+## Plan V1
+S1 cadrage et maquette (fait) · **S2 socle** · S3 groupes, joueurs, invitations, RLS et tests · S4 disciplines, saisie, confirmation, contestation · S5 Elo, classements, Fil · S6 preuves, records, Mur des records · S7 soirée, suppression de compte, test à deux comptes, puis Ynk invite son cercle · S8 paris, gages, défis à distance · S9 notifications, export, finitions.
+
+## Session 2 : socle (à faire)
+But : Ynk se connecte depuis son téléphone sur une page déployée.
+1. Projet Vite + React, dossiers et `LISEZMOI.md`, atomes, variables CSS de la charte (deux thèmes), polices hébergées, navigation par état, coquille (barre en bas / rail), écrans vides.
+2. Client Supabase centralisé dans `src/noyau`, auth par code e-mail, gestion de la session, écran « Contrôle de la base ».
+3. ESLint, tests (Vitest), GitHub Actions (lint, test, build).
+4. PWA : manifeste, icônes, installation ; **essai précoce des notifications push sur iPhone** (installé sur l'écran d'accueil).
+5. SQL numéroté : `profils` et ce qu'il faut pour la connexion. Le reste du modèle arrive en S3.
+6. Liste de ce qui n'a pas pu être testé en réel.
+Avant de commencer, demander à Ynk : nom du dépôt GitHub, URL Supabase, clé publishable, état du domaine et du SMTP (sans le SMTP, la connexion par code ne peut pas être testée : proposer de commencer par le socle et la CI).

@@ -1,0 +1,30 @@
+// Accès base centralisé : toutes les requêtes Supabase de l'app passent par ici.
+import { supabase } from './supabase.js'
+
+/** Code Postgres « relation inexistante » et équivalent PostgREST. */
+function tableAbsente(error) {
+  return error?.code === '42P01' || error?.code === 'PGRST205'
+}
+
+/**
+ * Fichiers SQL enregistrés en base.
+ * @returns {Promise<{ fichiers: string[] | null, erreur: object | null }>} fichiers null si la table manque
+ */
+export async function lireMigrationsAppliquees() {
+  const { data, error } = await supabase.from('migrations_appliquees').select('fichier')
+  if (tableAbsente(error)) return { fichiers: null, erreur: null }
+  if (error) return { fichiers: null, erreur: error }
+  return { fichiers: data.map((l) => l.fichier), erreur: null }
+}
+
+/** Profil de la personne connectée, ou null s'il n'existe pas (SQL 02 non exécuté). */
+export async function lireMonProfil(userId) {
+  const { data, error } = await supabase.from('profils').select('id, pseudo, avatar_chemin').eq('id', userId).maybeSingle()
+  if (tableAbsente(error)) return { profil: null, erreur: null }
+  return { profil: data, erreur: error }
+}
+
+export async function enregistrerPseudo(userId, pseudo) {
+  const { data, error } = await supabase.from('profils').update({ pseudo }).eq('id', userId).select('id, pseudo, avatar_chemin').single()
+  return { profil: data, erreur: error }
+}

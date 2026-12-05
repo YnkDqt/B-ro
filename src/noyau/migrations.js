@@ -1,0 +1,17 @@
+// Liste des fichiers SQL attendus, dans l'ordre. À compléter à chaque nouveau fichier
+// de supabase/sql/. Chaque fichier se termine par son enregistrement dans
+// public.migrations_appliquees : l'écran « Contrôle de la base » compare les deux.
+export const MIGRATIONS_ATTENDUES = ['01_controle_base.sql', '02_profils.sql']
+
+/**
+ * Compare les fichiers attendus et ceux enregistrés en base.
+ * @param {string[]} attendues
+ * @param {string[] | null} appliquees null si la table elle-même est absente
+ */
+export function etatMigrations(attendues, appliquees) {
+  const faites = new Set(appliquees ?? [])
+  const lignes = attendues.map((fichier) => ({ fichier, appliquee: faites.has(fichier) }))
+  const manquantes = lignes.filter((l) => !l.appliquee).map((l) => l.fichier)
+  const inconnues = [...faites].filter((f) => !attendues.includes(f)).sort()
+  return { lignes, manquantes, inconnues, aJour: manquantes.length === 0 }
+}

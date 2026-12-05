@@ -1,0 +1,54 @@
+/* Palette B/ro (charte + maquette validée). Seul endroit où des couleurs sont écrites. */
+:root,
+[data-theme='sombre'] {
+  color-scheme: dark;
+  --bg: #15132b;
+  --surface: #201d3d;
+  --surface-2: #2a2650;
+  --line: #39355e;
+  --line-strong: #716ba6;
+  --text: #f4f1ff;
+  --muted: #ada8cc;
+  --accent: #ff7a45;
+  --on-accent: #1a0f08;
+  --gold: #ffc94a;
+  --up: #3fd9b0;
+  --down: #ff6b8a;
+  --voile: rgb(8 6 20 / 70%);
+}
+
+[data-theme='clair'] {
+  color-scheme: light;
+  --bg: #f5f3fa;
+  --surface: #ffffff;
+  --surface-2: #ece9f5;
+  --line: #ddd8ec;
+  --line-strong: #85809f;
+  --text: #1b1833;
+  --muted: #5c5878;
+  --accent: #b8430f;
+  --on-accent: #ffffff;
+  --gold: #8a5a00;
+  --up: #0b7a5e;
+  --down: #b4234a;
+  --voile: rgb(27 24 51 / 45%);
+}
+
+:root {
+  --font-titre: 'Barlow Condensed', sans-serif;
+  --font-texte: 'DM Sans', sans-serif;
+  --font-chiffre: 'DM Mono', monospace;
+
+  --e1: 4px;
+  --e2: 8px;
+  --e3: 12px;
+  --e4: 16px;
+  --e5: 24px;
+  --e6: 32px;
+
+  --rayon: 6px;
+  --rayon-carte: 8px;
+  --cible: 44px;
+  --rail: 224px;
+  --barre: 64px;
+}
