@@ -566,14 +566,18 @@ begin
 end $$;
 reset role;
 do $$
-declare m uuid := '00000000-0000-0000-0000-00000000000b';
+declare m uuid := '00000000-0000-0000-0000-00000000000b'; n int;
 begin
   if not exists (select 1 from public.abonnements_push where user_id = m) then raise exception 'ÉCHEC retirer_abonnement_d_autrui'; end if;
   if (select string_agg(titre, ',' order by id) from public.notifications where user_id = m)
      <> 'B/ro,Nouveau pari,Nouveau défi,À confirmer' then raise exception 'ÉCHEC notifications_m : %',
        (select string_agg(titre, ',' order by id) from public.notifications where user_id = m); end if;
   if exists (select 1 from public.notifications where user_id <> m) then raise exception 'ÉCHEC notification_sans_abonnement'; end if;
-  if (select count(*) from net.appels) < 4 then raise exception 'ÉCHEC appel_fonction'; end if;
+  -- Appels à la fonction : vérifiés seulement en local (net.appels imite pg_net ; Supabase les met dans sa propre file).
+  if to_regclass('net.appels') is not null then
+    execute 'select count(*) from net.appels' into n;
+    if n < 4 then raise exception 'ÉCHEC appel_fonction'; end if;
+  end if;
   perform public.relancer_confirmations();
 end $$;
 
