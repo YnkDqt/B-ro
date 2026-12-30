@@ -14,6 +14,12 @@ export async function effacerFichierPreuve(chemin) {
   return { erreur: error }
 }
 
+/** Copie une de mes preuves dans le dossier d'un autre groupe, où elle vit ensuite à part. */
+export async function copierPreuve(chemin, groupeId) {
+  const { data, error } = await supabase.storage.from(BUCKET).download(chemin)
+  return error ? { chemin: null, erreur: error } : envoyerPreuve(groupeId, data)
+}
+
 /** Adresse temporaire (10 minutes) pour afficher une preuve. */
 export async function adressePreuve(chemin) {
   const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(chemin, 600)

@@ -1,0 +1,5 @@
+# moi
+Mon espace (`PageMoi`, ouvert par le profil) : records perso et chiffres, tous mes groupes réunis. Les réglages du profil restent dans `compte/Profil`.
+`bilan.js` (pur, testé) : meilleure marque et progression par record, écart avec le record du groupe courant, matchs, série, victime et bête noire. Deux groupes parlent du même record s'il a le même nom, la même mesure et la même unité.
+`ApporterRecords` note mes marques dans un autre groupe, à leur vraie date, avec une copie de la photo si c'est moi qui l'ai prise ; elles suivent ensuite le chemin normal (confirmation). Jamais automatique : la personne choisit ce que le groupe verra. `ProposerRecords` le propose sur l'accueil d'un groupe rejoint depuis peu (sauf nouvelle édition).
+`useMoi.js` lit par `noyau/base-moi.js`. Limites : 1000 derniers matchs ; un groupe quitté n'est plus lisible, donc ses marques disparaissent d'ici.

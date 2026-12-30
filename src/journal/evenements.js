@@ -45,7 +45,7 @@ export function evenements({ groupe, donnees, moiId }) {
     ...donnees.resultats.map((r) => ({ id: r.id, genre: 'match', date: r.joue_le, element: r, titre: titreMatch(r, confirmes.filter((x) => x.joue_le < r.joue_le), nom) })),
     ...donnees.performances.map((p) => ({
       id: p.id, genre: 'marque', date: p.saisi_le, element: p,
-      titre: donnees.historique.some((h) => h.id === p.id) ? `Record pour ${nom(p.joueur_id)}` : `Bien essayé, ${nom(p.joueur_id)}`,
+      titre: donnees.historique.some((h) => h.id === p.id) ? `Record pour ${nom(p.joueur_id)}` : p.statut === 'en_attente' ? `Nouvelle marque pour ${nom(p.joueur_id)}` : `Bien essayé, ${nom(p.joueur_id)}`,
     })),
     ...donnees.atteints.map((a) => {
       const o = donnees.objectifs.find((x) => x.id === a.objectif_id)

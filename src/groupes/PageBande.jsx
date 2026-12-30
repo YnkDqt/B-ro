@@ -43,7 +43,7 @@ export function PageBande({ app }) {
       <div>
         {potes.map((p) => (
           <div key={p.id} className="ligne ligne--pote">
-            <button type="button" onClick={() => (p.id === moi.id ? allerA('profil') : allerA('pote', { id: p.id }))}>
+            <button type="button" onClick={() => (p.id === moi.id ? allerA('moi') : allerA('pote', { id: p.id }))}>
               <Jeton joueur={p} grand />
               <span><b className="fort">{p.nom}</b><span className="discret petit">{statut(p)}</span></span>
             </button>

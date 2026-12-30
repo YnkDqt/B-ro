@@ -25,3 +25,12 @@ export function peutReprendre({ groupe, donnees, moiId }) {
     || donnees.defis.some((d) => [d.auteur_id, d.cible_id].includes(moiId)) || donnees.mises.some((m) => m.joueur_id === moiId)
   return groupe.role !== 'proprietaire' && !actif && groupe.joueurs.some((j) => j.actif && j.invite)
 }
+
+const JOURS_NOUVEAU = 14
+
+/** Vrai si j'ai rejoint ce groupe depuis peu sans y avoir noté de marque : le moment de proposer mes records d'ailleurs. Une nouvelle édition repart de zéro. */
+export function peutApporter({ groupe, donnees, userId, moiId, maintenant = new Date() }) {
+  const membre = groupe.membres.find((m) => m.user_id === userId)
+  return !groupe.archive_le && !groupe.suite_de && Boolean(membre) && maintenant - new Date(membre.rejoint_le) < JOURS_NOUVEAU * 86400000
+    && !donnees.performances.some((p) => p.joueur_id === moiId) && !peutReprendre({ groupe, donnees, moiId })
+}
