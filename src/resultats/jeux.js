@@ -1,20 +1,12 @@
-// Jeux proposés à la saisie : ceux du groupe (le dernier joué d'abord), puis des idées. Pur et testé.
-import { cleNom } from '../records/catalogue.js'
+// Façon de jouer proposée à la saisie. Pur et testé.
+import { modeleDe } from '../jeux/catalogue.js'
 
-const IDEES_JEUX = ['Mario Kart', 'Pétanque', 'Cartes', 'Monopoly']
+const SANS_EQUIPE = ['monopoly', 'uno', 'skyjo', 'mariokart']
 
-export function jeuxProposes(disciplines, resultats) {
-  const dernier = (id) => resultats.find((r) => r.discipline_id === id)?.joue_le ?? ''
-  const pris = new Set(disciplines.map((d) => cleNom(d.nom)))
-  return [
-    ...disciplines.filter((d) => d.mode === 'match' && !d.archivee)
-      .sort((a, b) => (dernier(a.id) === dernier(b.id) ? a.nom.localeCompare(b.nom, 'fr') : dernier(a.id) < dernier(b.id) ? 1 : -1)),
-    ...IDEES_JEUX.filter((nom) => !pris.has(cleNom(nom))).map((nom) => ({ id: `idee:${nom}`, nom, idee: true })),
-  ]
-}
-
-/** Vrai si ce jeu se joue plutôt chacun pour soi : comme la dernière partie, sinon les jeux de société. */
+/** Vrai si ce jeu se joue plutôt chacun pour soi : comme la dernière partie, sinon selon le jeu. */
 export function chacunPourSoi(jeu, resultats) {
   const derniere = resultats.find((r) => r.discipline_id === jeu.id)
-  return derniere ? derniere.camps.length > 2 : cleNom(jeu.nom) === 'monopoly'
+  if (derniere) return derniere.camps.length > 2
+  const modele = modeleDe(jeu)
+  return SANS_EQUIPE.includes(modele?.cle) || modele?.compteurs[0]?.camps === 'solo'
 }

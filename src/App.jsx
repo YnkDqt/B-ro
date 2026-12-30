@@ -14,23 +14,31 @@ import { RejoindreParLien } from './groupes/RejoindreParLien.jsx'
 import { SansGroupe } from './groupes/SansGroupe.jsx'
 import { useGroupes } from './groupes/useGroupes.js'
 import { useSession } from './noyau/auth.js'
+import { PageJeu } from './jeux/PageJeu.jsx'
+import { PageJeux } from './jeux/PageJeux.jsx'
 import { lireMonProfil } from './noyau/base.js'
 import { messageErreur } from './noyau/erreurs.js'
 import { configurationOk } from './noyau/supabase.js'
 import { PageObjectif } from './objectifs/PageObjectif.jsx'
+import { PageObjectifs } from './objectifs/PageObjectifs.jsx'
 import { Coquille } from './pages/Coquille.jsx'
 import { PageAccueil } from './pages/PageAccueil.jsx'
 import { PageBravo } from './pages/PageBravo.jsx'
 import { PageRaconte } from './pages/PageRaconte.jsx'
+import { PageReglages } from './reglages/PageReglages.jsx'
 import { useActions } from './pages/useActions.js'
 import { useDonnees } from './pages/useDonnees.js'
 import { usePage } from './pages/usePage.js'
 import { PagePari } from './paris/PagePari.jsx'
 import { PageParis } from './paris/PageParis.jsx'
+import { PageCompter } from './parties/PageCompter.jsx'
+import { PagePartie } from './parties/PagePartie.jsx'
 import { PageFiche } from './records/PageFiche.jsx'
 import { PageMarque } from './records/PageMarque.jsx'
 import { PageMur } from './records/PageMur.jsx'
 import { PageRecord } from './records/PageRecord.jsx'
+import { ReglerJeux } from './reglages/ReglerJeux.jsx'
+import { ReglerRecords } from './reglages/ReglerRecords.jsx'
 import { PageMatch } from './resultats/PageMatch.jsx'
 import { Empty } from './ui/atomes.jsx'
 
@@ -54,7 +62,9 @@ if (CODE_INVITATION) window.history.replaceState(null, '', window.location.pathn
 const PAGES_GROUPE = {
   accueil: PageAccueil, records: PageMur, fiche: PageFiche, classement: PageClassement, bande: PageBande, pote: PagePote,
   ajouter: PageRaconte, match: PageMatch, record: PageRecord, marque: PageMarque, defi: PageDefi, pari: PagePari,
-  paris: PageParis, objectif: PageObjectif, bravo: PageBravo, groupe: PageGroupe,
+  paris: PageParis, objectif: PageObjectif, objectifs: PageObjectifs, bravo: PageBravo, groupe: PageGroupe,
+  jeux: PageJeux, jeu: PageJeu, compter: PageCompter, partie: PagePartie,
+  reglages: PageReglages, reglerJeux: ReglerJeux, reglerRecords: ReglerRecords,
 }
 
 export default function App({ themeDepart }) {

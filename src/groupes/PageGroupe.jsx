@@ -2,11 +2,9 @@ import { useState } from 'react'
 import { choisirGroupeCourant, quitterGroupe, renommerGroupe } from '../noyau/base-groupes.js'
 import { useAction } from '../noyau/useAction.js'
 import { Btn, Card, Choix, ConfirmDialog, Erreur, Field, Modal, PageTitle } from '../ui/atomes.jsx'
-import { CarteDisciplines } from './CarteDisciplines.jsx'
-import { CarteMembres } from './CarteMembres.jsx'
 import { ModaleCreerGroupe, ModaleRejoindre } from './ModalesGroupe.jsx'
 
-/** Réglages du groupe, et passage d'un groupe à l'autre. */
+/** Le groupe : en changer, le renommer, le quitter. */
 export function PageGroupe({ app }) {
   const { groupe, groupes, userId, recharger, majProfil, allerA } = app
   const [modale, setModale] = useState(null)
@@ -19,7 +17,7 @@ export function PageGroupe({ app }) {
 
   return (
     <div className="page">
-      <PageTitle>{groupe.nom}</PageTitle>
+      <PageTitle action={<Btn onClick={app.retour}>Retour</Btn>}>{groupe.nom}</PageTitle>
       <Erreur>{!modale && (erreur ?? erreurChange)}</Erreur>
       <Card titre="Mes groupes">
         <Choix libelle="Groupe" options={groupes} valeur={groupe.id}
@@ -30,8 +28,6 @@ export function PageGroupe({ app }) {
           {proprio && <Btn variante="lien" onClick={() => setModale('renommer')}>Renommer celui-ci</Btn>}
         </div>
       </Card>
-      <CarteMembres groupe={groupe} userId={userId} onChange={recharger} />
-      <CarteDisciplines groupe={groupe} onChange={recharger} />
       {!proprio && <Btn variante="danger" onClick={() => setModale('quitter')}>Quitter ce groupe</Btn>}
 
       <ModaleCreerGroupe ouvert={modale === 'creer'} onFermer={fermer} onFini={entrer} />

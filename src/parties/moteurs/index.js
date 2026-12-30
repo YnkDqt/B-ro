@@ -1,0 +1,23 @@
+// Point d'entrée des moteurs : une partie est une liste de coups, rejouée depuis le début. Annuler = enlever le dernier. Pur et testé.
+import { echanges, tennis } from './echanges.js'
+import { cricket, x01 } from './flechettes.js'
+import { bowling, molkky, yams } from './lancers.js'
+import { manches } from './manches.js'
+import { rangsDepuisCles } from './outils.js'
+
+const MOTEURS = { x01, cricket, echanges, tennis, manches, molkky, yams, bowling }
+
+/** État de la partie après ses coups. partie : { moteur, options, camps, coups } */
+export function rejouer({ moteur, options, camps, coups }) {
+  const m = MOTEURS[moteur]
+  return coups.reduce((e, c) => (e.fini ? e : m.jouer(e, c, options)), m.creer(options, camps.length))
+}
+
+export const scoresDe = (partie, etat = rejouer(partie)) => MOTEURS[partie.moteur].scores(etat, partie.options)
+
+/** Camps à envoyer au résultat : joueurs, rang, score. Une place partagée si les scores se valent. */
+export function campsFinaux(partie, etat = rejouer(partie)) {
+  const rangs = rangsDepuisCles(MOTEURS[partie.moteur].cles(etat, partie.options))
+  const scores = scoresDe(partie, etat)
+  return partie.camps.map((joueurs, i) => ({ joueurs, rang: rangs[i], score: scores[i] }))
+}

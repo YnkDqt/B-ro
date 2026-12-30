@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { IDEES, catalogue, categories, chercher, erreurNouveau } from './catalogue.js'
+import { IDEES, catalogue, categories, chercher, contenuCategorie, erreurNouveau } from './catalogue.js'
 
 const disciplines = [
   { id: '1', nom: '5 KM', mode: 'performance', categorie: null, archivee: false },
@@ -18,6 +18,12 @@ describe('catalogue', () => {
     expect(chercher(tout, 'betises')).toHaveLength(2)
   })
   it('liste les catégories une fois', () => expect(categories(tout)).toEqual(['Les nôtres', 'Course à pied', 'Muscles', 'Jeux', 'Bêtises']))
+  it('renomme une catégorie avec ses records rangés et ses idées', () => {
+    const base = [{ id: 'a', nom: 'Sieste', mode: 'performance', categorie: 'Bêtises', archivee: true }, { id: 'b', nom: 'Uno', mode: 'match' }]
+    const { ids, idees } = contenuCategorie(base, 'Bêtises')
+    expect(ids).toEqual(['a'])
+    expect(idees.map((i) => i.nom)).toEqual(['Lancer de tong', 'Tranches de raclette'])
+  })
   it('contrôle un record maison', () => {
     const base = { nom: 'Apnée', categorie: 'Eau', suffixe: '' }
     expect(erreurNouveau(base, disciplines)).toBeNull()

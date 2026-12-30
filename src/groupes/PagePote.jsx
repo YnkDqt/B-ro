@@ -49,7 +49,7 @@ export function PagePote({ app, params }) {
           ))}
         </div>
         {records.length > 0 && <div className="pile"><h2>Ses records</h2>{records.map((d) => <CaseRecord key={d.id} record={d} app={app} />)}</div>}
-        {pote.invite && pote.actif && <Btn variante="lien" onClick={() => setRegler(true)}>Changer sa couleur ou son nom</Btn>}
+        {pote.invite && pote.actif && <Btn variante="lien" onClick={() => setRegler(true)}>Changer sa couleur, son nom, ou le retirer</Btn>}
       </div>
       {ouvert && <DetailResultat resultat={ouvert} app={app} onFermer={() => setOuvert(null)} />}
       {regler && <ReglerPote pote={pote} app={app} onFermer={() => setRegler(false)} />}

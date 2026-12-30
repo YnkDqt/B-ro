@@ -9,9 +9,12 @@ export const ENTREES = [
 export const PAGE_DEPART = 'accueil'
 
 // Pages ouvertes depuis une autre. Les saisies prennent tout l'écran du téléphone, sans barre du bas.
-const DETAILS = ['fiche', 'pote', 'profil', 'compte', 'groupe', 'paris', 'objectif']
-const SAISIES = ['ajouter', 'match', 'record', 'marque', 'defi', 'pari', 'bravo']
+const DETAILS = ['fiche', 'pote', 'profil', 'compte', 'groupe', 'paris', 'objectif', 'objectifs', 'jeux', 'jeu', 'reglages', 'reglerJeux', 'reglerRecords']
+const SAISIES = ['ajouter', 'match', 'record', 'marque', 'defi', 'pari', 'bravo', 'compter', 'partie']
 export const PAGES = [...new Set([...ENTREES.map((e) => e.id), ...DETAILS, ...SAISIES])]
+
+/** Entrées en plus sur ordinateur, où la place ne manque pas. */
+export const ENTREES_RAIL = [...ENTREES.filter((e) => e.id !== 'ajouter'), { id: 'jeux', libelle: 'Jeux et règles' }, { id: 'reglages', libelle: 'Réglages' }]
 
 /** Page valable ou page de départ. */
 export function pageValide(id) {
@@ -28,11 +31,11 @@ export function totalActions(actions) {
 
 /**
  * Historique du navigateur (bouton retour du téléphone). profondeur : nombre de pages au-dessus de l'accueil.
- * Un onglet, ou la page de réussite, se pose toujours juste au-dessus de l'accueil ; les autres pages s'empilent.
+ * Un onglet, la partie en cours ou la page de réussite, se pose toujours juste au-dessus de l'accueil ; les autres pages s'empilent.
  * @returns {{ reculer: number, empiler: boolean }}
  */
 export function transition(profondeur, cible) {
   if (cible === PAGE_DEPART) return { reculer: profondeur, empiler: false }
-  const racine = cible === 'bravo' || (cible !== 'ajouter' && ENTREES.some((e) => e.id === cible))
+  const racine = ['bravo', 'partie'].includes(cible) || (cible !== 'ajouter' && ENTREES.some((e) => e.id === cible))
   return { reculer: racine ? profondeur : 0, empiler: true }
 }

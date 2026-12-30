@@ -1,0 +1,33 @@
+import { useState } from 'react'
+import { Btn, Empty, PageTitle } from '../ui/atomes.jsx'
+import { modeleDe, tousLesJeux } from './catalogue.js'
+import { Regles } from './Regles.jsx'
+import { ReglesMaison } from './ReglesMaison.jsx'
+
+/** Un jeu : compter en direct, noter un résultat, lire les règles. params.id : discipline ou idée. */
+export function PageJeu({ app, params }) {
+  const { groupe, donnees, allerA, retour } = app
+  const [id, setId] = useState(params.id)
+  const [ecrire, setEcrire] = useState(false)
+  const jeu = tousLesJeux(groupe.disciplines, donnees.resultats).find((j) => j.id === id)
+  if (!jeu) return <div className="page"><Empty titre="Ce jeu n’est plus là." action={<Btn onClick={() => allerA('jeux')}>Voir les jeux</Btn>} /></div>
+  const modele = modeleDe(jeu)
+  const joue = donnees.elo.some((e) => e.discipline_id === jeu.id)
+
+  return (
+    <div className="page">
+      <PageTitle action={<Btn onClick={retour}>Retour</Btn>}>{jeu.nom}</PageTitle>
+      <div className="pile">
+        <Btn variante="primaire" onClick={() => allerA('compter', { jeu: jeu.id })}>Compter les points</Btn>
+        <div className="rangee">
+          <Btn className="plein" onClick={() => allerA('match', { jeu: jeu.id })}>Noter un résultat</Btn>
+          {joue && <Btn className="plein" onClick={() => allerA('classement', { jeu: jeu.id })}>Le classement</Btn>}
+        </div>
+      </div>
+      <Regles modele={modele} maison={jeu.regles} />
+      {!modele?.regles && !jeu.regles && <p className="discret">L’app ne connaît pas encore les règles de ce jeu. Écris les vôtres, tout le groupe les verra.</p>}
+      <Btn onClick={() => setEcrire(true)}>{jeu.regles ? 'Changer nos règles' : 'Écrire nos règles à nous'}</Btn>
+      {ecrire && <ReglesMaison jeu={jeu} app={app} onFermer={() => setEcrire(false)} onFini={setId} />}
+    </div>
+  )
+}

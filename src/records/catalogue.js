@@ -34,6 +34,12 @@ export const chercher = (records, texte) => records.filter((r) => cleNom(`${r.no
 export const categories = (records) => [...new Set(records.map((r) => r.categorie))]
 export const parCategorie = (records) => categories(records).map((nom) => ({ nom, records: records.filter((r) => r.categorie === nom) }))
 
+/** Ce qu'il faut changer pour renommer une catégorie : les records du groupe (rangés compris) et les idées pas encore créées. */
+export const contenuCategorie = (disciplines, nom) => ({
+  ids: disciplines.filter((d) => d.mode === 'performance' && (d.categorie ?? CATEGORIE_LIBRE) === nom).map((d) => d.id),
+  idees: catalogue(disciplines).filter((r) => r.idee && r.categorie === nom),
+})
+
 /** Message si ce record maison ne peut pas être créé, sinon null. */
 export function erreurNouveau({ nom, categorie, suffixe }, disciplines) {
   const n = nom.trim()

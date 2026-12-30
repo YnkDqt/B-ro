@@ -44,6 +44,8 @@ const MESSAGES = {
   deja_joue: 'Tu as déjà joué sous ton nom : impossible de reprendre un autre joueur.',
   points_invalides: 'Entre 1 et 100 points.',
   objectif_refuse: 'Un autre membre doit accepter cet objectif, ou il a déjà changé : actualise.',
+  partie_modifiee: 'Cette partie a changé sur un autre téléphone, ou elle est finie.',
+  trop_de_parties: 'Il y a déjà 20 parties en cours : termines-en une.',
   soiree_introuvable: 'Cette soirée est déjà terminée.',
   '23505': 'Ce nom existe déjà dans le groupe.',
   '23514': 'Valeur refusée : vérifie la longueur du nom.',

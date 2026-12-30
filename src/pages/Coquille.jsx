@@ -1,7 +1,7 @@
 import { Btn } from '../ui/atomes.jsx'
 import { Icone } from '../ui/icones.jsx'
 import { Jeton } from '../ui/joueur.jsx'
-import { ENTREES, avecCadre } from './navigation.js'
+import { ENTREES, ENTREES_RAIL, avecCadre } from './navigation.js'
 
 function Logo({ onClick }) {
   return <button type="button" className="logo" aria-label="B/ro, accueil" onClick={onClick}>B<span>/</span>ro</button>
@@ -20,7 +20,7 @@ export function Coquille({ page, allerA, moi, nbActions, children }) {
       <nav className="rail" aria-label="Navigation principale">
         <Logo onClick={() => allerA('accueil')} />
         <Btn variante="primaire" aria-current={courant('ajouter')} onClick={() => allerA('ajouter')}>Ajouter</Btn>
-        {ENTREES.filter((e) => e.id !== 'ajouter').map((e) => (
+        {ENTREES_RAIL.map((e) => (
           <button key={e.id} type="button" className="rail__lien" aria-current={courant(e.id)} onClick={() => allerA(e.id)}>
             {e.libelle}{e.id === 'accueil' && <Pastille nb={nbActions} />}
           </button>
@@ -34,7 +34,10 @@ export function Coquille({ page, allerA, moi, nbActions, children }) {
         {cadre && (
           <header className="entete">
             <Logo onClick={() => allerA('accueil')} />
-            <button type="button" className="entete__profil" aria-label="Ton profil" onClick={() => allerA('profil')}><Jeton joueur={moi} /></button>
+            <div className="entete__actions">
+              <button type="button" className="entete__reglages" aria-label="Réglages" onClick={() => allerA('reglages')}><Icone nom="reglages" taille={26} /></button>
+              <button type="button" className="entete__profil" aria-label="Ton profil" onClick={() => allerA('profil')}><Jeton joueur={moi} /></button>
+            </div>
           </header>
         )}
         <main>{children}</main>

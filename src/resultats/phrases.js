@@ -1,5 +1,5 @@
 // Résultats racontés et face-à-face. Pur et testé.
-import { enumerer } from '../groupes/joueurs.js'
+import { enumerer, joueurDe } from '../groupes/joueurs.js'
 import { texteRang } from './places.js'
 import { campsDe } from './regles.js'
 
@@ -65,4 +65,19 @@ export function titreDuel({ gagnes, perdus, nb }, nom) {
   if (!nb) return 'Tout reste à faire.'
   if (gagnes === perdus) return 'Balle au centre.'
   return gagnes < perdus ? `${nom} mène de ${perdus - gagnes}. Tu laisses passer ça ?` : `Tu mènes de ${gagnes - perdus}. ${nom} le sait.`
+}
+
+/** Écran de réussite après un match noté ou compté. */
+export function bravoMatch({ camps, jeu, jeuId, groupe, moiId }) {
+  const gagnants = camps.filter((c) => c.rang === 1).flatMap((c) => c.joueurs)
+  const nul = camps.every((c) => c.rang === 1)
+  const qui = attendus(camps.map((c) => c.joueurs), groupe.joueurs, moiId)
+  const [haut, bas] = [...camps].sort((a, b) => a.rang - b.rang)
+  const complet = camps.length === 2 && !nul && haut.score !== null && bas.score !== null
+  return {
+    joueurId: gagnants[0], sur: jeu, gros: nul ? 'Égalité' : complet ? `${haut.score}/${bas.score}` : joueurDe(groupe, gagnants[0]).nom,
+    titre: nul ? 'Personne ne lâche rien.' : `Victoire de ${enumerer(gagnants.map((id) => joueurDe(groupe, id).nom))}`,
+    texte: qui.length ? `${enumerer(qui.map((j) => j.nom))} ${qui.length > 1 ? 'peuvent' : 'peut'} confirmer, et ça compte.` : 'Personne en face n’a de compte : ça compte tout de suite.',
+    mot: 'Voir le classement', vers: 'classement', versParams: { jeu: jeuId },
+  }
 }

@@ -1,4 +1,4 @@
 # resultats
 Noter un match (`PageMatch` : équipes, ou `OrdreArrivee` pour chacun pour soi avec ex æquo), `BandeMatch` (journal), `DetailResultat` (confirmer, contester, corriger, effacer), soirées (`CarteSoiree`, `ModaleSoiree`).
-Purs et testés : `regles.js` (camps, erreurs, droits), `phrases.js`, `jeux.js` (jeux proposés), `places.js`, `bilan.js`. Le serveur revérifie tout et trace dans `change_log`.
+Purs et testés : `regles.js` (camps, erreurs, droits), `phrases.js`, `jeux.js` (équipes ou chacun pour soi), `places.js`, `bilan.js`. Le serveur revérifie tout et trace dans `change_log`.
 Si personne en face n'a de compte, le match compte tout de suite (`valider_si_seul`) ; sinon un adversaire confirme.

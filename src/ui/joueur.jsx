@@ -7,13 +7,14 @@ export function Jeton({ joueur, grand = false }) {
 }
 
 /**
- * Noms à toucher. choisis : identifiants sélectionnés ; pris : identifiants grisés (déjà dans l'autre camp).
+ * Noms à toucher. choisis : identifiants sélectionnés ; pris : identifiants grisés (déjà dans l'autre camp) ; numeros : affiche l'ordre de choix.
  */
-export function Puces({ joueurs, choisis = [], pris = [], libelle, onChoix }) {
+export function Puces({ joueurs, choisis = [], pris = [], numeros = false, libelle, onChoix }) {
   return (
     <div className="puces" role="group" aria-label={libelle}>
       {joueurs.map((j) => (
         <button key={j.id} type="button" className="puce" style={styleJoueur(j)} aria-pressed={choisis.includes(j.id)}
+          data-numero={numeros && choisis.includes(j.id) ? choisis.indexOf(j.id) + 1 : undefined}
           disabled={pris.includes(j.id)} onClick={() => onChoix(j.id)}>{j.nom}</button>
       ))}
     </div>
