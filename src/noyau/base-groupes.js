@@ -1,13 +1,13 @@
 // Accès base : groupes, membres, joueurs, disciplines, invitations.
 import { rpc, supabase } from './supabase.js'
 
-/** Groupes où la personne est membre actif, avec son rôle. */
+/** Groupes où la personne est membre actif, avec son rôle ; les archivés à la fin. */
 export async function listerMesGroupes(userId) {
-  const { data, error } = await supabase.from('membres').select('role, groupes (id, nom)')
+  const { data, error } = await supabase.from('membres').select('role, groupes (id, nom, archive_le, suite_de, idees_cachees)')
     .eq('user_id', userId).eq('statut', 'actif')
   if (error) return { groupes: [], erreur: error }
   const groupes = data.filter((m) => m.groupes).map((m) => ({ ...m.groupes, role: m.role }))
-    .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
+    .sort((a, b) => Number(Boolean(a.archive_le)) - Number(Boolean(b.archive_le)) || a.nom.localeCompare(b.nom, 'fr'))
   return { groupes, erreur: null }
 }
 
@@ -36,6 +36,10 @@ export const changerCouleur = (joueurId, couleur) => rpc('changer_couleur', { p_
 export const retirerMembre = (groupeId, userId) => rpc('retirer_membre', { p_groupe: groupeId, p_user: userId })
 export const quitterGroupe = (groupeId) => rpc('quitter_groupe', { p_groupe: groupeId })
 
+export const archiverGroupe = (groupeId, archive) => rpc('archiver_groupe', { p_groupe: groupeId, p_archive: archive })
+/** Nouveau groupe avec les mêmes potes, jeux et records, sans les scores. Renvoie son identifiant. */
+export const refaireGroupe = (groupeId, nom, archiver) => rpc('refaire_groupe', { p_groupe: groupeId, p_nom: nom, p_archiver: archiver })
+
 export async function renommerGroupe(groupeId, nom) {
   const { error } = await supabase.from('groupes').update({ nom }).eq('id', groupeId)
   return { erreur: error }
@@ -61,11 +65,10 @@ export async function renommerCategorie(groupeId, ids, idees, categorie) {
   return { erreur: r.error }
 }
 
-/** Cache une idée de record : elle est créée déjà rangée. */
-export async function cacherIdee(groupeId, { nom, unite, sens, suffixe, categorie }) {
-  const { error } = await supabase.from('disciplines').insert({ groupe_id: groupeId, nom, mode: 'performance', unite, sens, suffixe, categorie, archivee: true })
-  return { erreur: error }
-}
+export const cacherIdee = (groupeId, nom) => rpc('cacher_idee', { p_groupe: groupeId, p_nom: nom })
+export const montrerIdees = (groupeId) => rpc('montrer_idees', { p_groupe: groupeId })
+/** Efface un jeu ou un record jamais utilisé ; s'il a servi, il est seulement rangé. */
+export const retirerDiscipline = (id) => rpc('retirer_discipline', { p_discipline: id })
 
 export async function modifierDiscipline(id, champs) {
   const { error } = await supabase.from('disciplines').update(champs).eq('id', id)

@@ -28,6 +28,18 @@ export function jourLocal(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
+/** Titre d'un jour dans le journal : « Aujourd’hui », « Hier », « Samedi 26 décembre ». */
+export function titreJour(date, maintenant = new Date()) {
+  const jour = jourLocal(new Date(date))
+  const hier = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate() - 1)
+  if (jour === jourLocal(maintenant)) return 'Aujourd’hui'
+  if (jour === jourLocal(hier)) return 'Hier'
+  const options = { weekday: 'long', day: 'numeric', month: 'long' }
+  if (new Date(date).getFullYear() !== maintenant.getFullYear()) options.year = 'numeric'
+  const texte = new Date(date).toLocaleDateString('fr-FR', options)
+  return texte[0].toUpperCase() + texte.slice(1)
+}
+
 /** « 12 déc. » ; l'année seulement si elle diffère. */
 export function dateCourte(date, maintenant = new Date()) {
   const d = new Date(date)

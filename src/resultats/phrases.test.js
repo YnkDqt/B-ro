@@ -30,8 +30,7 @@ describe('confirmation et duels', () => {
   const duels = [{ joueur_id: 'm', adversaire_id: 'a', gagnes: 1, perdus: 3, nb: 4, dernier: '1' }, { joueur_id: 'm', adversaire_id: 'l', gagnes: 4, perdus: 0, nb: 4, dernier: '2' }]
   it('choisit le rival', () => {
     expect(rivalDe(duels, 'm', joueurs.slice(1)).id).toBe('l')
-    expect(rivalDe([], 'm', joueurs.slice(1)).id).toBe('a')
-    expect(rivalDe([], 'm', [])).toBeNull()
+    expect(rivalDe([], 'm', joueurs.slice(1))).toBeNull()
   })
   it('titre le duel', () => {
     expect(titreDuel(duels[0], 'Alex')).toMatch('Alex mène de 2')

@@ -1,21 +1,22 @@
 # B/ro : état actuel
 
-_Mis à jour : 30/12/2026, compteurs, règles et réglages._
+_Mis à jour : 30/12/2026, fléchettes une par une, journal, plusieurs groupes._
 
 ## Fait
 - V1 du 05/12 : comptes, groupes, matchs confirmés, Elo en base, records avec preuve privée, soirées, défis, paris, gages, notifications push (vérifiées sur Android), export et suppression de compte.
 - **Refonte du 30/12** (Ynk trouvait l'app peu utilisable), sur la maquette validée : https://claude.ai/artifact/3GzicGWajKd7rrVCXSmNEd
-  - Quatre onglets et un bouton + : Accueil, Records, Classement, La bande. Défis et paris vivent dans l'Accueil et le +.
+  - Navigation : Accueil, Journal, **Jouer** (central), Records, Classement. La bande s'ouvre par le nom du groupe, toujours visible à côté ou sous le logo. Défis et paris vivent dans l'Accueil et « Jouer ».
   - Potes sans compte : on écrit leurs noms, ils jouent tout de suite. Un lien à leur nom (ou « c'est moi » après un lien général) leur rend leur historique.
   - Records libres : nom, catégorie, unité, sens (le plus petit ou le plus grand gagne) ; idées toutes prêtes (course, muscles, jeux, bêtises).
   - Une couleur par personne. Notice « Comment on compte les points ? ».
   - Objectifs maison : bonus ajouté à la saison, une fois par saison, avec photo.
 - **Une appli pour jouer à tout (30/12)** : 20 jeux avec règles résumées et sourcées, « Nos règles » par groupe, et compteurs en direct (501, 301, cricket, sets, mènes, belote, tarot, Uno, Skyjo, yams, mölkky, bowling, points libres). La partie est en base : on la reprend, ou on la suit depuis un autre téléphone. Page « Réglages » unique (jeux, records et catégories, objectifs, groupe). Retrait d'un pote en un geste, avec « Annuler ».
-- SQL 01 à 14 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
+- **Retours du 30/12, 17 h** : fléchettes saisies une par une et suivies en direct ; accueil refait autour de « On joue à quoi ? » et du journal du groupe ; le duel n'apparaît qu'après un vrai match ; groupes archivables (lecture seule) et « Refaire une édition » (mêmes potes, scores à zéro) ; un jeu ou un record retiré sans avoir servi est vraiment supprimé.
+- SQL 01 à 15 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
 - Vercel : https://b-ro-psi.vercel.app (`dev` = production tant que `main` n'existe pas).
 
 ## En attente côté Ynk
-- 01 à 13 collés, refonte en ligne. Coller `14_parties.sql`, puis `99_tests_rls.sql` (doit finir « tout est vert »), **avant** de fusionner les compteurs dans `dev`.
+- 01 à 14 collés, compteurs en ligne. Coller `15_groupes.sql`, puis `99_tests_rls.sql` (doit finir « tout est vert »), **avant** de fusionner la suite dans `dev`.
 - Essai sur son téléphone, puis inviter le cercle.
 
 ## Points d'attention
@@ -23,6 +24,7 @@ _Mis à jour : 30/12/2026, compteurs, règles et réglages._
 - Inscriptions ouvertes sans captcha : un inconnu ne voit rien sans lien d'invitation. Un membre retiré ne peut pas revenir par un lien.
 - Un match, un record ou un pari sans autre inscrit concerné compte d'office (colonne `auto`) ; son auteur peut l'effacer.
 - Compteurs : 2 à 8 camps ; coinche en points libres (pas de contrats calculés) ; règles à relire si une fédération les change (`src/jeux/regles.js`).
+- Tout est par groupe (accueil, journal, records, classement) ; pas de vue réunissant plusieurs groupes. Une nouvelle édition ne reprend pas les objectifs.
 - Défi : une seule cible. Preuves supprimées par l'API Storage seulement.
 - iPhone pas testé. Toute table lue par une Edge Function doit avoir son `grant … to service_role`. Vérification JWT désactivée sur `notifier` (elle n'envoie que la file).
 

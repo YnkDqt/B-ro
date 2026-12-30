@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { modeleDe } from '../jeux/catalogue.js'
 import { jeuEnBase } from '../jeux/jeuEnBase.js'
 import { ReglesMaison } from '../jeux/ReglesMaison.jsx'
-import { modifierDiscipline } from '../noyau/base-groupes.js'
+import { modifierDiscipline, retirerDiscipline } from '../noyau/base-groupes.js'
 import { useAction } from '../noyau/useAction.js'
 import { Btn, Erreur, Field, Modal, PageTitle } from '../ui/atomes.jsx'
 import { Ranges } from './Ranges.jsx'
@@ -30,12 +30,13 @@ function ModifierJeu({ jeu, onFermer, onFini, onRegles }) {
         </div>
       </form>
       <Btn onClick={onRegles}>{jeu.regles ? 'Changer nos règles' : 'Écrire nos règles'}</Btn>
-      <Btn variante="danger" disabled={occupe} onClick={() => agir(modifierDiscipline(jeu.id, { archivee: true }))}>Ranger ce jeu</Btn>
+      <Btn variante="danger" disabled={occupe} onClick={() => agir(retirerDiscipline(jeu.id))}>Retirer ce jeu</Btn>
+      <p className="discret petit">Jamais joué, il disparaît. S’il a déjà servi, il est rangé et son historique reste.</p>
     </Modal>
   )
 }
 
-/** Les jeux du groupe : ajouter, renommer, écrire ses règles, ranger. */
+/** Les jeux du groupe : ajouter, renommer, écrire ses règles, retirer. */
 export function ReglerJeux({ app }) {
   const { groupe, allerA, retour, recharger } = app
   const [nom, setNom] = useState('')

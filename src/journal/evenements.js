@@ -1,0 +1,79 @@
+// Le journal du groupe : tout ce qui s'est passé, avec un titre qui chambre. Pur et testé.
+import { enumerer, nommer } from '../groupes/joueurs.js'
+import { titreJour } from '../noyau/temps.js'
+import { phraseObjectif } from '../objectifs/regles.js'
+import { libelleDefi, titreDefi } from '../paris/regles.js'
+import { cotesDe } from '../resultats/phrases.js'
+
+export const FILTRES = [
+  { id: 'tout', nom: 'Tout' }, { id: 'match', nom: 'Matchs' }, { id: 'marque', nom: 'Records' }, { id: 'defi', nom: 'Défis et paris' }, { id: 'vie', nom: 'La vie du groupe' },
+]
+
+const memes = (a, b) => a.length === b.length && a.every((x) => b.includes(x))
+
+/** Titre d'un match. avant : matchs confirmés plus anciens, du plus récent au plus ancien. */
+export function titreMatch(resultat, avant, nom) {
+  const { nul, a, b } = cotesDe(resultat)
+  if (nul) return 'Personne ne lâche rien'
+  const gagnants = enumerer(a.joueurs.map(nom))
+  let serie = 1
+  for (const r of avant) {
+    const c = cotesDe(r)
+    if (![...c.a.joueurs, ...c.b.joueurs].some((j) => a.joueurs.includes(j))) continue
+    if (c.nul || !memes(c.a.joueurs, a.joueurs)) break
+    serie += 1
+  }
+  if (serie >= 3) return `${serie} victoires d’affilée pour ${gagnants}`
+  const face = avant.map(cotesDe).find((c) => [c.a, c.b].some((x) => memes(x.joueurs, a.joueurs)) && [c.a, c.b].some((x) => memes(x.joueurs, b.joueurs)))
+  if (face && !face.nul && memes(face.b.joueurs, a.joueurs)) return `Revanche prise pour ${gagnants}`
+  if (resultat.camps.length > 2) return `Tout le monde derrière ${gagnants}`
+  if (a.score >= 5 && b.score !== null) {
+    if (b.score === 0) return `Zéro pointé pour ${enumerer(b.joueurs.map(nom))}`
+    if (a.score - b.score === 1) return 'À un point près'
+    if (b.score <= a.score / 2) return `Balade de santé pour ${gagnants}`
+  }
+  return `Un de plus pour ${gagnants}`
+}
+
+/** Événements du groupe, du plus récent au plus ancien : { id, genre, date, titre, element ou texte, joueurId, vers }. */
+export function evenements({ groupe, donnees, moiId }) {
+  const nom = nommer(groupe, moiId)
+  const joueurDuUser = (uid) => groupe.joueurs.find((j) => j.user_id === uid)?.id
+  const discipline = (id) => groupe.disciplines.find((d) => d.id === id)
+  const confirmes = donnees.resultats.filter((r) => r.statut === 'confirme').sort((x, y) => (x.joue_le < y.joue_le ? 1 : -1))
+  const tous = [
+    ...donnees.resultats.map((r) => ({ id: r.id, genre: 'match', date: r.joue_le, element: r, titre: titreMatch(r, confirmes.filter((x) => x.joue_le < r.joue_le), nom) })),
+    ...donnees.performances.map((p) => ({
+      id: p.id, genre: 'marque', date: p.saisi_le, element: p,
+      titre: donnees.historique.some((h) => h.id === p.id) ? `Record pour ${nom(p.joueur_id)}` : `Bien essayé, ${nom(p.joueur_id)}`,
+    })),
+    ...donnees.atteints.map((a) => {
+      const o = donnees.objectifs.find((x) => x.id === a.objectif_id)
+      const d = o && discipline(o.discipline_id)
+      return d && { id: `${a.objectif_id}-${a.joueur_id}`, genre: 'marque', date: a.realise_le, titre: `Objectif réussi pour ${nom(a.joueur_id)}`, texte: `${phraseObjectif(o, d)}, +${a.points} points`, joueurId: a.joueur_id, vers: ['fiche', { id: d.id }] }
+    }),
+    ...donnees.defis.map((d) => ({ id: d.id, genre: 'defi', date: d.cree_le, titre: titreDefi(d, moiId, nom), texte: `${discipline(d.discipline_id)?.nom ?? 'Défi'}. ${libelleDefi(d, moiId, nom)}.`, joueurId: d.auteur_id, vers: ['paris'] })),
+    ...donnees.paris.map((p) => ({
+      id: p.id, genre: 'defi', date: p.cree_le, titre: p.question, joueurId: joueurDuUser(p.cree_par), vers: ['paris'],
+      texte: p.statut === 'resolu' ? `Pari terminé : ${p.options[p.gagnante - 1]}.` : 'Les paris sont ouverts.',
+    })),
+    donnees.soiree && { id: donnees.soiree.id, genre: 'vie', date: donnees.soiree.debut, titre: donnees.soiree.nom, texte: donnees.soiree.fin ? 'Soirée terminée.' : 'Soirée en cours.' },
+    ...groupe.membres.filter((m) => m.statut === 'actif').map((m) => {
+      const id = joueurDuUser(m.user_id)
+      const moi = id === moiId
+      return { id: `membre-${m.user_id}`, genre: 'vie', date: m.rejoint_le, joueurId: id, vers: moi ? undefined : ['pote', { id }], titre: moi ? 'Te voilà dans la bande' : `${nom(id)} est dans la bande`, texte: 'Les choses sérieuses commencent.' }
+    }),
+  ]
+  return tous.filter(Boolean).sort((x, y) => (new Date(x.date) < new Date(y.date) ? 1 : -1))
+}
+
+/** Regroupe par jour, dans l'ordre : [{ jour, liste }]. */
+export function parJour(liste, maintenant = new Date()) {
+  const jours = []
+  for (const e of liste) {
+    const jour = titreJour(e.date, maintenant)
+    if (jours.at(-1)?.jour !== jour) jours.push({ jour, liste: [] })
+    jours.at(-1).liste.push(e)
+  }
+  return jours
+}

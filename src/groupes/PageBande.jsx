@@ -17,6 +17,7 @@ export function PageBande({ app }) {
   const { agir, erreur, occupe } = useAction((r) => { setRetire(r ?? null); setAConfirmer(null); recharger() })
   const potes = joueursActifs(groupe, moi.id)
   const sansCompte = potes.some((p) => !p.user_id)
+  const archive = Boolean(groupe.archive_le)
   const proprio = groupe.role === 'proprietaire'
   const createur = groupe.membres.find((m) => m.role === 'proprietaire')?.user_id
   const statut = (p) => {
@@ -29,9 +30,9 @@ export function PageBande({ app }) {
 
   return (
     <div className="page">
-      <PageTitle>Les potes</PageTitle>
-      <p className="discret">{groupe.nom}. {potes.length < 2 ? 'Pour l’instant, il n’y a que toi.' : `${potes.length} dans la bande.`}</p>
-      <AjoutRapide groupe={groupe} libelle="Ajoute tout le monde" onFini={recharger} aide="Un nom ou plusieurs, séparés par des virgules. Ils n’ont rien à installer." />
+      <PageTitle action={<Btn onClick={() => allerA('groupe')}>Mes groupes</Btn>}>{groupe.nom}</PageTitle>
+      <p className="discret">{potes.length < 2 ? 'Pour l’instant, il n’y a que toi.' : `${potes.length} dans la bande.`}</p>
+      {!archive && <AjoutRapide groupe={groupe} libelle="Ajoute tout le monde" onFini={recharger} aide="Un nom ou plusieurs, séparés par des virgules. Ils n’ont rien à installer." />}
       {retire && (
         <div className="annulable" role="status">
           <span><b>{retire.nom}</b> est parti de la bande.</span>
@@ -46,16 +47,16 @@ export function PageBande({ app }) {
               <Jeton joueur={p} grand />
               <span><b className="fort">{p.nom}</b><span className="discret petit">{statut(p)}</span></span>
             </button>
-            {!p.user_id && <Btn onClick={async () => setInfo(await inviter(groupe, p))}>Inviter</Btn>}
-            {p.id !== moi.id && (!p.user_id || proprio) && (
+            {!p.user_id && !archive && <Btn onClick={async () => setInfo(await inviter(groupe, p))}>Inviter</Btn>}
+            {p.id !== moi.id && (!p.user_id || proprio) && !archive && (
               <button type="button" className="croix" aria-label={`Retirer ${p.nom}`} disabled={occupe} onClick={() => retirer(p)}><Icone nom="fermer" /></button>
             )}
           </div>
         ))}
       </div>
       {info?.message && <div className="pile" role="status"><p>{info.message}</p>{info.lien && <p className="lien-invitation">{info.lien}</p>}</div>}
-      {sansCompte && <p className="discret petit">« Inviter » envoie un lien à son nom, valable 7 jours. En s’inscrivant, la personne retrouve tous les matchs déjà notés pour elle.</p>}
-      <Btn onClick={async () => setInfo(await inviter(groupe))}>Envoyer un lien à tout le monde</Btn>
+      {sansCompte && !archive && <p className="discret petit">« Inviter » envoie un lien à son nom, valable 7 jours. En s’inscrivant, la personne retrouve tous les matchs déjà notés pour elle.</p>}
+      {!archive && <Btn onClick={async () => setInfo(await inviter(groupe))}>Envoyer un lien à tout le monde</Btn>}
       <ConfirmDialog ouvert={Boolean(aConfirmer)} titre={`Retirer ${aConfirmer?.nom} ?`} libelleConfirmer="Retirer"
         texte="Cette personne ne verra plus rien du groupe. Ses matchs restent dans l’historique."
         onConfirmer={() => { setAConfirmer(null); agir(retirerMembre(groupe.id, aConfirmer.user_id)) }} onAnnuler={() => setAConfirmer(null)} />

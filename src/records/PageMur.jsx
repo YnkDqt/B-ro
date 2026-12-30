@@ -30,7 +30,7 @@ export function CaseRecord({ record, app }) {
 
 export function PageMur({ app }) {
   const [categorie, setCategorie] = useState(TOUT)
-  const tout = catalogue(app.groupe.disciplines)
+  const tout = catalogue(app.groupe)
   const pris = (r) => Number(Boolean(recordActuel(app.donnees.historique, r.id)))
   const visibles = tout.filter((r) => categorie === TOUT || r.categorie === categorie)
     .sort((a, b) => pris(b) - pris(a) || Number(Boolean(a.idee)) - Number(Boolean(b.idee)))

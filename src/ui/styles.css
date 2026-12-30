@@ -136,8 +136,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .coquille__contenu { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .coquille__contenu main { flex: 1; display: flex; flex-direction: column; }
 .coquille--cadre .coquille__contenu { padding-bottom: calc(var(--barre) + env(safe-area-inset-bottom)); }
-.entete { height: 64px; padding: 0 var(--e4); display: flex; align-items: center; justify-content: space-between; margin-top: env(safe-area-inset-top); }
-.entete .logo { font-size: 38px; min-height: var(--cible); }
+.entete { height: 64px; padding: 0 var(--e4); display: flex; align-items: center; gap: var(--e3); margin-top: env(safe-area-inset-top); }
+.entete .logo { font-size: 34px; min-height: var(--cible); }
 .entete__actions { display: flex; align-items: center; gap: var(--e1); }
 .entete__reglages { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; }
 .entete__profil { min-height: var(--cible); display: flex; align-items: center; }
@@ -150,17 +150,30 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 }
 .onglet { height: var(--barre); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .onglet[aria-current='page'] { color: var(--text); }
-.onglet__plus { width: 74px; height: 56px; background: var(--orange); color: var(--encre); clip-path: var(--jeton); display: flex; align-items: center; justify-content: center; }
+.onglet__jouer { width: 84px; height: 56px; background: var(--orange); color: var(--encre); clip-path: var(--jeton); display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700; }
 .onglet__icone { position: relative; display: flex; }
 .pastille-nav { min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--rayon); background: var(--orange); color: var(--encre); font-size: 13px; font-weight: 700; line-height: 20px; text-align: center; }
 .onglet__icone .pastille-nav { position: absolute; top: -8px; left: 14px; }
 .rail { display: none; }
+.groupe { display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: 48px; line-height: 1.2; }
+.groupe b { font-size: 17px; }
+.groupe b, .groupe span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.groupe span { font-size: 14px; }
+.entete .groupe { flex: 1; padding-left: var(--e3); border-left: 3px solid var(--orange); }
+.rappel-groupe { padding: var(--e3) var(--e4) 0; font-size: 14px; font-weight: 600; color: var(--muted); }
+.bandeau { margin: var(--e3) var(--e4) 0; padding: var(--e2) var(--e4); background: var(--surface-2); border-radius: var(--rayon); display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--e3); }
+.grille { display: grid; gap: var(--e3); }
 
 /* ---------- Accueil ---------- */
 .accueil { display: flex; flex-direction: column; gap: var(--e6); padding-bottom: var(--e6); }
 .accueil__section { padding: 0 var(--e4); display: flex; flex-direction: column; gap: var(--e3); }
+.accueil__tete { padding: 20px var(--e4) 0; display: flex; flex-direction: column; gap: var(--e4); }
+.accueil__potes { display: flex; flex-wrap: wrap; gap: 2px; }
+@media (max-width: 767px) { .accueil__jeux .btn { flex: 1 1 100%; } }
+.accueil__duel .duel { height: 200px; }
+.accueil__duel .duel .gros { font-size: 130px; left: 16px; bottom: 12px; }
+.accueil__duel .duel .gros + .gros { left: auto; right: 16px; }
 .accueil__colonnes { display: flex; flex-direction: column; gap: var(--e6); }
-.accueil__rival { padding: 20px var(--e4) 0; display: flex; flex-direction: column; gap: var(--e4); }
 .affiche { background: var(--j); color: var(--encre); padding: 32px var(--e4) var(--e5); display: flex; flex-direction: column; gap: 20px; font-size: 18px; }
 .affiche h1 { font-size: 64px; line-height: 0.92; }
 .a-faire { flex-direction: row; gap: 14px; align-items: flex-start; }
@@ -169,16 +182,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 @media (max-width: 1023px) { .accueil__section:empty { display: none; } }
 .duel + .page, .fiche__tete + .page { padding-top: 20px; }
 
-/* ---------- Raconte et Bravo ---------- */
-.raconte { flex: 1; padding: var(--e4) var(--e4) var(--e5); display: flex; flex-direction: column; gap: 10px; }
-.raconte__carte { min-height: 100px; padding: 14px 16px; border-radius: var(--rayon); display: flex; flex-direction: column; justify-content: flex-end; flex: 1; background: var(--surface-2); font-size: 17px; }
-.raconte__carte .gros { font-size: 32px; white-space: normal; }
-.raconte__carte--direct, .raconte__carte--match, .raconte__carte--record { flex: 1.3; min-height: 120px; color: var(--encre); }
-.raconte__carte--direct { background: var(--j-vert); }
-.raconte__carte--match { background: var(--j-bleu); }
-.raconte__carte--record { background: var(--j-jaune); }
-.raconte__carte--direct .gros, .raconte__carte--match .gros, .raconte__carte--record .gros { font-size: 42px; }
-.raconte__duo { display: flex; gap: 10px; flex: 1; }
+/* ---------- Bravo ---------- */
 .bravo { flex: 1; min-height: 100dvh; background: var(--j); color: var(--encre); padding: calc(var(--e6) + env(safe-area-inset-top)) var(--e4) var(--e5); display: flex; flex-direction: column; justify-content: space-between; gap: var(--e6); font-size: 18px; }
 .bravo .gros { font-size: 150px; line-height: 0.88; overflow-wrap: anywhere; white-space: normal; }
 .bravo .gros--long { font-size: 84px; }
@@ -239,6 +243,20 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .ligne--pote button > span:last-child { display: flex; flex-direction: column; }
 .croix { flex: none; width: 44px; height: 48px; display: flex; align-items: center; justify-content: center; color: var(--muted); }
 .annulable { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); padding: var(--e1) var(--e4); background: var(--text); color: var(--bg); border-radius: var(--rayon); }
+.fil, .fil__jour { display: flex; flex-direction: column; }
+.fil { gap: var(--e5); }
+.fil__jour { gap: var(--e4); }
+.fil__jour h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--muted); padding-bottom: 6px; border-bottom: 1px solid var(--surface-2); }
+.fil__entree { display: flex; flex-direction: column; gap: 2px; }
+.nouvelle { display: flex; align-items: center; gap: var(--e3); width: 100%; min-height: 48px; }
+.nouvelle > span:last-child { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.jouer__jeux, .jouer__cartes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e2); }
+.jouer__jeu { min-height: 84px; padding: var(--e3); border-radius: var(--rayon); background: var(--j-vert); color: var(--encre); font-family: var(--font-titre); font-size: 28px; font-weight: 800; line-height: 1; overflow-wrap: anywhere; }
+.jouer__jeu--autre { background: none; border: 2px dashed var(--trait); color: var(--text); }
+.jouer__carte { min-height: 96px; padding: var(--e3); border-radius: var(--rayon); background: var(--surface-2); display: flex; flex-direction: column; justify-content: space-between; gap: var(--e2); font-size: 15px; line-height: 1.25; }
+.jouer__carte .gros { font-size: 24px; white-space: normal; }
+.jouer__carte--match { background: var(--j-bleu); color: var(--encre); }
+.jouer__carte--record { background: var(--j-jaune); color: var(--encre); }
 .trait-couleur { flex: none; width: 24px; height: 40px; background: var(--j); clip-path: polygon(40% 0, 100% 0, 60% 100%, 0 100%); }
 .lien-invitation { overflow-wrap: anywhere; padding: var(--e2) var(--e3); background: var(--bg); border-radius: var(--rayon); }
 
@@ -260,7 +278,16 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
     display: flex; flex-direction: column; gap: 6px; width: var(--rail); flex: none; padding: 28px 20px;
     background: var(--surface); position: sticky; top: 0; height: 100dvh;
   }
-  .rail .logo { font-size: 56px; padding: 0 var(--e3) 20px; }
+  .rail .logo { font-size: 56px; padding: 0 var(--e3) var(--e1); }
+  .rail .groupe { padding: var(--e2) var(--e3); margin-bottom: var(--e3); border-radius: var(--rayon); min-height: 56px; }
+  .rail .groupe:hover, .rail .groupe[aria-current='page'] { background: var(--surface-2); }
+  .rappel-groupe { display: none; }
+  /* Grand écran : le contenu reste groupé et centré. */
+  .coquille__contenu main { width: 100%; max-width: 1240px; margin: 0 auto; }
+  .bandeau { margin: var(--e5) 32px 0; }
+  .accueil__tete { padding: 28px 32px 0; }
+  .grille { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+  .jouer__jeux { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .rail .btn--primaire { margin-bottom: 14px; }
   .rail__lien { min-height: var(--cible); padding: 0 var(--e3); border-radius: var(--rayon); display: flex; align-items: center; gap: var(--e3); font-weight: 600; color: var(--muted); }
   .rail__lien[aria-current='page'] { background: var(--surface-2); color: var(--text); font-weight: 700; }
@@ -268,8 +295,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   .rail__bas { margin-top: auto; }
   h1 { font-size: 48px; }
   h2 { font-size: 28px; }
-  .page { padding: 28px 32px 40px; max-width: 760px; width: 100%; }
-  .page--large { max-width: 1100px; }
+  .page { padding: 28px 32px 40px; max-width: 824px; width: 100%; margin: 0 auto; }
+  .page--large { max-width: 1240px; }
   .mur { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
   .duel { height: 340px; }
   .duel b { top: 24px; left: 32px; font-size: 22px; }
@@ -278,10 +305,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   .duel .gros + .gros { right: 32px; }
   .duel--long .gros { font-size: 180px; }
   .accueil__section { padding: 0 32px; }
-  .accueil__rival { padding: 28px 32px 0; flex-direction: row; align-items: center; justify-content: space-between; }
   .affiche { padding: 48px 32px; align-items: flex-start; }
   .affiche h1 { max-width: 12ch; font-size: 88px; }
-  .raconte { padding: 28px 32px 40px; max-width: 760px; width: 100%; flex: none; }
   .bravo { padding: 40px 32px; }
   .bravo .btn { max-width: 420px; width: 100%; }
   .fiche__tete { padding: 28px 32px; }

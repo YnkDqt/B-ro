@@ -1,4 +1,4 @@
-// Tri de l'accueil : ce qui m'attend, puis ce qui vient de se passer. Pur et testé.
+// Tri de l'accueil : ce qui m'attend, et l'accueil d'un nouveau. Pur et testé.
 import { droitsDefi, droitsPari, etatPari, monChoix } from '../paris/regles.js'
 import { droitsSurPerf } from '../records/regles.js'
 import { droitsSur } from '../resultats/regles.js'
@@ -16,15 +16,6 @@ export function aFaire({ groupe, donnees, userId, moiId, maintenant = new Date()
       || (etatPari(p, maintenant) === 'ouvert' && monChoix(p, donnees.mises, moiId) === null)),
     objectifs: donnees.objectifs.filter((o) => !o.accepte_le && o.propose_par !== userId),
   }
-}
-
-/** Matchs et marques mélangés, du plus récent au plus ancien, sans ce qui attend déjà ma réponse. */
-export function recents(donnees, attente) {
-  const vus = new Set([...attente.resultats, ...attente.performances, ...attente.aRevoir].map((x) => x.id))
-  return [
-    ...donnees.resultats.map((r) => ({ genre: 'match', id: r.id, date: r.joue_le, element: r })),
-    ...donnees.performances.map((p) => ({ genre: 'marque', id: p.id, date: p.saisi_le, element: p })),
-  ].filter((x) => !vus.has(x.id)).sort((a, b) => (a.date < b.date ? 1 : -1))
 }
 
 /** Vrai si je viens d'arriver sans avoir rien joué, alors que des potes sans compte existent : l'un d'eux est peut-être moi. */

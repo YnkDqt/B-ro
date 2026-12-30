@@ -8,7 +8,7 @@ const disciplines = [
 ]
 
 describe('catalogue', () => {
-  const tout = catalogue(disciplines)
+  const tout = catalogue({ disciplines: disciplines })
   it('retire les idées déjà prises, même archivées ou en match', () => {
     expect(tout).toHaveLength(IDEES.length - 3 + 1)
     expect(tout[0]).toMatchObject({ id: '1', categorie: 'Les nôtres' })
@@ -20,7 +20,7 @@ describe('catalogue', () => {
   it('liste les catégories une fois', () => expect(categories(tout)).toEqual(['Les nôtres', 'Course à pied', 'Muscles', 'Jeux', 'Bêtises']))
   it('renomme une catégorie avec ses records rangés et ses idées', () => {
     const base = [{ id: 'a', nom: 'Sieste', mode: 'performance', categorie: 'Bêtises', archivee: true }, { id: 'b', nom: 'Uno', mode: 'match' }]
-    const { ids, idees } = contenuCategorie(base, 'Bêtises')
+    const { ids, idees } = contenuCategorie({ disciplines: base }, 'Bêtises')
     expect(ids).toEqual(['a'])
     expect(idees.map((i) => i.nom)).toEqual(['Lancer de tong', 'Tranches de raclette'])
   })

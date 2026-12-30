@@ -2,36 +2,36 @@ import { useState } from 'react'
 import { joueursActifs } from '../groupes/joueurs.js'
 import { ReprendrePote } from '../groupes/ReprendrePote.jsx'
 import { tousLesJeux } from '../jeux/catalogue.js'
+import { evenements } from '../journal/evenements.js'
+import { Fil } from '../journal/Fil.jsx'
 import { CartePartie } from '../parties/CartePartie.jsx'
 import { DetailPerf } from '../records/DetailPerf.jsx'
 import { catalogue } from '../records/catalogue.js'
 import { CaseRecord } from '../records/PageMur.jsx'
 import { recordActuel } from '../records/regles.js'
-import { BandeMatch } from '../resultats/BandeMatch.jsx'
 import { CarteSoiree } from '../resultats/CarteSoiree.jsx'
 import { DetailResultat } from '../resultats/DetailResultat.jsx'
 import { duelContre, rivalDe, titreDuel } from '../resultats/phrases.js'
 import { Btn, Tuile } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
-import { Duel } from '../ui/joueur.jsx'
-import { aFaire, peutReprendre, recents } from './accueil.js'
+import { Duel, Jeton } from '../ui/joueur.jsx'
+import { aFaire, peutReprendre } from './accueil.js'
 import { AToiDeJouer } from './AToiDeJouer.jsx'
-import { BandeMarque } from './BandeMarque.jsx'
 
-const NB_DEPART = 5
+const NB_JOURNAL = 8
 const NB_JEUX = 4
 const NB_PARTIES = 2
 
 export function PageAccueil({ app }) {
   const { groupe, moi, userId, donnees, allerA } = app
-  const [ouvert, setOuvert] = useState(null) // { genre, id }
-  const [tout, setTout] = useState(false)
-  const autres = joueursActifs(groupe, moi.id).filter((j) => j.id !== moi.id)
-  const rival = rivalDe(donnees.duels, moi.id, autres)
+  const [ouvert, setOuvert] = useState(null) // { genre, id } : à revoir, depuis « À toi de jouer »
+  const potes = joueursActifs(groupe, moi.id)
+  const rival = rivalDe(donnees.duels, moi.id, potes)
   const duel = rival && duelContre(donnees.duels, moi.id, rival.id)
   const attente = aFaire({ groupe, donnees, userId, moiId: moi.id })
-  const liste = recents(donnees, attente)
-  const records = catalogue(groupe.disciplines)
+  const dejaVus = new Set([...attente.resultats, ...attente.performances, ...attente.aRevoir].map((x) => x.id))
+  const journal = evenements({ groupe, donnees, moiId: moi.id }).filter((e) => !dejaVus.has(e.id))
+  const records = catalogue(groupe)
   const tenus = donnees.historique.filter((h) => h.en_cours).slice(0, 3).map((h) => records.find((r) => r.id === h.discipline_id)).filter(Boolean)
   const libres = records.filter((r) => !recordActuel(donnees.historique, r.id)).slice(0, tenus.length ? 2 : 3)
   const jeux = tousLesJeux(groupe.disciplines, donnees.resultats).filter((j) => !j.idee).slice(0, NB_JEUX)
@@ -39,45 +39,49 @@ export function PageAccueil({ app }) {
 
   return (
     <div className="accueil">
-      {rival ? (
-        <div>
-          <Duel a={moi} b={rival} nomA="Toi" scoreA={duel.gagnes} scoreB={duel.perdus} libelle={`Voir ton duel avec ${rival.nom}`} onClick={() => allerA('pote', { id: rival.id })} />
-          <div className="accueil__rival">
-            <h1>{titreDuel(duel, rival.nom)}</h1>
-            <Btn variante="primaire" onClick={() => allerA('match', { a: [moi.id], b: [rival.id] })}>{duel.nb ? 'Noter la revanche' : 'Noter un match'}</Btn>
-          </div>
-        </div>
-      ) : (
+      {potes.length < 2 && !groupe.archive_le ? (
         <div className="affiche" style={styleJoueur(moi)}>
           <h1>Tout seul, tu gagnes tout le temps.</h1>
           <p>Écris les noms de tes potes. Pas besoin qu’ils s’inscrivent pour commencer à compter les points.</p>
           <Btn variante="encre" onClick={() => allerA('bande')}>Ajouter mes potes</Btn>
         </div>
+      ) : !groupe.archive_le && (
+        <div className="accueil__tete">
+          <div className="accueil__potes" aria-hidden="true">{potes.map((p) => <Jeton key={p.id} joueur={p} />)}</div>
+          <h1>On joue à quoi ?</h1>
+          <div className="rangee accueil__jeux">
+            {jeux.map((j) => <Tuile key={j.id} titre={j.nom} onClick={() => allerA('compter', { jeu: j.id })} />)}
+            <Btn variante="primaire" onClick={() => allerA('jouer')}>Jouer</Btn>
+          </div>
+        </div>
       )}
 
-      {donnees.parties.length > 0 && <div className="accueil__section">{donnees.parties.slice(0, NB_PARTIES).map((p) => <CartePartie key={p.id} partie={p} app={app} />)}
-        {donnees.parties.length > NB_PARTIES && <Btn variante="lien" onClick={() => allerA('jeux')}>Voir les {donnees.parties.length} parties en cours</Btn>}</div>}
+      {donnees.parties.length > 0 && (
+        <div className="accueil__section">
+          {donnees.parties.slice(0, NB_PARTIES).map((p) => <CartePartie key={p.id} partie={p} app={app} />)}
+          {donnees.parties.length > NB_PARTIES && <Btn variante="lien" onClick={() => allerA('jouer')}>Voir les {donnees.parties.length} parties en cours</Btn>}
+        </div>
+      )}
       {peutReprendre({ groupe, donnees, moiId: moi.id }) && <div className="accueil__section"><ReprendrePote app={app} /></div>}
       <AToiDeJouer app={app} attente={attente} onOuvrir={setOuvert} />
 
       <div className="accueil__colonnes">
         <section className="accueil__section">
-          <h2>On joue ?</h2>
-          <div className="rangee">
-            {jeux.map((j) => <Tuile key={j.id} titre={j.nom} onClick={() => allerA('jeu', { id: j.id })} />)}
-            <Btn onClick={() => allerA('jeux')}>Tous les jeux et leurs règles</Btn>
-          </div>
-          <CarteSoiree app={app} />
-          {liste.length > 0 && <h2>Ça vient de tomber</h2>}
-          {liste.slice(0, tout ? undefined : NB_DEPART).map((x) => (x.genre === 'match' ? (
-            <BandeMatch key={x.id} resultat={x.element} groupe={groupe} moiId={moi.id} onOuvrir={() => setOuvert({ genre: 'match', id: x.id })} />
-          ) : (
-            <BandeMarque key={x.id} perf={x.element} app={app} onOuvrir={() => setOuvert({ genre: 'marque', id: x.id })} />
-          )))}
-          {!tout && liste.length > NB_DEPART && <Btn onClick={() => setTout(true)}>Voir plus loin</Btn>}
-          {liste.length === 0 && rival && <><h2>Rien pour l’instant</h2><p className="discret">Le premier match ou record noté s’affichera ici.</p></>}
+          <h2>Le journal</h2>
+          <Fil liste={journal.slice(0, NB_JOURNAL)} app={app} />
+          {journal.length > NB_JOURNAL && <Btn onClick={() => allerA('journal')}>Tout le journal</Btn>}
         </section>
         <section className="accueil__section">
+          <CarteSoiree app={app} />
+          {rival && (
+            <>
+              <h2>Ton duel le plus joué</h2>
+              <div className="accueil__duel">
+                <Duel a={moi} b={rival} nomA="Toi" scoreA={duel.gagnes} scoreB={duel.perdus} libelle={`Voir ton duel avec ${rival.nom}`} onClick={() => allerA('pote', { id: rival.id })} />
+              </div>
+              <p className="fort">{titreDuel(duel, rival.nom)}</p>
+            </>
+          )}
           <h2>{tenus.length ? 'Les derniers records' : 'Records à prendre'}</h2>
           {[...tenus, ...libres].map((r) => <CaseRecord key={r.id} record={r} app={app} />)}
           <Btn onClick={() => allerA('paris')}>Tous les défis et paris</Btn>

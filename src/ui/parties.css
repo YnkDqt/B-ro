@@ -14,15 +14,18 @@
 .compteurs--serres .compteur { padding: var(--e2) var(--e3); }
 .compteurs--serres .compteur .gros { font-size: 48px; }
 
-.volee { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); min-height: 56px; }
-.volee .gros { font-size: 56px; }
+.fleches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.fleche { min-height: 48px; display: flex; align-items: center; justify-content: center; border: 2px dashed var(--trait); border-radius: var(--rayon); color: var(--muted); font-weight: 700; }
+.fleche--lancee { border: 0; background: var(--text); color: var(--bg); font-size: 20px; }
+.multi .rangee { flex-wrap: nowrap; }
+.multi .tuile { flex: 1; }
 .touches { display: grid; gap: 6px; }
 .touches--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .touches--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.touches--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .touches--6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .touche { min-height: 56px; min-width: var(--cible); border-radius: var(--rayon); background: var(--surface-2); color: var(--text); font-weight: 700; font-size: 20px; text-align: center; touch-action: manipulation; }
 .touche:active { background: var(--text); color: var(--bg); }
-.touche--rapide { min-height: 44px; background: none; border: 2px solid var(--trait); font-size: 17px; }
 .touche--ok { background: var(--orange); color: var(--encre); }
 .touche--couleur { background: var(--j); color: var(--encre); }
 .touche--large { grid-column: 1 / -1; }
@@ -72,10 +75,11 @@
 /* ---------- Réglages ---------- */
 .reglage { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); width: 100%; min-height: 72px; padding: var(--e3) var(--e4); background: var(--surface); border-radius: var(--rayon); }
 .reglage > span { display: flex; flex-direction: column; min-width: 0; }
+.reglage[aria-current] { outline: 2px solid var(--orange); outline-offset: -2px; }
 .reglage::after { content: '›'; font-size: 30px; line-height: 1; color: var(--muted); }
 
 @media (min-width: 768px) {
-  .partie { padding: 28px 32px 40px; max-width: 760px; width: 100%; }
+  .partie { padding: 28px 32px 40px; max-width: 824px; width: 100%; margin: 0 auto; }
   .face { margin: 0; min-height: 380px; }
   .face__camp .gros { font-size: 180px; }
 }

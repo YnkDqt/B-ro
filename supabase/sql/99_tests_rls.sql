@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
--- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 14).
--- À jouer après 01 à 14. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 15).
+-- À jouer après 01 à 15. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -846,6 +846,62 @@ begin
     exception when raise_exception then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
   end loop;
 end $$;
+
+-- ===== Groupes : archiver, refaire, retirer ce qui n'a jamais servi =====
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid; n uuid; d uuid; b uuid;
+begin
+  g := public.creer_groupe('Vacances 2026');
+  perform public.ajouter_potes(g, array['Tom', 'Zoé']);
+  insert into public.disciplines (groupe_id, nom, mode, unite, sens, categorie) values (g, 'Sieste', 'performance', 'temps', 'max', 'Repos') returning id into d;
+  if not public.retirer_discipline(d) then raise exception 'ÉCHEC discipline_effacee'; end if;
+  if not 'Sieste' = any ((select idees_cachees from public.groupes where id = g)::text[]) then raise exception 'ÉCHEC idee_cachee'; end if;
+  perform public.montrer_idees(g);
+  select id into b from public.disciplines where groupe_id = g and nom = 'Babyfoot';
+  perform public.saisir_resultat(g, b, jsonb_build_array(
+    jsonb_build_object('rang', 1, 'joueurs', jsonb_build_array((select id from public.v_joueurs where groupe_id = g and nom = 'Tom'))),
+    jsonb_build_object('rang', 2, 'joueurs', jsonb_build_array((select id from public.v_joueurs where groupe_id = g and nom = 'Zoé')))));
+  if public.retirer_discipline(b) then raise exception 'ÉCHEC historique_efface'; end if;
+  if not (select archivee from public.disciplines where id = b) then raise exception 'ÉCHEC discipline_rangee'; end if;
+  n := public.refaire_groupe(g, 'Vacances 2027', true);
+  if (select count(*) from public.v_joueurs where groupe_id = n and actif) <> 3 then raise exception 'ÉCHEC edition_potes'; end if;
+  if (select count(*) from public.disciplines where groupe_id = n) <> 2 then raise exception 'ÉCHEC edition_jeux'; end if;
+  if exists (select 1 from public.resultats where groupe_id = n) then raise exception 'ÉCHEC edition_scores'; end if;
+  begin
+    perform public.ajouter_potes(g, array['Tard']);
+    raise exception 'ÉCHEC archive_ecriture';
+  exception when raise_exception then if sqlerrm <> 'groupe_archive' then raise; end if; end;
+  perform public.archiver_groupe(g, false);
+  perform public.ajouter_potes(g, array['Tard']);
+  begin
+    update public.groupes set archive_le = now() where id = g;
+    raise exception 'ÉCHEC archive_directe';
+  exception when insufficient_privilege then null; end;
+  perform set_config('test.ge', g::text, true);
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true); end $$;
+do $$
+declare q text; g text := current_setting('test.ge'); h text := current_setting('test.g');
+begin
+  foreach q in array array[
+    format('select public.archiver_groupe(%L, true)', g), format('select public.refaire_groupe(%L, ''Vol'', false)', g),
+    format('select public.cacher_idee(%L, ''5 km'')', g), format('select public.montrer_idees(%L)', g),
+    format('select public.retirer_discipline((select id from public.disciplines where groupe_id = %L limit 1))', h)] loop
+    begin
+      execute q;
+      raise exception 'ÉCHEC etranger_groupe : %', q;
+    exception when raise_exception then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
+  end loop;
+end $$;
+-- Un simple membre n'archive pas le groupe des autres.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$ begin
+  perform public.archiver_groupe(current_setting('test.g')::uuid, true);
+  raise exception 'ÉCHEC membre_archive';
+exception when raise_exception then if sqlerrm <> 'pas_proprietaire' then raise; end if; end $$;
 
 -- ===== S7 : suppression de compte =====
 -- P supprime son compte : M devient propriétaire, l'historique reste sous « Ancien membre ».

@@ -49,7 +49,7 @@ export function PagePartie({ app, params }) {
   const gagnants = finaux.map((c, i) => (c.rang === 1 ? noms[i] : null)).filter(Boolean)
 
   async function conclure() {
-    const { id: jeuId, message } = discipline ? { id: discipline.id } : await jeuEnBase(groupe, partie.jeu)
+    const { id: jeuId, message } = await jeuEnBase(groupe, discipline ?? { ...partie.jeu, idee: true })
     if (message) return { erreur: { message } }
     const { erreur: err } = await conclurePartie(params.id, jeuId, finaux)
     return { data: { camps: finaux, jeuId }, erreur: err }
@@ -73,7 +73,7 @@ export function PagePartie({ app, params }) {
           <Btn variante="primaire" disabled={occupe} onClick={() => agir(conclure())}>Enregistrer le résultat</Btn>
         </div>
       )}
-      {partie.coups.length > 0 && <Btn variante="lien" onClick={annuler}>Annuler le dernier coup</Btn>}
+      {partie.coups.length > 0 && <Btn variante="lien" onClick={annuler}>{partie.moteur === 'x01' || partie.moteur === 'cricket' ? 'Annuler la dernière fléchette' : 'Annuler le dernier coup'}</Btn>}
 
       <Modal ouvert={modale === 'regles'} titre={`Règles : ${partie.nom}`} onFermer={() => setModale(null)} actions={<Btn variante="primaire" onClick={() => setModale(null)}>On reprend</Btn>}>
         <Regles modele={modeleDe(discipline ?? partie.jeu)} maison={discipline?.regles} />

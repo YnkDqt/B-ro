@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { enregistrerPartie, lirePartie } from '../noyau/base-parties.js'
 import { enAvance } from './partie.js'
 
-const SUIVI_MS = 5000
+const SUIVI_MS = 2500
 const REESSAI_MS = 3000
 
 /**

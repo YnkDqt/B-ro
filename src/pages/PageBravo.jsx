@@ -15,7 +15,7 @@ export function PageBravo({ app, params: p }) {
       </div>
       <div className="pile">
         <Btn variante="encre" onClick={() => app.allerA(p.vers ?? 'accueil', p.versParams)}>{p.mot ?? 'Retour à l’accueil'}</Btn>
-        <Btn variante="lien" onClick={() => app.allerA('ajouter')}>En noter un autre</Btn>
+        <Btn variante="lien" onClick={() => app.allerA('jouer')}>Jouer</Btn>
       </div>
     </div>
   )

@@ -1,4 +1,5 @@
-// Fléchettes : x01 (301, 501…) et cricket. Purs et testés. Un coup = une volée.
+// Fléchettes : x01 (301, 501…) et cricket. Purs et testés. Un coup = une fléchette { d: [valeur, multiplicateur] }.
+// Les parties commencées avant le 30/12/2026 ont des coups par volée ({ p } au 501, { f } au cricket) : toujours rejoués.
 import { copie, suivant } from './outils.js'
 
 const TRIPLES = Array.from({ length: 20 }, (_, i) => 20 - i)
@@ -9,10 +10,17 @@ const COUPS = [
 ]
 const FINS_DOUBLE = [...DOUBLES.map((n) => ({ v: n * 2, nom: `D${n}` })), { v: 50, nom: 'Bull' }]
 const DEPARTS = [...COUPS.filter((c) => c.nom.startsWith('T')), { v: 50, nom: 'Bull' }, ...COUPS.filter((c) => c.v < 21)]
-const IMPOSSIBLES = [163, 166, 169, 172, 173, 175, 176, 178, 179]
+const FLECHETTES = 3
 
-/** Une façon de finir en 3 fléchettes au plus (« T20 T20 Bull »), ou null. */
-export function finirAvec(reste, double = true) {
+/** « T20 », « D16 », « Bull », « raté ». */
+export function nomFleche([v, m]) {
+  if (v === 0) return 'raté'
+  if (v === 25) return m === 2 ? 'Bull' : '25'
+  return `${['', 'D', 'T'][m - 1]}${v}`
+}
+
+/** Une façon de finir avec les fléchettes qui restent (« T20 T20 Bull »), ou null. */
+export function finirAvec(reste, double = true, nb = FLECHETTES) {
   const fins = double ? FINS_DOUBLE : COUPS
   const en = (n, r) => {
     if (n === 1) { const f = fins.find((c) => c.v === r); return f && [f.nom] }
@@ -24,32 +32,48 @@ export function finirAvec(reste, double = true) {
     return null
   }
   if (reste < 1 || reste > 180) return null
-  return en(1, reste) ?? en(2, reste) ?? en(3, reste) ?? null
+  for (let n = 1; n <= nb; n++) { const fin = en(n, reste); if (fin) return fin }
+  return null
 }
 
-export const voleePossible = (p) => Number.isInteger(p) && p >= 0 && p <= 180 && !IMPOSSIBLES.includes(p)
-
-/** Options : depart, sortie ('double' ou 'simple'), manches gagnantes. Coup : { p } points de la volée. */
+/** Options : depart, sortie ('double' ou 'simple'), manches gagnantes. volee : les fléchettes du tour en cours, retirées du reste au fur et à mesure. */
 export const x01 = {
   creer: ({ depart = 501 }, nb) => ({
-    camps: Array.from({ length: nb }, () => ({ reste: depart, manches: 0, total: 0, volees: 0, haute: 0 })),
-    ouvreur: 0, tour: 0, fini: false, note: null,
+    camps: Array.from({ length: nb }, () => ({ reste: depart, manches: 0, total: 0, volees: 0, fleches: 0, derniere: null })),
+    ouvreur: 0, tour: 0, volee: [], fini: false, note: null,
   }),
-  jouer(etat, { p }, { depart = 501, sortie = 'double', manches = 1 }) {
+  jouer(etat, { d, p }, { depart = 501, sortie = 'double', manches = 1 }) {
     const e = copie(etat)
     const c = e.camps[e.tour]
-    const reste = c.reste - p
-    c.volees += 1
+    const points = d ? d[0] * d[1] : p
+    const deja = e.volee.reduce((s, [v, m]) => s + v * m, 0)
+    const reste = c.reste - points
+    const surDouble = d ? d[1] === 2 : Boolean(finirAvec(p))
+    if (d) e.volee.push(d)
+    c.fleches += d ? 1 : FLECHETTES
     e.note = null
-    if (reste < 0 || (sortie === 'double' && (reste === 1 || (reste === 0 && !finirAvec(p))))) {
-      e.note = 'Trop : la volée ne compte pas.'
+    const finVolee = (texte) => {
+      c.volees += 1
+      c.derniere = texte ?? `${e.volee.map(nomFleche).join(', ')} : ${deja + points}`
+      e.volee = []
+    }
+    if (reste < 0 || (sortie === 'double' && (reste === 1 || (reste === 0 && !surDouble)))) {
+      c.reste += deja
+      c.total -= deja
+      finVolee('Trop, volée annulée')
+      e.note = reste === 0 ? 'Il fallait finir sur un double : la volée ne compte pas.' : 'Trop : la volée ne compte pas.'
       e.tour = suivant(e.tour, e.camps.length)
       return e
     }
-    c.total += p
-    c.haute = Math.max(c.haute, p)
+    c.total += points
     c.reste = reste
-    if (reste > 0) { e.tour = suivant(e.tour, e.camps.length); return e }
+    if (reste > 0) {
+      if (d && e.volee.length < FLECHETTES) return e
+      finVolee()
+      e.tour = suivant(e.tour, e.camps.length)
+      return e
+    }
+    finVolee()
     c.manches += 1
     e.fini = c.manches >= manches
     if (e.fini) return e
@@ -66,13 +90,12 @@ export const x01 = {
 export const CIBLES = [20, 19, 18, 17, 16, 15, 25]
 const ferme = (camp) => CIBLES.every((v) => camp.marques[v] >= 3)
 
-/** Coup : { f: [[valeur, multiplicateur], …] } de 0 à 3 fléchettes. */
 export const cricket = {
   creer: (_, nb) => ({
     camps: Array.from({ length: nb }, () => ({ points: 0, marques: Object.fromEntries(CIBLES.map((v) => [v, 0])) })),
-    tour: 0, fini: false,
+    tour: 0, volee: [], fini: false,
   }),
-  jouer(etat, { f }) {
+  jouer(etat, { d, f = [d] }) {
     const e = copie(etat)
     const moi = e.camps[e.tour]
     for (const [v, m] of f) {
@@ -83,7 +106,10 @@ export const cricket = {
       if (surplus > 0 && e.camps.some((c) => c !== moi && c.marques[v] < 3)) moi.points += surplus * v
       e.fini = ferme(moi) && e.camps.every((c) => c.points <= moi.points)
     }
-    if (!e.fini) e.tour = suivant(e.tour, e.camps.length)
+    if (d) e.volee.push(d)
+    if (e.fini || (d && e.volee.length < FLECHETTES)) return e
+    e.volee = []
+    e.tour = suivant(e.tour, e.camps.length)
     return e
   },
   cles: (e) => e.camps.map((c, i) => [e.fini && i === e.tour ? 1 : 0, c.points, Object.values(c.marques).reduce((a, b) => a + b, 0)]),
