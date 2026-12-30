@@ -238,6 +238,12 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .ligne__libelle { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .ligne > .btn { margin: 4px 0; }
 .ligne .gros { font-size: 30px; }
+.ligne--haute { min-height: 64px; }
+.ligne small { display: block; font-size: 15px; }
+.option-pari .gros { font-size: 30px; }
+.chiffres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e2); }
+.chiffre { background: var(--surface); border-radius: var(--rayon); padding: var(--e3); display: flex; flex-direction: column; gap: var(--e1); font-size: 15px; line-height: 1.25; }
+.chiffre .gros { font-size: 44px; }
 .ligne--pote { min-height: 64px; }
 .ligne--pote > button:first-child { flex: 1; min-width: 0; min-height: 56px; display: flex; align-items: center; gap: 14px; }
 .ligne--pote button > span:last-child { display: flex; flex-direction: column; }

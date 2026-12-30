@@ -4,6 +4,7 @@ import { ReprendrePote } from '../groupes/ReprendrePote.jsx'
 import { tousLesJeux } from '../jeux/catalogue.js'
 import { evenements } from '../journal/evenements.js'
 import { Fil } from '../journal/Fil.jsx'
+import { ProposerRecords } from '../moi/ProposerRecords.jsx'
 import { CartePartie } from '../parties/CartePartie.jsx'
 import { DetailPerf } from '../records/DetailPerf.jsx'
 import { catalogue } from '../records/catalogue.js'
@@ -15,7 +16,7 @@ import { duelContre, rivalDe, titreDuel } from '../resultats/phrases.js'
 import { Btn, Tuile } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
 import { Duel, Jeton } from '../ui/joueur.jsx'
-import { aFaire, peutReprendre } from './accueil.js'
+import { aFaire, peutApporter, peutReprendre } from './accueil.js'
 import { AToiDeJouer } from './AToiDeJouer.jsx'
 
 const NB_JOURNAL = 8
@@ -23,7 +24,7 @@ const NB_JEUX = 4
 const NB_PARTIES = 2
 
 export function PageAccueil({ app }) {
-  const { groupe, moi, userId, donnees, allerA } = app
+  const { groupe, groupes, moi, userId, donnees, allerA } = app
   const [ouvert, setOuvert] = useState(null) // { genre, id } : à revoir, depuis « À toi de jouer »
   const potes = joueursActifs(groupe, moi.id)
   const rival = rivalDe(donnees.duels, moi.id, potes)
@@ -63,6 +64,7 @@ export function PageAccueil({ app }) {
         </div>
       )}
       {peutReprendre({ groupe, donnees, moiId: moi.id }) && <div className="accueil__section"><ReprendrePote app={app} /></div>}
+      {groupes.length > 1 && peutApporter({ groupe, donnees, userId, moiId: moi.id }) && <ProposerRecords app={app} />}
       <AToiDeJouer app={app} attente={attente} onOuvrir={setOuvert} />
 
       <div className="accueil__colonnes">

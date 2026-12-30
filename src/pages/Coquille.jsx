@@ -38,7 +38,7 @@ export function Coquille({ page, allerA, moi, groupe, nbActions, children }) {
             {e.libelle}{e.id === 'accueil' && <Pastille nb={nbActions} />}
           </button>
         ))}
-        <button type="button" className="rail__lien rail__bas" aria-current={courant('profil')} onClick={() => allerA('profil')}>
+        <button type="button" className="rail__lien rail__bas" aria-current={courant('moi')} onClick={() => allerA('moi')}>
           <Jeton joueur={moi} />{moi?.nom ?? 'Profil'}
         </button>
       </nav>
@@ -50,7 +50,7 @@ export function Coquille({ page, allerA, moi, groupe, nbActions, children }) {
             {leGroupe}
             <div className="entete__actions">
               <button type="button" className="entete__reglages" aria-label="Réglages" onClick={() => allerA('reglages')}><Icone nom="reglages" taille={26} /></button>
-              <button type="button" className="entete__profil" aria-label="Ton profil" onClick={() => allerA('profil')}><Jeton joueur={moi} /></button>
+              <button type="button" className="entete__profil" aria-label="Ton espace" onClick={() => allerA('moi')}><Jeton joueur={moi} /></button>
             </div>
           </header>
         )}

@@ -17,6 +17,7 @@ import { useSession } from './noyau/auth.js'
 import { PageJeu } from './jeux/PageJeu.jsx'
 import { PageJeux } from './jeux/PageJeux.jsx'
 import { PageJournal } from './journal/PageJournal.jsx'
+import { PageMoi } from './moi/PageMoi.jsx'
 import { choisirGroupeCourant } from './noyau/base-groupes.js'
 import { lireMonProfil } from './noyau/base.js'
 import { messageErreur } from './noyau/erreurs.js'
@@ -63,7 +64,7 @@ if (CODE_INVITATION) window.history.replaceState(null, '', window.location.pathn
 
 // Pages qui vivent des données du groupe. Chacune reçoit « app » (groupe, moi, donnees, allerA…) et ses paramètres.
 const PAGES_GROUPE = {
-  accueil: PageAccueil, journal: PageJournal, records: PageMur, fiche: PageFiche, classement: PageClassement, bande: PageBande, pote: PagePote,
+  accueil: PageAccueil, journal: PageJournal, records: PageMur, fiche: PageFiche, classement: PageClassement, bande: PageBande, pote: PagePote, moi: PageMoi,
   jouer: PageJouer, match: PageMatch, record: PageRecord, marque: PageMarque, defi: PageDefi, pari: PagePari,
   paris: PageParis, objectif: PageObjectif, objectifs: PageObjectifs, bravo: PageBravo, groupe: PageGroupe,
   jeux: PageJeux, jeu: PageJeu, compter: PageCompter, partie: PagePartie,
@@ -127,7 +128,8 @@ function Application({ session, profil, setProfil, themeDepart }) {
   const oublierGroupe = () => majProfil({ groupe_courant: null })
 
   function contenu() {
-    if (page === 'profil') {
+    // Sans groupe, « Moi » se réduit aux réglages du profil.
+    if (page === 'profil' || (page === 'moi' && groupe === null)) {
       return <Profil profil={profil} onProfil={(p) => { setProfil(p); recharger() }} theme={theme} onTheme={setTheme} moi={moi} allerA={allerA} recharger={recharger} />
     }
     if (page === 'compte') return <Compte session={session} />

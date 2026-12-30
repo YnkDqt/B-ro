@@ -9,7 +9,7 @@ export const ENTREES = [
 export const PAGE_DEPART = 'accueil'
 
 // Pages ouvertes depuis une autre. Les saisies prennent tout l'écran du téléphone, sans barre du bas.
-const DETAILS = ['bande', 'fiche', 'pote', 'profil', 'compte', 'groupe', 'paris', 'objectif', 'objectifs', 'jeux', 'jeu', 'reglages', 'reglerJeux', 'reglerRecords']
+const DETAILS = ['bande', 'fiche', 'pote', 'moi', 'profil', 'compte', 'groupe', 'paris', 'objectif', 'objectifs', 'jeux', 'jeu', 'reglages', 'reglerJeux', 'reglerRecords']
 const SAISIES = ['jouer', 'match', 'record', 'marque', 'defi', 'pari', 'bravo', 'compter', 'partie']
 export const PAGES = [...new Set([...ENTREES.map((e) => e.id), ...DETAILS, ...SAISIES])]
 

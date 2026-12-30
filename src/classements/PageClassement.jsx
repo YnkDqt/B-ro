@@ -18,7 +18,7 @@ function Rangs({ lignes, app }) {
     <div className="rangs">
       {lignes.map((l) => (
         <button key={l.joueur_id} type="button" className="rang" style={styleJoueur(joueurDe(app.groupe, l.joueur_id))}
-          onClick={() => (l.joueur_id === app.moi.id ? app.allerA('profil') : app.allerA('pote', { id: l.joueur_id }))}>
+          onClick={() => (l.joueur_id === app.moi.id ? app.allerA('moi') : app.allerA('pote', { id: l.joueur_id }))}>
           <span className="rang__couleur" style={{ width: `${l.largeur}%` }} />
           <span className="rang__texte"><span className="gros rang__numero">{l.rang}</span><b>{nom(l.joueur_id)}</b><span className="gros rang__points">{l.texte}</span></span>
         </button>
