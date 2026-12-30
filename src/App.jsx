@@ -16,6 +16,8 @@ import { useGroupes } from './groupes/useGroupes.js'
 import { useSession } from './noyau/auth.js'
 import { PageJeu } from './jeux/PageJeu.jsx'
 import { PageJeux } from './jeux/PageJeux.jsx'
+import { PageJournal } from './journal/PageJournal.jsx'
+import { choisirGroupeCourant } from './noyau/base-groupes.js'
 import { lireMonProfil } from './noyau/base.js'
 import { messageErreur } from './noyau/erreurs.js'
 import { configurationOk } from './noyau/supabase.js'
@@ -24,8 +26,9 @@ import { PageObjectifs } from './objectifs/PageObjectifs.jsx'
 import { Coquille } from './pages/Coquille.jsx'
 import { PageAccueil } from './pages/PageAccueil.jsx'
 import { PageBravo } from './pages/PageBravo.jsx'
-import { PageRaconte } from './pages/PageRaconte.jsx'
+import { PageJouer } from './pages/PageJouer.jsx'
 import { PageReglages } from './reglages/PageReglages.jsx'
+import { avecCadre } from './pages/navigation.js'
 import { useActions } from './pages/useActions.js'
 import { useDonnees } from './pages/useDonnees.js'
 import { usePage } from './pages/usePage.js'
@@ -40,7 +43,7 @@ import { PageRecord } from './records/PageRecord.jsx'
 import { ReglerJeux } from './reglages/ReglerJeux.jsx'
 import { ReglerRecords } from './reglages/ReglerRecords.jsx'
 import { PageMatch } from './resultats/PageMatch.jsx'
-import { Empty } from './ui/atomes.jsx'
+import { Btn, Empty } from './ui/atomes.jsx'
 
 /** Écrans hors de l'app : connexion, premier pseudo, chargement. */
 function Porte({ children }) {
@@ -60,8 +63,8 @@ if (CODE_INVITATION) window.history.replaceState(null, '', window.location.pathn
 
 // Pages qui vivent des données du groupe. Chacune reçoit « app » (groupe, moi, donnees, allerA…) et ses paramètres.
 const PAGES_GROUPE = {
-  accueil: PageAccueil, records: PageMur, fiche: PageFiche, classement: PageClassement, bande: PageBande, pote: PagePote,
-  ajouter: PageRaconte, match: PageMatch, record: PageRecord, marque: PageMarque, defi: PageDefi, pari: PagePari,
+  accueil: PageAccueil, journal: PageJournal, records: PageMur, fiche: PageFiche, classement: PageClassement, bande: PageBande, pote: PagePote,
+  jouer: PageJouer, match: PageMatch, record: PageRecord, marque: PageMarque, defi: PageDefi, pari: PagePari,
   paris: PageParis, objectif: PageObjectif, objectifs: PageObjectifs, bravo: PageBravo, groupe: PageGroupe,
   jeux: PageJeux, jeu: PageJeu, compter: PageCompter, partie: PagePartie,
   reglages: PageReglages, reglerJeux: ReglerJeux, reglerRecords: ReglerRecords,
@@ -113,6 +116,16 @@ function Application({ session, profil, setProfil, themeDepart }) {
   const recharger = useCallback(() => { rechargerGroupes(); rechargerDonnees() }, [rechargerGroupes, rechargerDonnees])
   const majProfil = (champs) => setProfil((p) => ({ ...p, ...champs }))
 
+  const suite = groupes?.find((g) => g.suite_de === groupe?.id && !g.archive_le)
+
+  /** Passe à un autre groupe, sur tous mes appareils. */
+  async function changerGroupe(id) {
+    const r = await choisirGroupeCourant(userId, id)
+    if (!r.erreur) { majProfil({ groupe_courant: id }); recharger() }
+    return r
+  }
+  const oublierGroupe = () => majProfil({ groupe_courant: null })
+
   function contenu() {
     if (page === 'profil') {
       return <Profil profil={profil} onProfil={(p) => { setProfil(p); recharger() }} theme={theme} onTheme={setTheme} moi={moi} allerA={allerA} recharger={recharger} />
@@ -129,13 +142,20 @@ function Application({ session, profil, setProfil, themeDepart }) {
     }
     if (groupe === null) return <SansGroupe onChange={(id) => { majProfil({ groupe_courant: id }); recharger() }} />
     if (!groupe || !moi || !donnees.pret) return <div className="page"><p className="discret">Chargement…</p></div>
+    // Rien de nouveau dans un groupe archivé ; seule la page de réussite, déjà passée, reste lisible.
+    if (groupe.archive_le && !avecCadre(page) && page !== 'bravo') {
+      return <div className="page"><Empty titre="Ce groupe est archivé." texte="Tu peux tout relire, mais plus rien noter." action={<Btn variante="primaire" onClick={() => allerA('groupe')}>Voir mes groupes</Btn>} /></div>
+    }
     const Page = PAGES_GROUPE[page]
-    const app = { groupe, groupes, userId, moi, donnees, allerA, retour, recharger, majProfil }
+    const app = { groupe, groupes, userId, moi, donnees, allerA, retour, recharger, changerGroupe, oublierGroupe }
     return <Page key={`${groupe.id}-${page}-${n}`} app={app} params={params} />
   }
 
   return (
-    <Coquille page={page} allerA={allerA} moi={moi} nbActions={nbActions}>
+    <Coquille page={page} allerA={allerA} moi={moi} groupe={groupe} nbActions={nbActions}>
+      {groupe?.archive_le && avecCadre(page) && (
+        <p className="bandeau">Groupe archivé, en lecture seule. {suite && <Btn variante="lien" onClick={() => changerGroupe(suite.id)}>Aller à {suite.nom}</Btn>}</p>
+      )}
       {contenu()}
       {invitation && profil && (
         <RejoindreParLien code={invitation} onFini={(id) => {

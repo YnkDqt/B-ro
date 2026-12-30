@@ -21,9 +21,9 @@ export const MESURES = [
 /** Pour comparer deux noms : sans accents, sans majuscules, sans espaces autour. */
 export const cleNom = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, '\'').trim().toLowerCase()
 
-/** Records du groupe (non archivés), puis les idées dont le nom n'est pas déjà pris. */
-export function catalogue(disciplines) {
-  const pris = new Set(disciplines.map((d) => cleNom(d.nom)))
+/** Records du groupe (non rangés), puis les idées ni prises ni cachées. */
+export function catalogue({ disciplines, idees_cachees: cachees = [] }) {
+  const pris = new Set([...disciplines.map((d) => d.nom), ...cachees].map(cleNom))
   return [
     ...disciplines.filter((d) => d.mode === 'performance' && !d.archivee).map((d) => ({ ...d, categorie: d.categorie ?? CATEGORIE_LIBRE })),
     ...IDEES.filter((i) => !pris.has(cleNom(i.nom))),
@@ -35,9 +35,9 @@ export const categories = (records) => [...new Set(records.map((r) => r.categori
 export const parCategorie = (records) => categories(records).map((nom) => ({ nom, records: records.filter((r) => r.categorie === nom) }))
 
 /** Ce qu'il faut changer pour renommer une catégorie : les records du groupe (rangés compris) et les idées pas encore créées. */
-export const contenuCategorie = (disciplines, nom) => ({
-  ids: disciplines.filter((d) => d.mode === 'performance' && (d.categorie ?? CATEGORIE_LIBRE) === nom).map((d) => d.id),
-  idees: catalogue(disciplines).filter((r) => r.idee && r.categorie === nom),
+export const contenuCategorie = (groupe, nom) => ({
+  ids: groupe.disciplines.filter((d) => d.mode === 'performance' && (d.categorie ?? CATEGORIE_LIBRE) === nom).map((d) => d.id),
+  idees: catalogue(groupe).filter((r) => r.idee && r.categorie === nom),
 })
 
 /** Message si ce record maison ne peut pas être créé, sinon null. */

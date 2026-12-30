@@ -1,0 +1,4 @@
+# journal
+Ce qui se passe dans le groupe, jour par jour. `evenements.js` (pur, testé) réunit matchs, records, objectifs réussis, défis, paris, soirée et arrivées, et choisit le titre d'un match (série, revanche, score serré…).
+`Fil` affiche une liste d'événements (Accueil : les derniers ; `PageJournal` : tout, avec filtres). Toucher un match ou une marque ouvre son détail.
+Limite : les 50 derniers matchs chargés par `chargerResultats`.

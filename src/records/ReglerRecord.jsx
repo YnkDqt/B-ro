@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ajouterDiscipline, cacherIdee, modifierDiscipline } from '../noyau/base-groupes.js'
+import { ajouterDiscipline, cacherIdee, modifierDiscipline, retirerDiscipline } from '../noyau/base-groupes.js'
 import { useAction } from '../noyau/useAction.js'
 import { Btn, Erreur, Modal } from '../ui/atomes.jsx'
 import { CATEGORIE_LIBRE, catalogue, categories } from './catalogue.js'
@@ -18,14 +18,14 @@ export function ReglerRecord({ record, app, onFermer, onRetire }) {
   }
   return (
     <Modal ouvert titre={record.nom} onFermer={onFermer}>
-      <ChoixCategorie categories={categories(catalogue(app.groupe.disciplines))} valeur={categorie} onChange={setCategorie} />
+      <ChoixCategorie categories={categories(catalogue(app.groupe))} valeur={categorie} onChange={setCategorie} />
       <Erreur>{erreur ?? erreurRetrait}</Erreur>
       <div className="modale__actions">
         <Btn onClick={onFermer}>Retour</Btn>
         <Btn variante="primaire" disabled={occupe} onClick={enregistrer}>Enregistrer</Btn>
       </div>
-      <Btn variante="danger" onClick={() => retirer(record.idee ? cacherIdee(app.groupe.id, record) : modifierDiscipline(record.id, { archivee: true }))}>Retirer du mur</Btn>
-      <p className="discret petit">Rien n’est effacé : tu peux le remettre depuis la page « Catégories » des records.</p>
+      <Btn variante="danger" onClick={() => retirer(record.idee ? cacherIdee(app.groupe.id, record.nom) : retirerDiscipline(record.id))}>Retirer du mur</Btn>
+      <p className="discret petit">Jamais utilisé, il disparaît. S’il a déjà servi, il est rangé et son historique reste.</p>
     </Modal>
   )
 }

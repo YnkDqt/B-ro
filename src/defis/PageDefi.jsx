@@ -17,7 +17,7 @@ import { Puces } from '../ui/joueur.jsx'
 export function PageDefi({ app, params }) {
   const { groupe, moi, donnees, allerA, retour, recharger } = app
   const jeux = tousLesJeux(groupe.disciplines, donnees.resultats)
-  const records = catalogue(groupe.disciplines)
+  const records = catalogue(groupe)
   const cibles = joueursActifs(groupe, moi.id).filter((j) => j.id !== moi.id)
   const [cibleId, setCibleId] = useState(params.cible ?? null)
   const [quoiId, setQuoiId] = useState('')

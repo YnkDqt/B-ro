@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { annoncer } from './echanges.js'
-import { finirAvec, voleePossible } from './flechettes.js'
+import { finirAvec, nomFleche } from './flechettes.js'
 import { campsFinaux, rejouer, scoresDe } from './index.js'
 import { carreaux, debout } from './lancers.js'
 import { pointsBelote, pointsSkyjo, pointsTarot, pointsUno } from './manches.js'
@@ -31,7 +31,29 @@ describe('x01', () => {
     expect([169, 168, 166, 165, 163, 162, 159, 1].map((r) => finirAvec(r))).toEqual(Array(8).fill(null))
     for (let r = 2; r <= 158; r++) expect(finirAvec(r), String(r)).not.toBeNull()
   })
-  it('connaît les volées impossibles', () => expect([179, 180, 163, 26, 181].map(voleePossible)).toEqual([false, true, false, true, false]))
+  it('compte fléchette par fléchette, en direct', () => {
+    const tir = (...f) => f.map((d) => ({ d }))
+    const e = rejouer(p('x01', tir([20, 3], [20, 1]), { depart: 501 }))
+    expect([e.camps[0].reste, e.tour, e.volee.map(nomFleche)]).toEqual([421, 0, ['T20', '20']])
+    const suite = rejouer(p('x01', tir([20, 3], [20, 1], [0, 1]), { depart: 501 }))
+    expect([suite.tour, suite.volee, suite.camps[0].derniere]).toEqual([1, [], 'T20, 20, raté : 80'])
+  })
+  it('annule toute la volée si une fléchette dépasse', () => {
+    const tir = (...f) => f.map((d) => ({ d }))
+    const e = rejouer(p('x01', tir([10, 1], [20, 3]), { depart: 40 }))
+    expect([e.camps[0].reste, e.camps[0].total, e.tour, e.volee]).toEqual([40, 0, 1, []])
+    expect(rejouer(p('x01', tir([20, 1], [20, 1]), { depart: 40 })).note).toMatch('double')
+    expect(rejouer(p('x01', tir([20, 1], [10, 2]), { depart: 40 })).fini).toBe(true)
+    expect(rejouer(p('x01', tir([25, 2]), { depart: 50 })).fini).toBe(true)
+  })
+  it('arrêté en route : un gagnant, mais pas de score qui dirait 0 à 0', () => {
+    const fin = campsFinaux(p('x01', [{ d: [20, 3] }], { depart: 501 }))
+    expect(fin.map((c) => [c.rang, c.score])).toEqual([[1, null], [2, null]])
+  })
+  it('propose une fin avec les fléchettes qui restent', () => {
+    expect(finirAvec(100, true, 1)).toBeNull()
+    expect(finirAvec(100, true, 2)).toEqual(['T20', 'D20'])
+  })
 })
 
 describe('cricket', () => {
@@ -40,6 +62,11 @@ describe('cricket', () => {
     expect(e.camps[0].points).toBe(60)
     const tout = [{ f: [[20, 3], [19, 3], [18, 3]] }, { f: [] }, { f: [[17, 3], [16, 3], [15, 3]] }, { f: [] }, { f: [[25, 2], [25, 1]] }]
     expect(rejouer(p('cricket', tout)).fini).toBe(true)
+  })
+  it('se remplit fléchette par fléchette', () => {
+    const e = rejouer(p('cricket', [{ d: [20, 3] }, { d: [20, 2] }]))
+    expect([e.camps[0].points, e.tour, e.volee.length]).toEqual([40, 0, 2])
+    expect(rejouer(p('cricket', [{ d: [20, 3] }, { d: [20, 2] }, { d: [0, 1] }])).tour).toBe(1)
   })
   it('ne marque plus quand tout le monde a fermé', () => {
     expect(rejouer(p('cricket', [{ f: [[20, 3]] }, { f: [[20, 3]] }, { f: [[20, 3]] }])).camps[0].points).toBe(0)

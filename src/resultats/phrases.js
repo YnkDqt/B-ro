@@ -54,11 +54,11 @@ export function motStatut(resultat, groupe, nom) {
 const sansMatch = { gagnes: 0, perdus: 0, nb: 0 }
 export const duelContre = (duels, moiId, autreId) => duels.find((d) => d.joueur_id === moiId && d.adversaire_id === autreId) ?? sansMatch
 
-/** L'adversaire de l'accueil : celui que j'affronte le plus (à égalité, le plus récent), sinon le premier de la liste. */
+/** L'adversaire de l'accueil : celui que j'affronte le plus (à égalité, le plus récent) ; null si je n'ai encore joué contre personne. */
 export function rivalDe(duels, moiId, autres) {
   const miens = duels.filter((d) => d.joueur_id === moiId && autres.some((j) => j.id === d.adversaire_id))
     .sort((x, y) => y.nb - x.nb || (x.dernier < y.dernier ? 1 : -1))
-  return autres.find((j) => j.id === miens[0]?.adversaire_id) ?? autres[0] ?? null
+  return autres.find((j) => j.id === miens[0]?.adversaire_id) ?? null
 }
 
 export function titreDuel({ gagnes, perdus, nb }, nom) {

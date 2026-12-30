@@ -15,9 +15,10 @@ export function rejouer({ moteur, options, camps, coups }) {
 
 export const scoresDe = (partie, etat = rejouer(partie)) => MOTEURS[partie.moteur].scores(etat, partie.options)
 
-/** Camps à envoyer au résultat : joueurs, rang, score. Une place partagée si les scores se valent. */
+/** Camps à envoyer au résultat : joueurs, rang, score. Pas de score quand il ne dit pas qui a gagné (501 arrêté en route : 0 à 0 en manches). */
 export function campsFinaux(partie, etat = rejouer(partie)) {
   const rangs = rangsDepuisCles(MOTEURS[partie.moteur].cles(etat, partie.options))
   const scores = scoresDe(partie, etat)
-  return partie.camps.map((joueurs, i) => ({ joueurs, rang: rangs[i], score: scores[i] }))
+  const muet = new Set(scores).size === 1 && new Set(rangs).size > 1
+  return partie.camps.map((joueurs, i) => ({ joueurs, rang: rangs[i], score: muet ? null : scores[i] }))
 }

@@ -1,20 +1,20 @@
 // Navigation par état (pas de routeur). Ordre = ordre de la barre du bas.
 export const ENTREES = [
   { id: 'accueil', libelle: 'Accueil' },
+  { id: 'journal', libelle: 'Journal' },
+  { id: 'jouer', libelle: 'Jouer' },
   { id: 'records', libelle: 'Records' },
-  { id: 'ajouter', libelle: 'Ajouter' },
   { id: 'classement', libelle: 'Classement' },
-  { id: 'bande', libelle: 'La bande' },
 ]
 export const PAGE_DEPART = 'accueil'
 
 // Pages ouvertes depuis une autre. Les saisies prennent tout l'écran du téléphone, sans barre du bas.
-const DETAILS = ['fiche', 'pote', 'profil', 'compte', 'groupe', 'paris', 'objectif', 'objectifs', 'jeux', 'jeu', 'reglages', 'reglerJeux', 'reglerRecords']
-const SAISIES = ['ajouter', 'match', 'record', 'marque', 'defi', 'pari', 'bravo', 'compter', 'partie']
+const DETAILS = ['bande', 'fiche', 'pote', 'profil', 'compte', 'groupe', 'paris', 'objectif', 'objectifs', 'jeux', 'jeu', 'reglages', 'reglerJeux', 'reglerRecords']
+const SAISIES = ['jouer', 'match', 'record', 'marque', 'defi', 'pari', 'bravo', 'compter', 'partie']
 export const PAGES = [...new Set([...ENTREES.map((e) => e.id), ...DETAILS, ...SAISIES])]
 
 /** Entrées en plus sur ordinateur, où la place ne manque pas. */
-export const ENTREES_RAIL = [...ENTREES.filter((e) => e.id !== 'ajouter'), { id: 'jeux', libelle: 'Jeux et règles' }, { id: 'reglages', libelle: 'Réglages' }]
+export const ENTREES_RAIL = [...ENTREES.filter((e) => e.id !== 'jouer'), { id: 'jeux', libelle: 'Jeux et règles' }, { id: 'reglages', libelle: 'Réglages' }]
 
 /** Page valable ou page de départ. */
 export function pageValide(id) {
@@ -36,6 +36,6 @@ export function totalActions(actions) {
  */
 export function transition(profondeur, cible) {
   if (cible === PAGE_DEPART) return { reculer: profondeur, empiler: false }
-  const racine = ['bravo', 'partie'].includes(cible) || (cible !== 'ajouter' && ENTREES.some((e) => e.id === cible))
+  const racine = ['bravo', 'partie'].includes(cible) || (cible !== 'jouer' && ENTREES.some((e) => e.id === cible))
   return { reculer: racine ? profondeur : 0, empiler: true }
 }

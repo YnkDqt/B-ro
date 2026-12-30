@@ -14,7 +14,7 @@ const PALIERS = [10, 20, 30, 50].map((n) => ({ id: String(n), nom: String(n) }))
 /** Nouvel objectif maison : un record, une marque à atteindre, des points. */
 export function PageObjectif({ app, params }) {
   const { groupe, donnees, allerA, retour, recharger } = app
-  const records = catalogue(groupe.disciplines)
+  const records = catalogue(groupe)
   const [recordId, setRecordId] = useState(params.disciplineId ?? '')
   const [champs, setChamps] = useState({})
   const [points, setPoints] = useState('20')

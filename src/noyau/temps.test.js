@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { dateCourte, debutSaison, ilYA, jourLocal, saisonDe } from './temps.js'
+import { dateCourte, debutSaison, ilYA, jourLocal, saisonDe, titreJour } from './temps.js'
 
 const m = new Date(2026, 11, 5, 15, 0)
+describe('titreJour', () => {
+  it('aujourd’hui, hier, puis le jour', () => {
+    const t = (...d) => titreJour(new Date(...d), m)
+    expect([t(2026, 11, 5, 1), t(2026, 11, 4, 23), t(2026, 10, 28, 12), t(2025, 11, 28)]).toEqual(['Aujourd’hui', 'Hier', 'Samedi 28 novembre', 'Dimanche 28 décembre 2025'])
+  })
+})
+
 describe('ilYA', () => {
   it('minutes, heures, hier, jours, date', () => {
     expect(ilYA(new Date(2026, 11, 5, 14, 48), m)).toBe('il y a 12 min')

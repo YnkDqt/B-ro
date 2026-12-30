@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aFaire, peutReprendre, recents } from './accueil.js'
+import { aFaire, peutReprendre } from './accueil.js'
 
 const joueurs = [{ id: 'm', user_id: 'u1', actif: true }, { id: 'a', user_id: 'u2', actif: true }, { id: 'l', user_id: null, invite: true, actif: true }]
 const match = (id, statut, joue_le) => ({ id, statut, saisi_par: 'u2', joue_le, camps: [['a', 1], ['m', 2]].map(([joueur_id, numero]) => ({ numero, camp_joueurs: [{ joueur_id }] })) })
@@ -26,7 +26,6 @@ describe('accueil', () => {
     const pour = (userId, moiId) => aFaire({ groupe: { joueurs }, donnees: d, userId, moiId }).aRevoir.map((x) => x.id)
     expect([pour('u2', 'a'), pour('u1', 'm')]).toEqual([['r3'], []])
   })
-  it('mélange le reste par date', () => expect(recents(donnees, attente).map((x) => x.id)).toEqual(['p1', 'r2']))
   it('propose « c’est moi » à un nouveau seulement', () => {
     const groupe = { role: 'membre', joueurs }
     expect(peutReprendre({ groupe, donnees: vide, moiId: 'm' })).toBe(true)

@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { ENTREES, avecCadre, pageValide, totalActions, transition } from './navigation.js'
 
 describe('navigation', () => {
-  it('5 entrées, « Ajouter » au centre', () => {
+  it('5 entrées, « Jouer » au centre', () => {
     expect(ENTREES).toHaveLength(5)
-    expect(ENTREES[2].id).toBe('ajouter')
+    expect(ENTREES[2].id).toBe('jouer')
   })
   it('replie une page inconnue sur l’accueil', () => {
     expect(pageValide('profil')).toBe('profil')
@@ -29,6 +29,6 @@ describe('navigation', () => {
     expect(transition(2, 'classement')).toEqual({ reculer: 2, empiler: true })
     expect(transition(2, 'bravo')).toEqual({ reculer: 2, empiler: true })
     expect(transition(1, 'fiche')).toEqual({ reculer: 0, empiler: true })
-    expect(transition(1, 'ajouter')).toEqual({ reculer: 0, empiler: true })
+    expect(transition(1, 'jouer')).toEqual({ reculer: 0, empiler: true })
   })
 })

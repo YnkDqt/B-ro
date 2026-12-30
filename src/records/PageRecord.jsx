@@ -8,7 +8,7 @@ export function PageRecord({ app }) {
   const { groupe, allerA, retour } = app
   const [texte, setTexte] = useState('')
   const [creation, setCreation] = useState(false)
-  const tout = catalogue(groupe.disciplines)
+  const tout = catalogue(groupe)
   const trouves = chercher(tout, texte)
   const choisir = (record) => allerA('marque', { record })
 
