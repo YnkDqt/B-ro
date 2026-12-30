@@ -4,9 +4,9 @@ import { MESURES, erreurNouveau } from './catalogue.js'
 import { ChoixCategorie } from './ChoixCategorie.jsx'
 
 /** Record maison : nom, catégorie et façon de compter, tous libres. */
-export function NouveauRecord({ nomDepart, categories, disciplines, onCreer }) {
+export function NouveauRecord({ nomDepart, categorieDepart = '', categories, disciplines, mot = 'Continuer', occupe = false, onCreer }) {
   const [nom, setNom] = useState(nomDepart)
-  const [categorie, setCategorie] = useState('')
+  const [categorie, setCategorie] = useState(categorieDepart)
   const [mesure, setMesure] = useState(null)
   const [suffixe, setSuffixe] = useState('')
   const [erreur, setErreur] = useState(null)
@@ -30,7 +30,7 @@ export function NouveauRecord({ nomDepart, categories, disciplines, onCreer }) {
       <Question titre="Ça se compte comment ?"><Choix libelle="Mesure" options={MESURES} valeur={mesure} onChange={setMesure} /></Question>
       {m?.unite === 'points' && <Field libelle="Unité (facultatif)" maxLength={10} value={suffixe} placeholder="m, kg, parts…" onChange={(e) => setSuffixe(e.target.value)} />}
       <Erreur>{erreur}</Erreur>
-      <Btn type="submit" variante="primaire">Continuer</Btn>
+      <Btn type="submit" variante="primaire" disabled={occupe}>{mot}</Btn>
     </form>
   )
 }

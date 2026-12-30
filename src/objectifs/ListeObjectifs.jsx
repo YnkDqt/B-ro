@@ -6,7 +6,7 @@ import { Jeton } from '../ui/joueur.jsx'
 import { droitsObjectif, phraseObjectif } from './regles.js'
 
 /** Objectifs maison du groupe, ou d'un seul record. */
-export function ListeObjectifs({ app, disciplineId }) {
+export function ListeObjectifs({ app, disciplineId, titre = 'Vos objectifs' }) {
   const { groupe, moi, userId, donnees, allerA, recharger } = app
   const { agir, erreur, occupe } = useAction(recharger)
   const objectifs = donnees.objectifs.filter((o) => !disciplineId || o.discipline_id === disciplineId)
@@ -14,7 +14,7 @@ export function ListeObjectifs({ app, disciplineId }) {
 
   return (
     <div className="pile">
-      <h2>{disciplineId ? 'Les objectifs' : 'Vos objectifs'}</h2>
+      {titre && <h2>{titre}</h2>}
       {objectifs.length === 0 && <p className="discret">Aucun pour l’instant. Exemple : 10 km en 50:00 ou moins, 30 points dans la saison.</p>}
       {objectifs.map((o) => {
         const discipline = groupe.disciplines.find((d) => d.id === o.discipline_id)

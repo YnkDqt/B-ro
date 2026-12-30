@@ -1,0 +1,28 @@
+// Lecture d'une partie enregistrée. Pur et testé.
+import { enumerer, nommer } from '../groupes/joueurs.js'
+import { rejouer } from './moteurs/index.js'
+
+/** Points affichés pour chaque camp, selon le compteur : ce qu'il reste au 501, les sets et les jeux au tennis… */
+export function pointsAffiches(partie, etat = rejouer(partie)) {
+  switch (partie.moteur) {
+    case 'x01': return etat.camps.map((c) => c.reste)
+    case 'echanges': return etat.fini ? etat.manches.map((m, i) => (partie.options.manches > 1 ? m : etat.sets.at(-1)[i])) : etat.points
+    case 'tennis': return etat.fini ? etat.manches : etat.jeux
+    case 'manches': return etat.totaux
+    default: return null
+  }
+}
+
+export const nomsCamps = (partie, groupe, moiId) => partie.camps.map((c) => enumerer(c.map(nommer(groupe, moiId, 'Toi'))))
+
+/** La version du serveur contient-elle seulement des coups que j'ai déjà ? Alors les miens sont en avance. */
+export const enAvance = (miens, serveur) => serveur.length <= miens.length && serveur.every((c, i) => JSON.stringify(c) === JSON.stringify(miens[i]))
+
+/** Message si la partie ne peut pas commencer, sinon null. */
+export function erreurDepart(compteur, camps) {
+  const { min = 2, max = 8 } = compteur
+  if (camps.some((c) => c.length === 0) || camps.length < 2) return compteur.camps === 'deux' || camps.length === 2 ? 'Choisis au moins une personne de chaque côté.' : 'Choisis au moins 2 personnes.'
+  if (camps.length < min || camps.length > max) return `Ce compteur se joue de ${min} à ${max}.`
+  if (camps.some((c) => c.length > 6)) return '6 personnes par équipe au plus.'
+  return null
+}

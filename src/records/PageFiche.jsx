@@ -53,11 +53,11 @@ export function PageFiche({ app, params }) {
         {actuel && perfs.some((p) => p.id === actuel.id) && <Btn onClick={() => setOuverte(perfs.find((p) => p.id === actuel.id))}>Voir la photo et les détails</Btn>}
         {avant.length > 0 && <div className="pile"><h2>Avant</h2>{avant.map((h) => ligne(h.id, h.joueur_id, h.valeur, h.realise_le))}</div>}
         {essais.length > 0 && <div className="pile"><h2>Les essais</h2>{essais.map((p) => ligne(p.id, p.joueur_id, p.valeur, p.realise_le, mot(p)))}</div>}
-        <ListeObjectifs app={app} disciplineId={record.id} />
+        <ListeObjectifs app={app} disciplineId={record.id} titre="Les objectifs" />
         <Btn variante="lien" onClick={() => setRegler(true)}>Changer la catégorie ou retirer du mur</Btn>
       </div>
       {ouverte && <DetailPerf perf={ouverte} app={app} onFermer={() => setOuverte(null)} />}
-      {regler && <ReglerRecord record={record} app={app} onFermer={() => setRegler(false)} />}
+      {regler && <ReglerRecord record={record} app={app} onFermer={() => setRegler(false)} onRetire={() => app.allerA('records')} />}
     </>
   )
 }

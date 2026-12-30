@@ -1,0 +1,81 @@
+/* ---------- Compter les points en direct ---------- */
+.partie { flex: 1; padding: var(--e3) var(--e4) var(--e5); display: flex; flex-direction: column; gap: var(--e4); }
+.partie__haut { display: flex; align-items: center; gap: var(--e2); }
+.partie__haut > div { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.partie__note { font-weight: 700; padding: var(--e2) var(--e3); background: var(--text); color: var(--bg); border-radius: var(--rayon); }
+.partie__fin { display: flex; flex-direction: column; gap: var(--e4); padding: var(--e4) 0; }
+.partie > .btn--lien { align-self: flex-start; }
+
+.compteurs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e2); }
+.compteur { background: var(--surface); border-radius: var(--rayon); padding: var(--e3) var(--e4); display: flex; flex-direction: column; gap: var(--e1); min-width: 0; border-left: 8px solid var(--j); }
+.compteur b { overflow-wrap: anywhere; line-height: 1.2; }
+.compteur .gros { font-size: 84px; line-height: 0.9; }
+.compteur--actif { background: var(--j); color: var(--encre); }
+.compteurs--serres .compteur { padding: var(--e2) var(--e3); }
+.compteurs--serres .compteur .gros { font-size: 48px; }
+
+.volee { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); min-height: 56px; }
+.volee .gros { font-size: 56px; }
+.touches { display: grid; gap: 6px; }
+.touches--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.touches--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.touches--6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.touche { min-height: 56px; min-width: var(--cible); border-radius: var(--rayon); background: var(--surface-2); color: var(--text); font-weight: 700; font-size: 20px; text-align: center; touch-action: manipulation; }
+.touche:active { background: var(--text); color: var(--bg); }
+.touche--rapide { min-height: 44px; background: none; border: 2px solid var(--trait); font-size: 17px; }
+.touche--ok { background: var(--orange); color: var(--encre); }
+.touche--couleur { background: var(--j); color: var(--encre); }
+.touche--large { grid-column: 1 / -1; }
+
+/* Deux camps face à face, séparés par la barre du logo. */
+.face { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; background: var(--orange); margin: 0 calc(-1 * var(--e4)); min-height: 46vh; }
+.face__camp { background: var(--j); color: var(--encre); padding: var(--e4); display: flex; flex-direction: column; gap: var(--e2); min-width: 0; touch-action: manipulation; user-select: none; }
+.face__camp b { font-size: 18px; overflow-wrap: anywhere; }
+.face__camp .gros { font-size: 128px; line-height: 0.9; margin: auto 0; }
+.face__camp:focus-visible { outline-color: var(--encre); outline-offset: -5px; }
+.face__sert--non { visibility: hidden; }
+.face__sert { font-weight: 700; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+
+.defile { overflow-x: auto; }
+.tableau { border-collapse: collapse; width: 100%; }
+.tableau th, .tableau td { padding: 6px var(--e2); text-align: center; border-bottom: 1px solid var(--surface-2); font-size: 17px; }
+.tableau td { font-weight: 700; }
+.tableau tr > :first-child { text-align: left; }
+.tableau small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+.tableau caption { text-align: left; font-weight: 700; padding-bottom: var(--e1); }
+.tableau--yams td, .tableau--yams th { padding: 3px var(--e2); height: 50px; }
+.tableau .touche { min-height: 44px; width: 100%; }
+
+.ligne-points { display: flex; align-items: center; gap: var(--e2); }
+.ligne-points b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ligne-points .touche { min-height: 52px; width: 52px; flex: none; }
+.ligne-points input:not([type='file']) { width: 110px; flex: none; font-size: 22px; font-weight: 700; text-align: center; }
+
+.partie-carte { background: var(--surface); border: 2px solid var(--orange); border-radius: var(--rayon); padding: var(--e3) var(--e4); display: flex; flex-direction: column; gap: var(--e3); width: 100%; }
+.partie-carte__camps { display: flex; flex-wrap: wrap; gap: var(--e2); }
+.partie-carte__camps > span { flex: 1 1 40%; min-width: 0; background: var(--j); color: var(--encre); padding: var(--e2) var(--e3); display: flex; align-items: center; justify-content: space-between; gap: var(--e2); }
+.partie-carte .gros { font-size: 32px; }
+
+/* ---------- Règles ---------- */
+.regles { display: flex; flex-direction: column; gap: var(--e4); }
+.regles dl { margin: 0; display: flex; flex-direction: column; gap: var(--e3); }
+.regles dt { font-weight: 700; }
+.regles dd { margin: 0; }
+.regles__maison { white-space: pre-line; padding: var(--e3) var(--e4); background: var(--surface-2); border-radius: var(--rayon); }
+.regles details { border-bottom: 1px solid var(--surface-2); }
+.regles summary { min-height: var(--cible); display: flex; align-items: center; justify-content: space-between; gap: var(--e3); font-weight: 600; cursor: pointer; }
+.regles summary::after { content: '+'; font-size: 24px; }
+.regles details[open] summary::after { content: '–'; }
+.regles details p { padding-bottom: var(--e3); }
+.regles a { color: inherit; }
+
+/* ---------- Réglages ---------- */
+.reglage { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); width: 100%; min-height: 72px; padding: var(--e3) var(--e4); background: var(--surface); border-radius: var(--rayon); }
+.reglage > span { display: flex; flex-direction: column; min-width: 0; }
+.reglage::after { content: '›'; font-size: 30px; line-height: 1; color: var(--muted); }
+
+@media (min-width: 768px) {
+  .partie { padding: 28px 32px 40px; max-width: 760px; width: 100%; }
+  .face { margin: 0; min-height: 380px; }
+  .face__camp .gros { font-size: 180px; }
+}

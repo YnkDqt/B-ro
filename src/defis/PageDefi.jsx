@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { joueurDe, joueursActifs } from '../groupes/joueurs.js'
+import { tousLesJeux } from '../jeux/catalogue.js'
+import { jeuEnBase } from '../jeux/jeuEnBase.js'
 import { lancerDefi } from '../noyau/base-paris.js'
 import { messageErreur } from '../noyau/erreurs.js'
 import { ECHEANCES, echeance } from '../paris/regles.js'
@@ -8,14 +10,13 @@ import { ChoixActivite } from '../records/ChoixActivite.jsx'
 import { recordEnBase } from '../records/recordEnBase.js'
 import { SaisieValeur } from '../records/SaisieValeur.jsx'
 import { valeurSaisie } from '../records/valeurs.js'
-import { jeuxProposes } from '../resultats/jeux.js'
 import { Btn, Choix, Empty, Erreur, Field, PageTitle, Question } from '../ui/atomes.jsx'
 import { Puces } from '../ui/joueur.jsx'
 
 /** « Je défie » : qui, à quoi (un match, ou une marque à battre), avec un gage si on veut. params.cible facultatif. */
 export function PageDefi({ app, params }) {
   const { groupe, moi, donnees, allerA, retour, recharger } = app
-  const jeux = jeuxProposes(groupe.disciplines, donnees.resultats)
+  const jeux = tousLesJeux(groupe.disciplines, donnees.resultats)
   const records = catalogue(groupe.disciplines)
   const cibles = joueursActifs(groupe, moi.id).filter((j) => j.id !== moi.id)
   const [cibleId, setCibleId] = useState(params.cible ?? null)
@@ -34,7 +35,7 @@ export function PageDefi({ app, params }) {
     const valeur = quoi.unite ? valeurSaisie(champs, quoi.unite) : null
     if (quoi.unite && valeur === null) return setErreur('Entre la marque à battre.')
     setOccupe(true)
-    const { id: disciplineId, message } = await recordEnBase(groupe.id, quoi)
+    const { id: disciplineId, message } = await (quoi.unite ? recordEnBase(groupe.id, quoi) : jeuEnBase(groupe, quoi))
     const { erreur: err } = message ? {} : await lancerDefi(groupe.id, { disciplineId, cibleId, limite: echeance(delai).toISOString(), valeur, gage: gage.trim() })
     setOccupe(false)
     if (message || err) return setErreur(message ?? messageErreur(err))

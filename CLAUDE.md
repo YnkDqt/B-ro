@@ -21,7 +21,7 @@ Application web pour se défier entre amis (sport, jeux, babyfoot, arcade, paris
 ## Stack
 React 18 (hooks) + Vite. Supabase (Auth, Postgres + RLS, Storage, Edge Functions Deno/TS, pg_cron). GitHub puis Vercel. PWA installable.
 Interdits : Tailwind, Bootstrap, MUI, React Router (navigation par état). Pas de `localStorage` pour les données ; exceptions : préférence de thème et session Supabase.
-Dossiers : `src/noyau` (client Supabase, auth, accès base centralisé), `src/ui` (atomes, palette, styles globaux), `src/defis`, `src/resultats`, `src/classements`, `src/records`, `src/paris`, `src/objectifs`, `src/groupes`, `src/compte`, `src/pages`, chacun avec un `LISEZMOI.md`.
+Dossiers : `src/noyau` (client Supabase, auth, accès base centralisé), `src/ui` (atomes, palette, styles globaux), `src/defis`, `src/resultats`, `src/classements`, `src/records`, `src/paris`, `src/objectifs`, `src/jeux`, `src/parties`, `src/reglages`, `src/groupes`, `src/compte`, `src/pages`, chacun avec un `LISEZMOI.md`.
 Atomes : Btn, Card, PageTitle, Field, Empty, Tuile, Choix, Question, Erreur, Modal, ConfirmDialog ; personnes : Jeton, Puces, Duel. CRUD = Empty + Modal + ConfirmDialog.
 GitHub Actions à chaque push : `npm run lint`, `npm test`, `npm run build`. Un test en échec sort avec un code d'erreur.
 
@@ -31,7 +31,7 @@ Ajout à la charte : `--line-strong` (sombre #716BA6, clair #85809F) pour les bo
 Polices **hébergées dans l'app** (paquets `@fontsource/barlow` et `@fontsource/barlow-condensed`), pas de Google Fonts.
 Maquette validée le 30/12/2026 (remplace la première) : https://claude.ai/artifact/3GzicGWajKd7rrVCXSmNEd
 - La barre orange du logo sépare deux adversaires ; chaque personne a sa couleur (`styleJoueur`). Gros chiffres, phrases courtes qui chambrent.
-- Téléphone : barre en bas : Accueil, Records, **+** (central), Classement, La bande. Profil en haut à droite. Défis et paris dans l'Accueil et le +.
+- Téléphone : barre en bas : Accueil, Records, **+** (central), Classement, La bande. Profil en haut à droite. Réglages par l'icône à côté. Défis et paris dans l'Accueil et le +. Une partie se compte en plein écran.
 - Ordinateur : rail latéral gauche (logo, bouton « Ajouter », mêmes entrées, profil en bas).
 - Noter un match : jeu, qui a gagné, contre qui, score facultatif, Enregistrer. Objectif : moins de 15 secondes.
 - Mur des records : par catégorie libre, records à prendre compris ; une fiche par record (historique, objectifs).
@@ -70,6 +70,7 @@ Pas de connecteur MCP ni d'IA en V1.
 14. Ex æquo (05/12/2026) : dans tous les jeux, jeux de société compris (Monopoly…), plusieurs joueurs peuvent finir à la même place, y compris premiers (partie longue, victoire partagée). Saisie « chacun pour soi » avec places libres ; rangs de compétition (1, 1, 3) ; Elo : 0,5 entre ex æquo.
 15. Objectifs maison (30/12/2026) : « 10 km en 50:00 ou moins = 30 points », bonus de saison, une fois par saison et par personne, avec photo ; le calcul des matchs ne change pas.
 16. Records libres (30/12/2026) : le groupe choisit nom, catégorie, unité et sens. Chacun choisit sa couleur.
+17. Compteurs (30/12/2026) : compter une partie dans l'app et lire les règles sans la quitter, pour tous les jeux ; le résultat suit le même chemin qu'un match noté à la main. Tout ce qui se paramètre est dans la page Réglages.
 
 À intégrer au modèle (phase 1) : table `camps` (rang, score) ; Elo des paires par clé de camp ; règles Elo à écrire pour défi, mêlée à la performance, 3 camps ou plus, ex æquo (départage par date de saisie) ; une performance sans preuve n'est jamais un record ; l'historique des records se calcule depuis les performances avec preuve, sans table de saisie.
 

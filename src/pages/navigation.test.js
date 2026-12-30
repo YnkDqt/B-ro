@@ -14,6 +14,11 @@ describe('navigation', () => {
     expect(avecCadre('match')).toBe(false)
     expect(avecCadre('fiche')).toBe(true)
   })
+  it('une partie se compte en plein écran, et le retour mène à l’accueil', () => {
+    expect(avecCadre('partie')).toBe(false)
+    expect(transition(3, 'partie')).toEqual({ reculer: 3, empiler: true })
+    expect(avecCadre('reglages')).toBe(true)
+  })
   it('compte ce qui attend', () => {
     expect(totalActions(null)).toBe(0)
     expect(totalActions({ resultats: 2, defis: 1, objectifs: 1 })).toBe(4)

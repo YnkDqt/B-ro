@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { joueursActifs } from '../groupes/joueurs.js'
 import { ReprendrePote } from '../groupes/ReprendrePote.jsx'
+import { tousLesJeux } from '../jeux/catalogue.js'
+import { CartePartie } from '../parties/CartePartie.jsx'
 import { DetailPerf } from '../records/DetailPerf.jsx'
 import { catalogue } from '../records/catalogue.js'
 import { CaseRecord } from '../records/PageMur.jsx'
@@ -9,7 +11,7 @@ import { BandeMatch } from '../resultats/BandeMatch.jsx'
 import { CarteSoiree } from '../resultats/CarteSoiree.jsx'
 import { DetailResultat } from '../resultats/DetailResultat.jsx'
 import { duelContre, rivalDe, titreDuel } from '../resultats/phrases.js'
-import { Btn } from '../ui/atomes.jsx'
+import { Btn, Tuile } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
 import { Duel } from '../ui/joueur.jsx'
 import { aFaire, peutReprendre, recents } from './accueil.js'
@@ -17,6 +19,8 @@ import { AToiDeJouer } from './AToiDeJouer.jsx'
 import { BandeMarque } from './BandeMarque.jsx'
 
 const NB_DEPART = 5
+const NB_JEUX = 4
+const NB_PARTIES = 2
 
 export function PageAccueil({ app }) {
   const { groupe, moi, userId, donnees, allerA } = app
@@ -30,6 +34,7 @@ export function PageAccueil({ app }) {
   const records = catalogue(groupe.disciplines)
   const tenus = donnees.historique.filter((h) => h.en_cours).slice(0, 3).map((h) => records.find((r) => r.id === h.discipline_id)).filter(Boolean)
   const libres = records.filter((r) => !recordActuel(donnees.historique, r.id)).slice(0, tenus.length ? 2 : 3)
+  const jeux = tousLesJeux(groupe.disciplines, donnees.resultats).filter((j) => !j.idee).slice(0, NB_JEUX)
   const detail = ouvert && (ouvert.genre === 'match' ? donnees.resultats : donnees.performances).find((x) => x.id === ouvert.id)
 
   return (
@@ -50,11 +55,18 @@ export function PageAccueil({ app }) {
         </div>
       )}
 
+      {donnees.parties.length > 0 && <div className="accueil__section">{donnees.parties.slice(0, NB_PARTIES).map((p) => <CartePartie key={p.id} partie={p} app={app} />)}
+        {donnees.parties.length > NB_PARTIES && <Btn variante="lien" onClick={() => allerA('jeux')}>Voir les {donnees.parties.length} parties en cours</Btn>}</div>}
       {peutReprendre({ groupe, donnees, moiId: moi.id }) && <div className="accueil__section"><ReprendrePote app={app} /></div>}
       <AToiDeJouer app={app} attente={attente} onOuvrir={setOuvert} />
 
       <div className="accueil__colonnes">
         <section className="accueil__section">
+          <h2>On joue ?</h2>
+          <div className="rangee">
+            {jeux.map((j) => <Tuile key={j.id} titre={j.nom} onClick={() => allerA('jeu', { id: j.id })} />)}
+            <Btn onClick={() => allerA('jeux')}>Tous les jeux et leurs règles</Btn>
+          </div>
           <CarteSoiree app={app} />
           {liste.length > 0 && <h2>Ça vient de tomber</h2>}
           {liste.slice(0, tout ? undefined : NB_DEPART).map((x) => (x.genre === 'match' ? (

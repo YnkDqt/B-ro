@@ -38,7 +38,10 @@ export function PageMur({ app }) {
     <div className="page page--large">
       <PageTitle>Le mur des records</PageTitle>
       <Choix libelle="Catégorie" options={[TOUT, ...categories(tout)].map((c) => ({ id: c, nom: c }))} valeur={categorie} onChange={setCategorie} />
-      <Btn variante="primaire" onClick={() => app.allerA('record')}>Ajouter un record</Btn>
+      <div className="rangee">
+        <Btn variante="primaire" className="plein" onClick={() => app.allerA('record')}>Ajouter un record</Btn>
+        <Btn onClick={() => app.allerA('reglerRecords')}>Catégories</Btn>
+      </div>
       <div className="mur">{visibles.map((r) => <CaseRecord key={r.id} record={r} app={app} />)}</div>
     </div>
   )

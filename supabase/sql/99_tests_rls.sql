@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
--- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 13).
--- À jouer après 01 à 13. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 14).
+-- À jouer après 01 à 14. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -786,6 +786,65 @@ begin
   if (select count(*) from public.joueurs where groupe_id = g and user_id = auth.uid() and id = z) <> 1
      or (select count(*) from public.v_joueurs where groupe_id = g and actif) <> 3 then raise exception 'ÉCHEC reprendre_pote'; end if;
   perform public.quitter_groupe(g);
+end $$;
+
+-- ===== Parties comptées en direct, règles maison (14) =====
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid; moi uuid; leo uuid; pa uuid; r uuid; d uuid;
+begin
+  g := public.creer_groupe('Parties');
+  perform set_config('test.gp', g::text, true);
+  perform public.ajouter_potes(g, array['Léo']);
+  select id into moi from public.joueurs where groupe_id = g and user_id = auth.uid();
+  select id into leo from public.joueurs where groupe_id = g and nom = 'Léo';
+  select id into d from public.disciplines where groupe_id = g and nom = 'Fléchettes';
+  pa := public.ouvrir_partie(g, '{"jeu":"flechettes","coups":[]}');
+  perform set_config('test.partie', pa::text, true);
+  if public.enregistrer_partie(pa, 1, '{"jeu":"flechettes","coups":[{"p":60}]}') <> 2 then raise exception 'ÉCHEC partie_version'; end if;
+  begin
+    perform public.enregistrer_partie(pa, 1, '{"coups":[]}');
+    raise exception 'ÉCHEC partie_ecrasee';
+  exception when raise_exception then if sqlerrm <> 'partie_modifiee' then raise; end if; end;
+  r := public.conclure_partie(pa, d, jsonb_build_array(
+    jsonb_build_object('joueurs', jsonb_build_array(moi), 'rang', 1, 'score', 1), jsonb_build_object('joueurs', jsonb_build_array(leo), 'rang', 2, 'score', 0)));
+  if public.conclure_partie(pa, d, '[]') <> r then raise exception 'ÉCHEC partie_conclue_deux_fois'; end if;
+  if (select count(*) from public.resultats where groupe_id = g and statut = 'confirme' and auto) <> 1 then raise exception 'ÉCHEC partie_resultat'; end if;
+  begin
+    perform public.abandonner_partie(pa);
+    raise exception 'ÉCHEC partie_finie_abandonnee';
+  exception when raise_exception then if sqlerrm <> 'partie_modifiee' then raise; end if; end;
+  pa := public.ouvrir_partie(g, '{"coups":[]}');
+  perform set_config('test.partie', pa::text, true);
+  -- retiré par erreur : on le remet, ou on réécrit son nom ; c'est le même joueur
+  perform public.retirer_pote(leo);
+  perform public.remettre_pote(leo);
+  if not (select actif from public.v_joueurs where id = leo) then raise exception 'ÉCHEC remettre_pote'; end if;
+  perform public.retirer_pote(leo);
+  if public.ajouter_potes(g, array['léo']) <> 1 then raise exception 'ÉCHEC pote_revenu'; end if;
+  if not (select actif from public.v_joueurs where id = leo) then raise exception 'ÉCHEC pote_revenu_actif'; end if;
+  update public.disciplines set regles = 'Pas de roulette.', modele = 'babyfoot', nom = 'Baby du mardi' where groupe_id = g and nom = 'Babyfoot';
+  if not exists (select 1 from public.disciplines where groupe_id = g and regles = 'Pas de roulette.') then raise exception 'ÉCHEC regles_maison'; end if;
+  begin
+    update public.parties set statut = 'finie' where id = pa;
+    raise exception 'ÉCHEC partie_ecriture_directe';
+  exception when insufficient_privilege then null; end;
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true); end $$;
+do $$
+declare q text; g text := current_setting('test.gp'); pa text := current_setting('test.partie');
+begin
+  if exists (select 1 from public.parties) then raise exception 'ÉCHEC partie_etranger_lit'; end if;
+  foreach q in array array[
+    format('select public.ouvrir_partie(%L, ''{}'')', g), format('select public.enregistrer_partie(%L, 1, ''{}'')', pa),
+    format('select public.conclure_partie(%L, null, ''[]'')', pa), format('select public.abandonner_partie(%L)', pa)] loop
+    begin
+      execute q;
+      raise exception 'ÉCHEC etranger_partie : %', q;
+    exception when raise_exception then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
+  end loop;
 end $$;
 
 -- ===== S7 : suppression de compte =====
