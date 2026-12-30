@@ -22,10 +22,10 @@ export function ChoixPseudo({ userId, pseudoActuel = '', onEnregistre, libelleBo
   }
 
   return (
-    <form onSubmit={valider} className="accueil__boite" noValidate>
-      <Field libelle="Pseudo" aide="Visible par ton groupe." maxLength={PSEUDO_MAX} autoComplete="nickname" value={pseudo}
+    <form onSubmit={valider} className="pile" noValidate>
+      <Field libelle="Ton nom dans B/ro" aide="Celui que verra ton groupe." maxLength={PSEUDO_MAX} autoComplete="nickname" value={pseudo}
         onChange={(e) => setPseudo(e.target.value)} erreur={erreur} />
-      <Btn type="submit" variante="primaire" plein disabled={occupe}>{occupe ? 'Enregistrement…' : libelleBouton}</Btn>
+      <Btn type="submit" variante="primaire" disabled={occupe}>{occupe ? 'Enregistrement…' : libelleBouton}</Btn>
     </form>
   )
 }

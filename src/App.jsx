@@ -1,30 +1,44 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { PageClassement } from './classements/PageClassement.jsx'
 import { ChoixPseudo } from './compte/ChoixPseudo.jsx'
+import { Compte } from './compte/Compte.jsx'
 import { Connexion } from './compte/Connexion.jsx'
 import { Profil } from './compte/Profil.jsx'
+import { PageDefi } from './defis/PageDefi.jsx'
 import { lireCodeInvitation } from './groupes/invitation.js'
+import { joueurDuCompte } from './groupes/joueurs.js'
+import { PageBande } from './groupes/PageBande.jsx'
 import { PageGroupe } from './groupes/PageGroupe.jsx'
+import { PagePote } from './groupes/PagePote.jsx'
 import { RejoindreParLien } from './groupes/RejoindreParLien.jsx'
 import { SansGroupe } from './groupes/SansGroupe.jsx'
 import { useGroupes } from './groupes/useGroupes.js'
 import { useSession } from './noyau/auth.js'
 import { lireMonProfil } from './noyau/base.js'
+import { messageErreur } from './noyau/erreurs.js'
 import { configurationOk } from './noyau/supabase.js'
+import { PageObjectif } from './objectifs/PageObjectif.jsx'
 import { Coquille } from './pages/Coquille.jsx'
-import { PageAjouter } from './resultats/PageAjouter.jsx'
-import { PageFil } from './resultats/PageFil.jsx'
-import { useResultats } from './resultats/useResultats.js'
-import { PageClassements } from './classements/PageClassements.jsx'
-import { PageRecords } from './records/PageRecords.jsx'
-import { PageParis } from './paris/PageParis.jsx'
+import { PageAccueil } from './pages/PageAccueil.jsx'
+import { PageBravo } from './pages/PageBravo.jsx'
+import { PageRaconte } from './pages/PageRaconte.jsx'
 import { useActions } from './pages/useActions.js'
+import { useDonnees } from './pages/useDonnees.js'
 import { usePage } from './pages/usePage.js'
+import { PagePari } from './paris/PagePari.jsx'
+import { PageParis } from './paris/PageParis.jsx'
+import { PageFiche } from './records/PageFiche.jsx'
+import { PageMarque } from './records/PageMarque.jsx'
+import { PageMur } from './records/PageMur.jsx'
+import { PageRecord } from './records/PageRecord.jsx'
+import { PageMatch } from './resultats/PageMatch.jsx'
 import { Empty } from './ui/atomes.jsx'
 
-function Accueil({ children }) {
+/** Écrans hors de l'app : connexion, premier pseudo, chargement. */
+function Porte({ children }) {
   return (
-    <div className="accueil">
-      <div className="accueil__boite">
+    <div className="porte">
+      <div className="porte__boite">
         <span className="logo">B<span>/</span>ro</span>
         {children}
       </div>
@@ -36,9 +50,16 @@ function Accueil({ children }) {
 const CODE_INVITATION = lireCodeInvitation(window.location.search)
 if (CODE_INVITATION) window.history.replaceState(null, '', window.location.pathname)
 
+// Pages qui vivent des données du groupe. Chacune reçoit « app » (groupe, moi, donnees, allerA…) et ses paramètres.
+const PAGES_GROUPE = {
+  accueil: PageAccueil, records: PageMur, fiche: PageFiche, classement: PageClassement, bande: PageBande, pote: PagePote,
+  ajouter: PageRaconte, match: PageMatch, record: PageRecord, marque: PageMarque, defi: PageDefi, pari: PagePari,
+  paris: PageParis, objectif: PageObjectif, bravo: PageBravo, groupe: PageGroupe,
+}
+
 export default function App({ themeDepart }) {
   if (!configurationOk) {
-    return <Accueil><Empty titre="Configuration manquante" texte="VITE_SUPABASE_URL et VITE_SUPABASE_PUBLISHABLE_KEY ne sont pas définies." /></Accueil>
+    return <Porte><Empty titre="Configuration manquante" texte="VITE_SUPABASE_URL et VITE_SUPABASE_PUBLISHABLE_KEY ne sont pas définies." /></Porte>
   }
   return <AppConnectee themeDepart={themeDepart} />
 }
@@ -56,59 +77,62 @@ function AppConnectee({ themeDepart }) {
     return () => { actif = false; setProfil(undefined) }
   }, [userId])
 
-  if (session === undefined) return <Accueil><p className="discret">Chargement…</p></Accueil>
-  if (!session) return <Connexion />
-  if (profil === undefined) return <Accueil><p className="discret">Chargement…</p></Accueil>
-
+  if (session === undefined) return <Porte><p className="discret">Chargement…</p></Porte>
+  if (!session) return <Porte><Connexion invite={Boolean(CODE_INVITATION)} /></Porte>
+  if (profil === undefined) return <Porte><p className="discret">Chargement…</p></Porte>
   if (profil && !profil.pseudo) {
     return (
-      <Accueil>
-        <h1>Bienvenue</h1>
-        <p className="discret">Choisis le pseudo que verra ton groupe.</p>
+      <Porte>
+        <h1>Comment on t’appelle ?</h1>
         <ChoixPseudo userId={profil.id} onEnregistre={setProfil} libelleBouton="Continuer" />
-      </Accueil>
+      </Porte>
     )
   }
-
   return <Application session={session} profil={profil} setProfil={setProfil} themeDepart={themeDepart} />
 }
 
 function Application({ session, profil, setProfil, themeDepart }) {
   const userId = session.user.id
   const [theme, setTheme] = useState(themeDepart)
-  const [page, allerA] = usePage()
+  const { page, params, n, allerA, retour } = usePage()
   const [invitation, setInvitation] = useState(CODE_INVITATION)
-  const { groupes, groupe, recharger } = useGroupes(userId, profil?.groupe_courant)
-  const pastilles = useActions(groupe?.id, page)
+  const { groupes, groupe, erreur, recharger: rechargerGroupes } = useGroupes(userId, profil?.groupe_courant)
+  const { donnees, recharger: rechargerDonnees } = useDonnees(groupe?.id)
+  const nbActions = useActions(groupe?.id, `${page}-${donnees.tour}`)
+  const moi = groupe ? joueurDuCompte(groupe, userId) : null
+  const recharger = useCallback(() => { rechargerGroupes(); rechargerDonnees() }, [rechargerGroupes, rechargerDonnees])
   const majProfil = (champs) => setProfil((p) => ({ ...p, ...champs }))
 
   function contenu() {
-    if (page === 'profil') return <Profil session={session} profil={profil} onProfil={setProfil} theme={theme} onTheme={setTheme} />
-    if (groupe === undefined) return <p className="discret">Chargement…</p>
-    if (groupe === null) return <SansGroupe onChange={async () => { const { profil: p } = await lireMonProfil(userId); setProfil(p); recharger() }} />
-    if (page === 'groupe') return <PageGroupe key={groupe.id} groupe={groupe} groupes={groupes} userId={userId} onChange={recharger} onProfil={majProfil} />
-    return <EspaceGroupe key={groupe.id} page={page} groupe={groupe} userId={userId} allerA={allerA} />
+    if (page === 'profil') {
+      return <Profil profil={profil} onProfil={(p) => { setProfil(p); recharger() }} theme={theme} onTheme={setTheme} moi={moi} allerA={allerA} recharger={recharger} />
+    }
+    if (page === 'compte') return <Compte session={session} />
+    const erreurChargement = erreur ?? donnees.erreur
+    if (erreurChargement) {
+      return (
+        <div className="page">
+          <Empty titre="Ça ne charge pas." texte={`${messageErreur(erreurChargement)} Si ça continue, regarde « Ton compte » dans ton profil.`}
+            action={<button type="button" className="btn btn--primaire" onClick={recharger}>Réessayer</button>} />
+        </div>
+      )
+    }
+    if (groupe === null) return <SansGroupe onChange={(id) => { majProfil({ groupe_courant: id }); recharger() }} />
+    if (!groupe || !moi || !donnees.pret) return <div className="page"><p className="discret">Chargement…</p></div>
+    const Page = PAGES_GROUPE[page]
+    const app = { groupe, groupes, userId, moi, donnees, allerA, retour, recharger, majProfil }
+    return <Page key={`${groupe.id}-${page}-${n}`} app={app} params={params} />
   }
 
   return (
-    <Coquille page={page} allerA={allerA} profil={profil} nomGroupe={groupe?.nom} pastilles={pastilles}>
+    <Coquille page={page} allerA={allerA} moi={moi} nbActions={nbActions}>
       {contenu()}
       {invitation && profil && (
         <RejoindreParLien code={invitation} onFini={(id) => {
           setInvitation(null)
-          if (id) { majProfil({ groupe_courant: id }); recharger(); allerA('fil') }
+          if (id) { majProfil({ groupe_courant: id }); recharger(); allerA('accueil') }
         }} />
       )}
     </Coquille>
   )
-}
-
-/** Pages qui vivent des résultats du groupe courant. */
-function EspaceGroupe({ page, groupe, userId, allerA }) {
-  const donnees = useResultats(groupe.id)
-  if (page === 'fil') return <PageFil groupe={groupe} userId={userId} donnees={donnees} allerA={allerA} />
-  if (page === 'ajouter') return <PageAjouter groupe={groupe} userId={userId} donnees={donnees} allerA={allerA} />
-  if (page === 'classements') return <PageClassements groupe={groupe} donnees={donnees} />
-  if (page === 'records') return <PageRecords groupe={groupe} donnees={donnees} allerA={allerA} />
-  return <PageParis groupe={groupe} userId={userId} allerA={allerA} />
 }

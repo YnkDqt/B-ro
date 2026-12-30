@@ -58,7 +58,7 @@ export function Notifications() {
   return (
     <Card titre="Notifications">
       <p className="discret">
-        {obstacle ?? 'Un résultat à confirmer, un défi, un pari : B/ro te prévient. Une relance part le soir si un résultat attend depuis plus d’un jour.'}
+        {obstacle ?? 'Un match à confirmer, un défi, un pari : B/ro te prévient. Un rappel part le soir si un match attend depuis plus d’un jour.'}
       </p>
       {!obstacle && abonnement === null && <Btn variante="primaire" disabled={occupe} onClick={activer}>{occupe ? 'Activation…' : 'Activer sur cet appareil'}</Btn>}
       {!obstacle && abonnement && (

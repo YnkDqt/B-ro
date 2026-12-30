@@ -6,20 +6,13 @@ export function droitsSurPerf(perf, joueurs, userId) {
   const estJoueur = joueur?.user_id === userId
   return {
     peutConfirmer: perf.statut === 'en_attente' && !estAuteur && !estJoueur,
-    peutAnnuler: estAuteur && (perf.statut === 'en_attente' || perf.statut === 'conteste'),
+    peutAnnuler: estAuteur && (perf.statut !== 'confirme' || perf.auto),
     peutAjouterPreuve: !perf.preuve_chemin && (estAuteur || estJoueur) && perf.statut !== 'annule',
     peutRetirerPreuve: Boolean(perf.preuve_chemin) && perf.preuve_par === userId,
   }
 }
 
-/** Le record que cette performance a battu (précédent dans l'historique), ou null. */
-export function recordPrecedent(perfId, historique) {
-  const h = historique.find((x) => x.id === perfId)
-  if (!h) return null
-  return historique
-    .filter((x) => x.discipline_id === h.discipline_id && x.saisi_le < h.saisi_le)
-    .sort((a, b) => (a.saisi_le < b.saisi_le ? 1 : -1))[0] ?? null
-}
+export const recordActuel = (historique, disciplineId) => historique.find((h) => h.discipline_id === disciplineId && h.en_cours) ?? null
 
 /** Nombre de records en cours par joueur, du plus grand au plus petit. */
 export function recordsParJoueur(historique) {

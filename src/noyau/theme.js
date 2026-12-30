@@ -16,7 +16,7 @@ export function themeInitial() {
 
 export function appliquerTheme(theme) {
   document.documentElement.dataset.theme = theme
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'clair' ? '#f5f3fa' : '#15132b')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'clair' ? '#f0f0f4' : '#121019')
 }
 
 /** Choix explicite de la personne : appliqué et retenu. */

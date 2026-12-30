@@ -1,0 +1,67 @@
+import { useState } from 'react'
+import { joueurDe, joueursActifs } from '../groupes/joueurs.js'
+import { lancerDefi } from '../noyau/base-paris.js'
+import { messageErreur } from '../noyau/erreurs.js'
+import { ECHEANCES, echeance } from '../paris/regles.js'
+import { catalogue } from '../records/catalogue.js'
+import { ChoixActivite } from '../records/ChoixActivite.jsx'
+import { recordEnBase } from '../records/recordEnBase.js'
+import { SaisieValeur } from '../records/SaisieValeur.jsx'
+import { valeurSaisie } from '../records/valeurs.js'
+import { jeuxProposes } from '../resultats/jeux.js'
+import { Btn, Choix, Empty, Erreur, Field, PageTitle, Question } from '../ui/atomes.jsx'
+import { Puces } from '../ui/joueur.jsx'
+
+/** « Je défie » : qui, à quoi (un match, ou une marque à battre), avec un gage si on veut. params.cible facultatif. */
+export function PageDefi({ app, params }) {
+  const { groupe, moi, donnees, allerA, retour, recharger } = app
+  const jeux = jeuxProposes(groupe.disciplines, donnees.resultats)
+  const records = catalogue(groupe.disciplines)
+  const cibles = joueursActifs(groupe, moi.id).filter((j) => j.id !== moi.id)
+  const [cibleId, setCibleId] = useState(params.cible ?? null)
+  const [quoiId, setQuoiId] = useState('')
+  const [champs, setChamps] = useState({})
+  const [delai, setDelai] = useState('semaine')
+  const [gage, setGage] = useState('')
+  const [erreur, setErreur] = useState(null)
+  const [occupe, setOccupe] = useState(false)
+  const quoi = [...jeux, ...records].find((x) => x.id === quoiId)
+  const cible = joueurDe(groupe, cibleId)
+
+  async function lancer() {
+    if (!cible) return setErreur('Choisis qui tu défies.')
+    if (!quoi) return setErreur('Choisis à quoi.')
+    const valeur = quoi.unite ? valeurSaisie(champs, quoi.unite) : null
+    if (quoi.unite && valeur === null) return setErreur('Entre la marque à battre.')
+    setOccupe(true)
+    const { id: disciplineId, message } = await recordEnBase(groupe.id, quoi)
+    const { erreur: err } = message ? {} : await lancerDefi(groupe.id, { disciplineId, cibleId, limite: echeance(delai).toISOString(), valeur, gage: gage.trim() })
+    setOccupe(false)
+    if (message || err) return setErreur(message ?? messageErreur(err))
+    recharger()
+    allerA('bravo', {
+      joueurId: cibleId, sur: 'Défi lancé', gros: cible.nom, titre: quoi.nom,
+      texte: cible.user_id ? `${cible.nom} doit maintenant relever le défi.` : `${cible.nom} n’a pas de compte : le défi est lancé tout de suite.`,
+    })
+  }
+
+  return (
+    <div className="page page--saisie">
+      <PageTitle action={<Btn onClick={retour}>Retour</Btn>}>Je défie</PageTitle>
+      {cibles.length === 0 ? (
+        <Empty titre="Il te faut un adversaire." action={<Btn variante="primaire" onClick={() => allerA('bande')}>Ajouter mes potes</Btn>} />
+      ) : (
+        <>
+          <Puces joueurs={cibles} choisis={[cibleId]} libelle="Qui ?" onChoix={(id) => { setErreur(null); setCibleId(id) }} />
+          <ChoixActivite libelle="À quoi ?" jeux={jeux} records={records} valeur={quoiId} onChange={(id) => { setErreur(null); setQuoiId(id); setChamps({}) }} />
+          {quoi?.unite && <Question titre="La marque à battre"><SaisieValeur record={quoi} champs={champs} onChange={(c) => { setErreur(null); setChamps(c) }} /></Question>}
+          {quoi && !quoi.unite && <p className="discret">Votre prochain match à ce jeu décide.</p>}
+          <Question titre="Pendant combien de temps ?"><Choix libelle="Durée" options={ECHEANCES} valeur={delai} onChange={setDelai} /></Question>
+          <Field libelle="Le perdant…" maxLength={140} value={gage} placeholder="paye les croissants (facultatif)" onChange={(e) => setGage(e.target.value)} />
+          <Erreur>{erreur}</Erreur>
+          <Btn variante="primaire" disabled={occupe} onClick={lancer}>{occupe ? 'Envoi…' : 'Envoyer le défi'}</Btn>
+        </>
+      )}
+    </div>
+  )
+}

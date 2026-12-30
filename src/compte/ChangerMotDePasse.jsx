@@ -23,7 +23,7 @@ export function ChangerMotDePasse() {
     <Card titre="Mot de passe">
       <form onSubmit={valider} className="pile" noValidate>
         <Field libelle="Nouveau mot de passe" type="password" autoComplete="new-password" value={mdp} onChange={(e) => setMdp(e.target.value)} />
-        {message && <p className={message.ok ? 'ok' : 'ko'} role="status">{message.texte}</p>}
+        {message && <p className={message.ok ? undefined : 'ko'} role="status">{message.texte}</p>}
         <Btn type="submit" disabled={occupe}>{occupe ? 'Un instant…' : 'Changer le mot de passe'}</Btn>
       </form>
     </Card>

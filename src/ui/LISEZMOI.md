@@ -1,4 +1,4 @@
 # ui
-`palette.css` : seules couleurs écrites en dur, thèmes `sombre` et `clair` (attribut `data-theme` sur `<html>`).
-`styles.css` : styles globaux, atomes, coquille. Uniquement des variables CSS.
-`atomes.jsx` : Btn, Card, KPI, PageTitle, Field, Modal (sur `<dialog>`), ConfirmDialog, Empty, Tuile. `icones.jsx` : icônes au trait.
+`palette.css` : seules couleurs écrites en dur (thèmes `sombre` et `clair`, 8 couleurs de joueurs). `styles.css` : styles globaux, uniquement par variables.
+`couleurs.js` : `styleJoueur(joueur)` pose la couleur d'une personne (`--j`). `joueur.jsx` : Jeton, Puces, Duel (la barre du logo entre deux personnes).
+`atomes.jsx` : Btn, Card, PageTitle, Field, Empty, Tuile, Choix, Question, Erreur, Modal, ConfirmDialog. `icones.jsx` : icônes au trait.

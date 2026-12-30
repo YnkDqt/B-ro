@@ -1,35 +1,38 @@
 // Navigation par état (pas de routeur). Ordre = ordre de la barre du bas.
 export const ENTREES = [
-  { id: 'fil', libelle: 'Fil', icone: 'fil' },
-  { id: 'classements', libelle: 'Classements', icone: 'classements' },
-  { id: 'ajouter', libelle: 'Ajouter', icone: 'plus' },
-  { id: 'records', libelle: 'Records', icone: 'records' },
-  { id: 'paris', libelle: 'Paris & défis', icone: 'paris' },
+  { id: 'accueil', libelle: 'Accueil' },
+  { id: 'records', libelle: 'Records' },
+  { id: 'ajouter', libelle: 'Ajouter' },
+  { id: 'classement', libelle: 'Classement' },
+  { id: 'bande', libelle: 'La bande' },
 ]
+export const PAGE_DEPART = 'accueil'
 
-export const PAGES = [...ENTREES.map((e) => e.id), 'profil', 'groupe']
-export const PAGE_DEPART = 'fil'
+// Pages ouvertes depuis une autre. Les saisies prennent tout l'écran du téléphone, sans barre du bas.
+const DETAILS = ['fiche', 'pote', 'profil', 'compte', 'groupe', 'paris', 'objectif']
+const SAISIES = ['ajouter', 'match', 'record', 'marque', 'defi', 'pari', 'bravo']
+export const PAGES = [...new Set([...ENTREES.map((e) => e.id), ...DETAILS, ...SAISIES])]
 
 /** Page valable ou page de départ. */
 export function pageValide(id) {
   return PAGES.includes(id) ? id : PAGE_DEPART
 }
 
-/** Pastilles de la navigation : à confirmer (Fil) ; défis et paris qui attendent (Paris & défis). */
-export function pastilles(actions) {
-  if (!actions) return { fil: 0, paris: 0, total: 0 }
-  const fil = (actions.resultats ?? 0) + (actions.performances ?? 0)
-  const paris = (actions.defis ?? 0) + (actions.paris ?? 0)
-  return { fil, paris, total: fil + paris }
+/** Vrai si la page garde l'en-tête et la barre du bas sur téléphone. */
+export const avecCadre = (page) => !SAISIES.includes(page)
+
+/** Nombre de choses qui attendent la personne (pastille de l'Accueil et badge de l'icône). */
+export function totalActions(actions) {
+  return Object.values(actions ?? {}).reduce((s, n) => s + n, 0)
 }
 
 /**
- * Bouton retour du téléphone : historique à deux niveaux (page de départ, puis une autre page).
- * Retour depuis n'importe quelle page = page de départ ; retour depuis la page de départ = sortie de l'app.
- * @returns {'aucune' | 'empiler' | 'remplacer' | 'revenir'}
+ * Historique du navigateur (bouton retour du téléphone). profondeur : nombre de pages au-dessus de l'accueil.
+ * Un onglet, ou la page de réussite, se pose toujours juste au-dessus de l'accueil ; les autres pages s'empilent.
+ * @returns {{ reculer: number, empiler: boolean }}
  */
-export function transition(courante, cible, depart = PAGE_DEPART) {
-  if (courante === cible) return 'aucune'
-  if (cible === depart) return 'revenir'
-  return courante === depart ? 'empiler' : 'remplacer'
+export function transition(profondeur, cible) {
+  if (cible === PAGE_DEPART) return { reculer: profondeur, empiler: false }
+  const racine = cible === 'bravo' || (cible !== 'ajouter' && ENTREES.some((e) => e.id === cible))
+  return { reculer: racine ? profondeur : 0, empiler: true }
 }

@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { creerCompte, seConnecter } from '../noyau/auth.js'
 import { emailValide, erreurMotDePasse, messageErreurAuth } from '../noyau/saisie.js'
-import { Btn, Field } from '../ui/atomes.jsx'
+import { Btn, Erreur, Field } from '../ui/atomes.jsx'
 
-/** Connexion par e-mail et mot de passe, ou création de compte. */
-export function Connexion() {
-  const [mode, setMode] = useState('connexion')
+/** Connexion par e-mail et mot de passe, ou création de compte (proposée d'abord à qui arrive par une invitation). */
+export function Connexion({ invite }) {
+  const [mode, setMode] = useState(invite ? 'creation' : 'connexion')
   const [email, setEmail] = useState('')
   const [mdp, setMdp] = useState('')
   const [voir, setVoir] = useState(false)
@@ -32,23 +32,18 @@ export function Connexion() {
   }
 
   return (
-    <div className="accueil">
-      <form onSubmit={valider} className="accueil__boite" noValidate>
-        <span className="logo">B<span>/</span>ro</span>
-        <h1>{creation ? 'Créer ton compte' : 'Connexion'}</h1>
-        <Field libelle="Adresse e-mail" type="email" autoComplete="email" inputMode="email" value={email}
-          onChange={(e) => setEmail(e.target.value)} />
-        <Field libelle="Mot de passe" type={voir ? 'text' : 'password'} autoComplete={creation ? 'new-password' : 'current-password'}
-          aide={creation ? '8 caractères au moins. Note-le bien : sans e-mail, pas de récupération automatique.' : undefined}
-          value={mdp} onChange={(e) => setMdp(e.target.value)} />
-        <Btn onClick={() => setVoir((v) => !v)} aria-pressed={voir}>{voir ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}</Btn>
-        {erreur && <p className="ko" role="alert">{erreur}</p>}
-        <Btn type="submit" variante="primaire" plein disabled={occupe}>
-          {occupe ? 'Un instant…' : creation ? 'Créer mon compte' : 'Se connecter'}
-        </Btn>
-        <Btn plein onClick={basculer}>{creation ? 'J’ai déjà un compte' : 'Créer un compte'}</Btn>
-        {!creation && <p className="discret">Mot de passe oublié ? Demande à Ynk de le réinitialiser.</p>}
-      </form>
-    </div>
+    <form onSubmit={valider} className="pile" noValidate>
+      <h1>{creation ? 'Créer ton compte' : 'Te revoilà'}</h1>
+      <Field libelle="Adresse e-mail" type="email" autoComplete="email" inputMode="email" value={email}
+        onChange={(e) => setEmail(e.target.value)} />
+      <Field libelle="Mot de passe" type={voir ? 'text' : 'password'} autoComplete={creation ? 'new-password' : 'current-password'}
+        aide={creation ? '8 caractères au moins. Note-le bien : l’app n’envoie pas d’e-mail pour le retrouver.' : undefined}
+        value={mdp} onChange={(e) => setMdp(e.target.value)} />
+      <Btn variante="lien" onClick={() => setVoir((v) => !v)} aria-pressed={voir}>{voir ? 'Masquer le mot de passe' : 'Voir le mot de passe'}</Btn>
+      <Erreur>{erreur}</Erreur>
+      <Btn type="submit" variante="primaire" disabled={occupe}>{occupe ? 'Un instant…' : creation ? 'Créer mon compte' : 'Entrer'}</Btn>
+      <Btn onClick={basculer}>{creation ? 'J’ai déjà un compte' : 'Créer un compte'}</Btn>
+      {!creation && <p className="discret petit">Mot de passe oublié ? Demande à Ynk de le réinitialiser.</p>}
+    </form>
   )
 }

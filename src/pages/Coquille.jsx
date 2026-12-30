@@ -1,59 +1,59 @@
+import { Btn } from '../ui/atomes.jsx'
 import { Icone } from '../ui/icones.jsx'
-import { ENTREES } from './navigation.js'
+import { Jeton } from '../ui/joueur.jsx'
+import { ENTREES, avecCadre } from './navigation.js'
 
-function initiale(pseudo) {
-  return (pseudo?.trim()[0] ?? '?').toUpperCase()
+function Logo({ onClick }) {
+  return <button type="button" className="logo" aria-label="B/ro, accueil" onClick={onClick}>B<span>/</span>ro</button>
 }
 
 function Pastille({ nb }) {
-  if (!nb) return null
-  return <span className="pastille-nav">{nb}<span className="masque"> en attente</span></span>
+  return nb ? <span className="pastille-nav">{nb}<span className="masque"> en attente</span></span> : null
 }
 
-/** Cadre commun : barre du bas (téléphone) ou rail latéral (à partir de 768 px). */
-export function Coquille({ page, allerA, profil, nomGroupe, pastilles = {}, children }) {
+/** Cadre commun : barre du bas (téléphone, sauf pendant une saisie) ou rail latéral (à partir de 768 px). */
+export function Coquille({ page, allerA, moi, nbActions, children }) {
   const courant = (id) => (page === id ? 'page' : undefined)
+  const cadre = avecCadre(page)
   return (
-    <div className="coquille">
+    <div className={`coquille${cadre ? ' coquille--cadre' : ''}`}>
       <nav className="rail" aria-label="Navigation principale">
-        <span className="logo">B<span>/</span>ro</span>
-        <button type="button" className="btn btn--primaire rail__ajouter" onClick={() => allerA('ajouter')} aria-current={courant('ajouter')}>
-          <Icone nom="plus" taille={18} /> Ajouter
-        </button>
+        <Logo onClick={() => allerA('accueil')} />
+        <Btn variante="primaire" aria-current={courant('ajouter')} onClick={() => allerA('ajouter')}>Ajouter</Btn>
         {ENTREES.filter((e) => e.id !== 'ajouter').map((e) => (
           <button key={e.id} type="button" className="rail__lien" aria-current={courant(e.id)} onClick={() => allerA(e.id)}>
-            <Icone nom={e.icone} /> {e.libelle}<Pastille nb={pastilles[e.id]} />
+            {e.libelle}{e.id === 'accueil' && <Pastille nb={nbActions} />}
           </button>
         ))}
         <button type="button" className="rail__lien rail__bas" aria-current={courant('profil')} onClick={() => allerA('profil')}>
-          <span className="avatar avatar--petit" aria-hidden="true">
-            {initiale(profil?.pseudo)}
-          </span>
-          {profil?.pseudo ?? 'Profil'}
+          <Jeton joueur={moi} />{moi?.nom ?? 'Profil'}
         </button>
       </nav>
 
       <div className="coquille__contenu">
-        <header className="entete">
-          <span className="logo entete__logo-mobile">B<span>/</span>ro</span>
-          <button type="button" className="entete__groupe" aria-current={courant('groupe')} onClick={() => allerA('groupe')}>
-            {nomGroupe ?? 'Aucun groupe'} <Icone nom="bas" taille={16} />
-          </button>
-          <button type="button" className="avatar entete__logo-mobile" aria-label="Profil" onClick={() => allerA('profil')}>
-            {initiale(profil?.pseudo)}
-          </button>
-        </header>
+        {cadre && (
+          <header className="entete">
+            <Logo onClick={() => allerA('accueil')} />
+            <button type="button" className="entete__profil" aria-label="Ton profil" onClick={() => allerA('profil')}><Jeton joueur={moi} /></button>
+          </header>
+        )}
         <main>{children}</main>
       </div>
 
-      <nav className="barre" aria-label="Navigation principale">
-        {ENTREES.map((e) => (
-          <button key={e.id} type="button" className={`onglet${e.id === 'ajouter' ? ' onglet--plus' : ''}`}
-            aria-current={courant(e.id)} aria-label={e.id === 'ajouter' ? 'Ajouter un résultat' : undefined} onClick={() => allerA(e.id)}>
-            {e.id === 'ajouter' ? <span className="rond"><Icone nom="plus" taille={26} /></span> : <><span className="onglet__icone"><Icone nom={e.icone} /><Pastille nb={pastilles[e.id]} /></span>{e.libelle}</>}
-          </button>
-        ))}
-      </nav>
+      {cadre && (
+        <nav className="barre" aria-label="Navigation principale">
+          {ENTREES.map((e) => (e.id === 'ajouter' ? (
+            <button key={e.id} type="button" className="onglet" aria-label="Ajouter" onClick={() => allerA(e.id)}>
+              <span className="onglet__plus"><Icone nom="ajouter" taille={28} trait={3.5} /></span>
+            </button>
+          ) : (
+            <button key={e.id} type="button" className="onglet" aria-current={courant(e.id)} onClick={() => allerA(e.id)}>
+              <span className="onglet__icone"><Icone nom={e.id} />{e.id === 'accueil' && <Pastille nb={nbActions} />}</span>
+              {e.libelle}
+            </button>
+          )))}
+        </nav>
+      )}
     </div>
   )
 }

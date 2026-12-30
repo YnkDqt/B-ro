@@ -15,3 +15,9 @@ export const supabase = configurationOk
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'bro-session' },
     })
   : null
+
+/** Appel d'une fonction SQL. */
+export async function rpc(nom, args) {
+  const { data, error } = await supabase.rpc(nom, args)
+  return { data, erreur: error }
+}

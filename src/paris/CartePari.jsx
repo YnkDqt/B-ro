@@ -1,78 +1,63 @@
 import { useState } from 'react'
+import { enumerer, nommer } from '../groupes/joueurs.js'
 import { annulerPari, confirmerPari, contesterPari, miser, resoudrePari } from '../noyau/base-paris.js'
-import { messageErreur } from '../noyau/erreurs.js'
-import { dateCourte, ilYA } from '../noyau/temps.js'
-import { Btn, ConfirmDialog } from '../ui/atomes.jsx'
+import { dateCourte } from '../noyau/temps.js'
+import { useAction } from '../noyau/useAction.js'
+import { Btn, ConfirmDialog, Erreur } from '../ui/atomes.jsx'
 import { droitsPari, etatPari, monChoix, repartition } from './regles.js'
 
-export function CartePari({ pari, mises, groupe, userId, monJoueurId, onChange }) {
-  const [erreur, setErreur] = useState(null)
-  const [proposer, setProposer] = useState(false)
+export function CartePari({ pari, app }) {
+  const { groupe, moi, userId, donnees, recharger } = app
+  const [trancher, setTrancher] = useState(false)
   const [annuler, setAnnuler] = useState(false)
+  const { agir, erreur, occupe } = useAction(() => { setTrancher(false); setAnnuler(false); recharger() })
   const etat = etatPari(pari)
   const droits = droitsPari(pari, userId)
-  const mien = monChoix(pari, mises, monJoueurId)
-  const nomJoueur = (id) => groupe.joueurs.find((j) => j.id === id)?.nom ?? '?'
-  const nomUser = (uid) => (uid === userId ? 'toi' : groupe.joueurs.find((j) => j.user_id === uid)?.nom ?? 'quelqu’un')
-  const tranche = pari.statut === 'a_confirmer' || pari.statut === 'resolu'
-
-  async function agir(appel) {
-    const { erreur: err } = await appel
-    setErreur(messageErreur(err))
-    if (!err) { setProposer(false); setAnnuler(false); onChange() }
-  }
-  function choisir(numero) {
-    if (proposer) return agir(resoudrePari(pari.id, numero))
-    if (droits.peutMiser && numero !== mien) return agir(miser(pari.id, numero))
-    return null
-  }
-
-  const etiquette = {
-    ouvert: `Ouvert jusqu’au ${dateCourte(pari.ferme_le)}`,
-    clos: 'Clos : qui a raison ?',
-    a_confirmer: droits.peutConfirmer ? 'À toi de confirmer' : 'Réponse à confirmer',
-    resolu: 'Résolu',
+  const mien = monChoix(pari, donnees.mises, moi.id)
+  const nom = nommer(groupe, moi.id, 'Toi')
+  const compte = (uid) => nommer(groupe, moi.id)(groupe.joueurs.find((j) => j.user_id === uid)?.id)
+  const reponse = pari.options[pari.gagnante - 1]
+  const info = {
+    ouvert: mien ? `Tu peux changer d’avis jusqu’au ${dateCourte(pari.ferme_le)}.` : `Touche ta réponse, jusqu’au ${dateCourte(pari.ferme_le)}.`,
+    clos: 'C’est fermé. Alors, qui avait raison ?',
+    a_confirmer: `${pari.resolu_par === userId ? 'Tu dis' : `D’après ${compte(pari.resolu_par)}`} : « ${reponse} ».${droits.peutConfirmer ? ' C’est vrai ?' : ' Un autre inscrit doit confirmer.'}`,
+    resolu: `Bonne réponse : « ${reponse} ».`,
   }[etat]
-  const cliquable = proposer || droits.peutMiser
+
+  function choisir(numero) {
+    if (occupe) return
+    if (trancher) agir(resoudrePari(pari.id, numero))
+    else if (numero !== mien) agir(miser(pari.id, numero))
+  }
 
   return (
-    <section className={`carte ${droits.peutConfirmer ? 'carte--accent' : ''}`}>
-      <div className="carte__entete">
-        <span className="carte__titre">{etiquette}</span>
-        <span className="discret">{nomUser(pari.cree_par)} · {ilYA(pari.cree_le)}</span>
-      </div>
-      <b>{pari.question}</b>
-      <div className="options-pari" role="group" aria-label="Réponses">
-        {repartition(pari, mises).map((o) => {
-          const gagnante = tranche && o.numero === pari.gagnante
-          const contenu = (
-            <>
-              <span className="ligne__libelle">
-                {o.libelle}{gagnante && <span className="ok"> · {pari.statut === 'resolu' ? 'bonne réponse' : 'réponse proposée'}</span>}
-                {o.joueurs.length > 0 && <span className="option-pari__noms"><br />{o.joueurs.map(nomJoueur).join(', ')}</span>}
-              </span>
-              <span className="chiffre">{o.joueurs.length}</span>
-            </>
-          )
-          const classe = `option-pari ${gagnante ? 'option-pari--gagnante' : ''}`
-          return cliquable ? (
-            <button key={o.numero} type="button" className={classe} aria-pressed={!proposer && mien === o.numero} onClick={() => choisir(o.numero)}>{contenu}</button>
-          ) : (
-            <div key={o.numero} className={classe}>{contenu}</div>
-          )
-        })}
-      </div>
-      {pari.gage && <p className="discret">Gage pour les perdants : {pari.gage}</p>}
-      {pari.statut === 'a_confirmer' && <p className="discret">Réponse proposée par {nomUser(pari.resolu_par)}, un autre membre doit confirmer.</p>}
-      {proposer && <p className="discret">Touche la bonne réponse.</p>}
-      {erreur && <p className="ko" role="alert">{erreur}</p>}
-      <div className="rangee">
-        {droits.peutConfirmer && <Btn variante="primaire" className="rangee__plein" onClick={() => agir(confirmerPari(pari.id))}>Confirmer</Btn>}
-        {droits.peutConfirmer && <Btn className="rangee__plein" onClick={() => agir(contesterPari(pari.id))}>Contester</Btn>}
-        {droits.peutProposer && <Btn aria-pressed={proposer} onClick={() => setProposer(!proposer)}>{proposer ? 'Retour' : 'Donner la réponse'}</Btn>}
-        {droits.peutAnnuler && <Btn variante="danger" onClick={() => setAnnuler(true)}>Annuler</Btn>}
-      </div>
-      <ConfirmDialog ouvert={annuler} titre="Annuler ce pari ?" texte="Il disparaît pour tout le groupe." libelleConfirmer="Annuler le pari" danger
+    <section className="carte">
+      <span className="carte__titre">Pari : {pari.question}</span>
+      <p className="discret">{trancher ? 'Touche la bonne réponse.' : info}</p>
+      {repartition(pari, donnees.mises).map((o) => {
+        const contenu = <span className="ligne__libelle">{o.libelle}{o.joueurs.length > 0 && <small>{enumerer(o.joueurs.map(nom))}</small>}</span>
+        const gagnante = pari.gagnante === o.numero
+        return trancher || droits.peutMiser ? (
+          <button key={o.numero} type="button" className="option-pari" aria-pressed={!trancher && mien === o.numero} onClick={() => choisir(o.numero)}>{contenu}</button>
+        ) : (
+          <div key={o.numero} className={`option-pari${gagnante ? ' option-pari--gagnante' : ''}`}>{contenu}</div>
+        )
+      })}
+      {pari.gage && <p className="discret">Ceux qui se trompent : {pari.gage}</p>}
+      <Erreur>{erreur}</Erreur>
+      {droits.peutConfirmer && (
+        <div className="rangee">
+          <Btn className="plein" disabled={occupe} onClick={() => agir(confirmerPari(pari.id))}>Oui, c’est vrai</Btn>
+          <Btn className="plein" disabled={occupe} onClick={() => agir(contesterPari(pari.id))}>Non</Btn>
+        </div>
+      )}
+      {(droits.peutProposer || droits.peutAnnuler) && (
+        <div className="rangee">
+          {droits.peutProposer && <Btn onClick={() => setTrancher(!trancher)}>{trancher ? 'Retour' : 'On a la réponse'}</Btn>}
+          {droits.peutAnnuler && !trancher && <Btn variante="danger" onClick={() => setAnnuler(true)}>Annuler le pari</Btn>}
+        </div>
+      )}
+      <ConfirmDialog ouvert={annuler} titre="Annuler ce pari ?" texte="Il disparaît pour tout le monde." libelleConfirmer="Annuler le pari"
         onConfirmer={() => agir(annulerPari(pari.id))} onAnnuler={() => setAnnuler(false)} />
     </section>
   )

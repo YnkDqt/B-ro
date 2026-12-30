@@ -15,22 +15,17 @@ export function construireCamps({ equipes, gagnant, scores = [] }) {
 /** Message à afficher, ou null si la saisie peut partir. */
 export function erreurSaisie({ equipes, gagnant }) {
   const tous = equipes.flat()
-  if (equipes.length < 2 || equipes.some((e) => e.length === 0 || e.some((j) => !j))) return 'Complète les équipes.'
+  if (equipes.length < 2 || equipes.some((e) => e.length === 0 || e.some((j) => !j))) return 'Choisis au moins un joueur de chaque côté.'
   if (new Set(tous).size !== tous.length) return 'Un joueur est dans les deux équipes.'
+  if (equipes.some((e) => e.length > 6)) return '6 joueurs par équipe au plus.'
   if (gagnant !== 'egalite' && !equipes[gagnant]) return 'Indique qui a gagné.'
   return null
 }
 
-/** Équipes d'un résultat chargé, dans l'ordre de saisie. */
-export function equipesDe(resultat) {
-  return [...resultat.camps].sort((a, b) => a.numero - b.numero).map((c) => c.camp_joueurs.map((cj) => cj.joueur_id))
-}
-
-/** Score lisible : « 10 / 8 », ou null si aucun score. */
-export function texteScore(resultat) {
-  const camps = [...resultat.camps].sort((a, b) => a.numero - b.numero)
-  if (camps.every((c) => c.score === null || c.score === undefined)) return null
-  return camps.map((c) => c.score ?? '–').join(' / ')
+/** Rang et score de chaque camp, dans l'ordre de saisie, avec ses joueurs. */
+export function campsDe(resultat) {
+  return [...resultat.camps].sort((a, b) => a.numero - b.numero)
+    .map((c) => ({ rang: c.rang, score: c.score, joueurs: c.camp_joueurs.map((cj) => cj.joueur_id) }))
 }
 
 /**
@@ -49,15 +44,6 @@ export function droitsSur(resultat, joueurs, userId) {
     estAuteur,
     peutConfirmer: adversaire && resultat.statut === 'en_attente',
     peutCorriger: (monCamp !== null || estAuteur) && resultat.statut !== 'annule',
-    peutAnnuler: estAuteur && (resultat.statut === 'en_attente' || resultat.statut === 'conteste'),
+    peutAnnuler: estAuteur && (['en_attente', 'conteste'].includes(resultat.statut) || (resultat.statut === 'confirme' && resultat.auto)),
   }
-}
-
-/** Dernières équipes où la personne a joué dans cette discipline (« Mêmes équipes »), ou null. */
-export function dernieresEquipes(resultats, disciplineId, monJoueurId) {
-  const r = resultats.find((x) => x.discipline_id === disciplineId && x.statut !== 'annule'
-    && x.camps.length === 2 && x.camps.some((c) => c.camp_joueurs.some((cj) => cj.joueur_id === monJoueurId)))
-  if (!r) return null
-  const equipes = equipesDe(r)
-  return equipes[0].includes(monJoueurId) ? equipes : [equipes[1], equipes[0]]
 }

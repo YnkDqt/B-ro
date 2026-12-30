@@ -1,0 +1,79 @@
+import { useState } from 'react'
+import { joueursActifs } from '../groupes/joueurs.js'
+import { ReprendrePote } from '../groupes/ReprendrePote.jsx'
+import { DetailPerf } from '../records/DetailPerf.jsx'
+import { catalogue } from '../records/catalogue.js'
+import { CaseRecord } from '../records/PageMur.jsx'
+import { recordActuel } from '../records/regles.js'
+import { BandeMatch } from '../resultats/BandeMatch.jsx'
+import { CarteSoiree } from '../resultats/CarteSoiree.jsx'
+import { DetailResultat } from '../resultats/DetailResultat.jsx'
+import { duelContre, rivalDe, titreDuel } from '../resultats/phrases.js'
+import { Btn } from '../ui/atomes.jsx'
+import { styleJoueur } from '../ui/couleurs.js'
+import { Duel } from '../ui/joueur.jsx'
+import { aFaire, peutReprendre, recents } from './accueil.js'
+import { AToiDeJouer } from './AToiDeJouer.jsx'
+import { BandeMarque } from './BandeMarque.jsx'
+
+const NB_DEPART = 5
+
+export function PageAccueil({ app }) {
+  const { groupe, moi, userId, donnees, allerA } = app
+  const [ouvert, setOuvert] = useState(null) // { genre, id }
+  const [tout, setTout] = useState(false)
+  const autres = joueursActifs(groupe, moi.id).filter((j) => j.id !== moi.id)
+  const rival = rivalDe(donnees.duels, moi.id, autres)
+  const duel = rival && duelContre(donnees.duels, moi.id, rival.id)
+  const attente = aFaire({ groupe, donnees, userId, moiId: moi.id })
+  const liste = recents(donnees, attente)
+  const records = catalogue(groupe.disciplines)
+  const tenus = donnees.historique.filter((h) => h.en_cours).slice(0, 3).map((h) => records.find((r) => r.id === h.discipline_id)).filter(Boolean)
+  const libres = records.filter((r) => !recordActuel(donnees.historique, r.id)).slice(0, tenus.length ? 2 : 3)
+  const detail = ouvert && (ouvert.genre === 'match' ? donnees.resultats : donnees.performances).find((x) => x.id === ouvert.id)
+
+  return (
+    <div className="accueil">
+      {rival ? (
+        <div>
+          <Duel a={moi} b={rival} nomA="Toi" scoreA={duel.gagnes} scoreB={duel.perdus} libelle={`Voir ton duel avec ${rival.nom}`} onClick={() => allerA('pote', { id: rival.id })} />
+          <div className="accueil__rival">
+            <h1>{titreDuel(duel, rival.nom)}</h1>
+            <Btn variante="primaire" onClick={() => allerA('match', { a: [moi.id], b: [rival.id] })}>{duel.nb ? 'Noter la revanche' : 'Noter un match'}</Btn>
+          </div>
+        </div>
+      ) : (
+        <div className="affiche" style={styleJoueur(moi)}>
+          <h1>Tout seul, tu gagnes tout le temps.</h1>
+          <p>Écris les noms de tes potes. Pas besoin qu’ils s’inscrivent pour commencer à compter les points.</p>
+          <Btn variante="encre" onClick={() => allerA('bande')}>Ajouter mes potes</Btn>
+        </div>
+      )}
+
+      {peutReprendre({ groupe, donnees, moiId: moi.id }) && <div className="accueil__section"><ReprendrePote app={app} /></div>}
+      <AToiDeJouer app={app} attente={attente} onOuvrir={setOuvert} />
+
+      <div className="accueil__colonnes">
+        <section className="accueil__section">
+          <CarteSoiree app={app} />
+          {liste.length > 0 && <h2>Ça vient de tomber</h2>}
+          {liste.slice(0, tout ? undefined : NB_DEPART).map((x) => (x.genre === 'match' ? (
+            <BandeMatch key={x.id} resultat={x.element} groupe={groupe} moiId={moi.id} onOuvrir={() => setOuvert({ genre: 'match', id: x.id })} />
+          ) : (
+            <BandeMarque key={x.id} perf={x.element} app={app} onOuvrir={() => setOuvert({ genre: 'marque', id: x.id })} />
+          )))}
+          {!tout && liste.length > NB_DEPART && <Btn onClick={() => setTout(true)}>Voir plus loin</Btn>}
+          {liste.length === 0 && rival && <><h2>Rien pour l’instant</h2><p className="discret">Le premier match ou record noté s’affichera ici.</p></>}
+        </section>
+        <section className="accueil__section">
+          <h2>{tenus.length ? 'Les derniers records' : 'Records à prendre'}</h2>
+          {[...tenus, ...libres].map((r) => <CaseRecord key={r.id} record={r} app={app} />)}
+          <Btn onClick={() => allerA('paris')}>Tous les défis et paris</Btn>
+        </section>
+      </div>
+
+      {detail && ouvert.genre === 'match' && <DetailResultat resultat={detail} app={app} onFermer={() => setOuvert(null)} />}
+      {detail && ouvert.genre === 'marque' && <DetailPerf perf={detail} app={app} onFermer={() => setOuvert(null)} />}
+    </div>
+  )
+}

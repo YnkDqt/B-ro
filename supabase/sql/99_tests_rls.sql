@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
--- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 05).
--- À jouer après 01 à 11. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 13).
+-- À jouer après 01 à 13. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -631,6 +631,161 @@ do $$ begin
           and has_table_privilege('service_role', 'public.notifications', 'SELECT, UPDATE, DELETE')
           and has_table_privilege('service_role', 'public.abonnements_push', 'SELECT, DELETE'))
   then raise exception 'ÉCHEC droits_fonction_notifier'; end if;
+end $$;
+
+-- ===== Potes sans compte, couleurs, records libres, objectifs (12 et 13) =====
+-- M crée « La bande », seul inscrit : tout ce qu'il note compte tout de suite.
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$
+declare
+  g uuid; m uuid; l uuid; k uuid; bf uuid; dix uuid; gain uuid; r uuid; x uuid; o uuid;
+begin
+  g := public.creer_groupe('La bande');
+  if public.ajouter_potes(g, array['Léo', '  léo ', 'Karim', '', repeat('x', 25)]) <> 2 then raise exception 'ÉCHEC potes_ajout'; end if;
+  if public.ajouter_potes(g, array['KARIM']) <> 0 then raise exception 'ÉCHEC potes_doublon'; end if;
+  if (select count(distinct couleur) from public.v_joueurs where groupe_id = g and actif) <> 3 then raise exception 'ÉCHEC couleurs_depart'; end if;
+  select id into m from public.joueurs where groupe_id = g and user_id = auth.uid();
+  select id into l from public.joueurs where groupe_id = g and nom = 'Léo';
+  select id into k from public.joueurs where groupe_id = g and nom = 'Karim';
+  select id into bf from public.disciplines where groupe_id = g and nom = 'Babyfoot';
+
+  r := public.saisir_resultat(g, bf, jsonb_build_array(
+    jsonb_build_object('joueurs', jsonb_build_array(m), 'rang', 1), jsonb_build_object('joueurs', jsonb_build_array(l), 'rang', 2)));
+  if not (select statut = 'confirme' and auto from public.resultats where id = r) then raise exception 'ÉCHEC compte_tout_de_suite'; end if;
+  if (select valeur from public.elo_joueurs where discipline_id = bf and joueur_id = l) <> 984 then raise exception 'ÉCHEC compte_elo'; end if;
+  perform public.corriger_resultat(r, jsonb_build_array(
+    jsonb_build_object('joueurs', jsonb_build_array(m), 'rang', 2), jsonb_build_object('joueurs', jsonb_build_array(l), 'rang', 1)));
+  if (select valeur from public.elo_joueurs where discipline_id = bf and joueur_id = l) <> 1016 then raise exception 'ÉCHEC correction_auto'; end if;
+  x := public.saisir_resultat(g, bf, jsonb_build_array(
+    jsonb_build_object('joueurs', jsonb_build_array(k), 'rang', 1), jsonb_build_object('joueurs', jsonb_build_array(l), 'rang', 2)));
+  perform public.annuler_resultat(x);
+  if exists (select 1 from public.elo_variations where resultat_id = x) then raise exception 'ÉCHEC annuler_auto'; end if;
+
+  if (select (gagnes, perdus, nb)::text from public.v_duels where joueur_id = l and adversaire_id = m) <> '(1,0,1)' then raise exception 'ÉCHEC duels'; end if;
+
+  perform public.changer_couleur(m, 'corail');
+  perform public.changer_couleur(k, 'corail');
+  perform public.renommer_pote(k, 'Karim B.');
+  begin perform public.changer_couleur(k, 'fluo'); raise exception 'ÉCHEC couleur_inconnue'; exception when check_violation then null; end;
+
+  insert into public.disciplines (groupe_id, nom, mode, unite, categorie) values (g, '10 km', 'performance', 'temps', 'Course à pied') returning id into dix;
+  insert into public.disciplines (groupe_id, nom, mode, unite, sens) values (g, 'Gainage', 'performance', 'temps', 'max') returning id into gain;
+  if (select sens from public.disciplines where id = dix) <> 'min' then raise exception 'ÉCHEC sens_depart'; end if;
+  insert into storage.objects (bucket_id, name, owner, owner_id) values
+    ('preuves', g || '/a.jpg', auth.uid(), auth.uid()::text), ('preuves', g || '/b.jpg', auth.uid(), auth.uid()::text), ('preuves', g || '/c.jpg', auth.uid(), auth.uid()::text);
+  perform public.saisir_performance(g, gain, m, 60, null, g || '/a.jpg');
+  perform public.saisir_performance(g, gain, l, 90, null, g || '/b.jpg');
+  if (select valeur from public.v_records_historique where discipline_id = gain and en_cours) <> 90 then raise exception 'ÉCHEC record_le_plus_long'; end if;
+
+  -- Objectifs : deux paliers, le meilleur seul compte, une fois ; sans preuve, rien.
+  perform public.proposer_objectif(g, dix, 3300, 10);
+  o := public.proposer_objectif(g, dix, 3000, 30);
+  if (select accepte_le from public.objectifs where id = o) is null then raise exception 'ÉCHEC objectif_seul'; end if;
+  perform public.saisir_performance(g, dix, l, 2900);
+  if exists (select 1 from public.v_objectifs_atteints where groupe_id = g) then raise exception 'ÉCHEC objectif_sans_preuve'; end if;
+  perform public.saisir_performance(g, dix, l, 2950, null, g || '/c.jpg');
+  if (select sum(points) from public.v_objectifs_atteints where groupe_id = g) <> 30 then raise exception 'ÉCHEC objectif_palier'; end if;
+  if (select (matchs, bonus, total)::text from public.v_saison where joueur_id = l) not like '(16%,30%,46%)' then raise exception 'ÉCHEC objectif_saison'; end if;
+  begin perform public.proposer_objectif(g, dix, 3000, 101); raise exception 'ÉCHEC objectif_points'; exception when raise_exception then
+    if sqlerrm <> 'points_invalides' then raise; end if; end;
+
+  x := public.lancer_defi(g, bf, k, now() + interval '1 day');
+  if (select etat from public.v_defis where id = x) <> 'en_cours' then raise exception 'ÉCHEC defi_sans_compte'; end if;
+  x := public.creer_pari(g, 'Il pleut demain ?', array['Oui', 'Non'], now() + interval '1 day');
+  perform public.resoudre_pari(x, 1);
+  if (select statut from public.paris where id = x) <> 'resolu' then raise exception 'ÉCHEC pari_seul'; end if;
+
+  perform public.retirer_pote(k);
+  if (select actif from public.v_joueurs where id = k) then raise exception 'ÉCHEC retirer_pote'; end if;
+  perform set_config('test.g2', g::text, true); perform set_config('test.m2', m::text, true); perform set_config('test.l2', l::text, true);
+  perform set_config('test.bf2', bf::text, true); perform set_config('test.dix', dix::text, true);
+  perform set_config('test.code2', public.creer_invitation(g, l), true);
+end $$;
+
+-- E, étranger : rien de tout ça ne lui est permis.
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true); end $$;
+do $$
+declare
+  g uuid := current_setting('test.g2')::uuid;
+  l uuid := current_setting('test.l2')::uuid;
+  v text;
+begin
+  if exists (select 1 from public.objectifs) or exists (select 1 from public.v_objectifs_atteints) or exists (select 1 from public.v_saisons) or exists (select 1 from public.v_duels) then
+    raise exception 'ÉCHEC etranger_objectifs';
+  end if;
+  foreach v in array array[
+    format('select public.ajouter_potes(%L, array[''Pirate''])', g), format('select public.renommer_pote(%L, ''Pirate'')', l),
+    format('select public.retirer_pote(%L)', l), format('select public.changer_couleur(%L, ''bleu'')', l),
+    format('select public.creer_invitation(%L, %L)', g, l), format('select public.reprendre_pote(%L)', l),
+    format('select public.proposer_objectif(%L, %L, 10, 10)', g, current_setting('test.dix'))] loop
+    begin
+      execute v;
+      raise exception 'ÉCHEC etranger_permis : %', v;
+    exception when raise_exception then
+      if sqlerrm like 'ÉCHEC%' then raise; end if;
+    end;
+  end loop;
+  begin
+    insert into public.objectifs (groupe_id, discipline_id, seuil, points) values (g, current_setting('test.dix')::uuid, 1, 1);
+    raise exception 'ÉCHEC objectif_direct';
+  exception when insufficient_privilege then null; end;
+end $$;
+
+-- R s'inscrit avec le lien au nom de Léo : il reprend son joueur et son historique.
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000d","role":"authenticated"}', true); end $$;
+do $$
+declare
+  g uuid := current_setting('test.g2')::uuid;
+  l uuid := current_setting('test.l2')::uuid;
+  r uuid;
+begin
+  perform public.rejoindre_groupe(current_setting('test.code2'));
+  if (select user_id from public.joueurs where id = l) is distinct from auth.uid() then raise exception 'ÉCHEC reprise_joueur'; end if;
+  if (select count(*) from public.v_joueurs where groupe_id = g and actif) <> 2 then raise exception 'ÉCHEC reprise_doublon'; end if;
+  if (select total from public.v_saison where joueur_id = l) <> 46 then raise exception 'ÉCHEC reprise_historique'; end if;
+  begin perform public.changer_couleur(current_setting('test.m2')::uuid, 'bleu'); raise exception 'ÉCHEC couleur_autrui';
+  exception when raise_exception then if sqlerrm <> 'couleur_refusee' then raise; end if; end;
+  -- Deux inscrits face à face : il faut de nouveau confirmer.
+  r := public.saisir_resultat(g, current_setting('test.bf2')::uuid, jsonb_build_array(
+    jsonb_build_object('joueurs', jsonb_build_array(l), 'rang', 1), jsonb_build_object('joueurs', jsonb_build_array(current_setting('test.m2')), 'rang', 2)));
+  if (select statut from public.resultats where id = r) <> 'en_attente' then raise exception 'ÉCHEC confirmation_inscrits'; end if;
+  r := public.proposer_objectif(g, current_setting('test.dix')::uuid, 2700, 60);
+  begin perform public.accepter_objectif(r); raise exception 'ÉCHEC objectif_auto_accepte';
+  exception when raise_exception then if sqlerrm <> 'objectif_refuse' then raise; end if; end;
+  perform set_config('test.obj', r::text, true);
+end $$;
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$ begin
+  if (public.mes_actions(current_setting('test.g2')::uuid) ->> 'objectifs')::int <> 1 then raise exception 'ÉCHEC pastille_objectif'; end if;
+  perform public.accepter_objectif(current_setting('test.obj')::uuid);
+  perform public.retirer_objectif(current_setting('test.obj')::uuid);
+  perform public.ajouter_potes(current_setting('test.g2')::uuid, array['Zoé']);
+  perform set_config('test.code2', public.creer_invitation(current_setting('test.g2')::uuid), true);
+end $$;
+
+-- E rejoint par le lien général et se reconnaît dans « Zoé » ; ensuite il repart.
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true); end $$;
+do $$
+declare
+  g uuid := current_setting('test.g2')::uuid;
+  z uuid;
+begin
+  perform public.rejoindre_groupe(current_setting('test.code2'));
+  select id into z from public.joueurs where groupe_id = g and nom = 'Zoé';
+  perform public.reprendre_pote(z);
+  if (select count(*) from public.joueurs where groupe_id = g and user_id = auth.uid() and id = z) <> 1
+     or (select count(*) from public.v_joueurs where groupe_id = g and actif) <> 3 then raise exception 'ÉCHEC reprendre_pote'; end if;
+  perform public.quitter_groupe(g);
 end $$;
 
 -- ===== S7 : suppression de compte =====

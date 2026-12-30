@@ -1,75 +1,53 @@
 import { useState } from 'react'
 import { choisirGroupeCourant, quitterGroupe, renommerGroupe } from '../noyau/base-groupes.js'
-import { messageErreur } from '../noyau/erreurs.js'
-import { Btn, Card, ConfirmDialog, Field, Modal, PageTitle, Tuile } from '../ui/atomes.jsx'
+import { useAction } from '../noyau/useAction.js'
+import { Btn, Card, Choix, ConfirmDialog, Erreur, Field, Modal, PageTitle } from '../ui/atomes.jsx'
 import { CarteDisciplines } from './CarteDisciplines.jsx'
-import { CarteInviter } from './CarteInviter.jsx'
 import { CarteMembres } from './CarteMembres.jsx'
 import { ModaleCreerGroupe, ModaleRejoindre } from './ModalesGroupe.jsx'
 
-export function PageGroupe({ groupe, groupes, userId, onChange, onProfil }) {
+/** Réglages du groupe, et passage d'un groupe à l'autre. */
+export function PageGroupe({ app }) {
+  const { groupe, groupes, userId, recharger, majProfil, allerA } = app
   const [modale, setModale] = useState(null)
   const [nom, setNom] = useState(groupe.nom)
-  const [erreur, setErreur] = useState(null)
+  const fermer = () => setModale(null)
+  const { agir, erreur, occupe } = useAction(() => { fermer(); recharger() })
   const proprio = groupe.role === 'proprietaire'
-  const fermer = () => { setModale(null); setErreur(null) }
-  const fini = () => { fermer(); onChange() }
-
-  async function changer(id) {
-    const { erreur: err } = await choisirGroupeCourant(userId, id)
-    if (err) return setErreur(messageErreur(err))
-    onProfil({ groupe_courant: id })
-  }
-
-  async function renommer(e) {
-    e.preventDefault()
-    const { erreur: err } = await renommerGroupe(groupe.id, nom.trim())
-    if (err) return setErreur(messageErreur(err))
-    fini()
-  }
-
-  async function quitter() {
-    const { erreur: err } = await quitterGroupe(groupe.id)
-    if (err) { setModale(null); return setErreur(messageErreur(err)) }
-    onProfil({ groupe_courant: null })
-    fini()
-  }
+  const entrer = (id) => { majProfil({ groupe_courant: id }); recharger(); allerA('accueil') }
+  const { agir: changer, erreur: erreurChange } = useAction(recharger)
 
   return (
-    <div className="pile">
-      <PageTitle action={proprio && <Btn onClick={() => { setNom(groupe.nom); setModale('renommer') }}>Renommer</Btn>}>{groupe.nom}</PageTitle>
-      {erreur && !modale && <p className="ko">{erreur}</p>}
+    <div className="page">
+      <PageTitle>{groupe.nom}</PageTitle>
+      <Erreur>{!modale && (erreur ?? erreurChange)}</Erreur>
       <Card titre="Mes groupes">
-        <div className="grille-tuiles">
-          {groupes.map((g) => (
-            <Tuile key={g.id} titre={g.nom} detail={g.role === 'proprietaire' ? 'Propriétaire' : 'Membre'}
-              actif={g.id === groupe.id} onClick={() => changer(g.id)} />
-          ))}
-        </div>
+        <Choix libelle="Groupe" options={groupes} valeur={groupe.id}
+          onChange={(id) => changer(choisirGroupeCourant(userId, id).then((r) => { if (!r.erreur) majProfil({ groupe_courant: id }); return r }))} />
         <div className="rangee">
-          <Btn onClick={() => setModale('creer')}>Créer un groupe</Btn>
-          <Btn onClick={() => setModale('rejoindre')}>J’ai un code</Btn>
+          <Btn variante="lien" onClick={() => setModale('creer')}>Créer un groupe</Btn>
+          <Btn variante="lien" onClick={() => setModale('rejoindre')}>J’ai un code</Btn>
+          {proprio && <Btn variante="lien" onClick={() => setModale('renommer')}>Renommer celui-ci</Btn>}
         </div>
       </Card>
-      <CarteInviter groupe={groupe} />
-      <CarteMembres groupe={groupe} userId={userId} onChange={onChange} />
-      <CarteDisciplines groupe={groupe} onChange={onChange} />
+      <CarteMembres groupe={groupe} userId={userId} onChange={recharger} />
+      <CarteDisciplines groupe={groupe} onChange={recharger} />
       {!proprio && <Btn variante="danger" onClick={() => setModale('quitter')}>Quitter ce groupe</Btn>}
 
-      <ModaleCreerGroupe ouvert={modale === 'creer'} onFermer={fermer} onFini={(id) => { onProfil({ groupe_courant: id }); fini() }} />
-      <ModaleRejoindre ouvert={modale === 'rejoindre'} onFermer={fermer} onFini={(id) => { onProfil({ groupe_courant: id }); fini() }} />
+      <ModaleCreerGroupe ouvert={modale === 'creer'} onFermer={fermer} onFini={entrer} />
+      <ModaleRejoindre ouvert={modale === 'rejoindre'} onFermer={fermer} onFini={entrer} />
       <Modal ouvert={modale === 'renommer'} titre="Renommer le groupe" onFermer={fermer}>
-        <form onSubmit={renommer} className="pile" noValidate>
-          <Field libelle="Nom du groupe" value={nom} onChange={(e) => setNom(e.target.value)} erreur={erreur} />
+        <form onSubmit={(e) => { e.preventDefault(); agir(renommerGroupe(groupe.id, nom.trim())) }} className="pile" noValidate>
+          <Field libelle="Nom du groupe" maxLength={40} value={nom} onChange={(e) => setNom(e.target.value)} erreur={erreur} />
           <div className="modale__actions">
-            <Btn onClick={fermer}>Annuler</Btn>
-            <Btn type="submit" variante="primaire">Enregistrer</Btn>
+            <Btn onClick={fermer}>Retour</Btn>
+            <Btn type="submit" variante="primaire" disabled={occupe}>Enregistrer</Btn>
           </div>
         </form>
       </Modal>
-      <ConfirmDialog ouvert={modale === 'quitter'} titre="Quitter ce groupe ?" danger libelleConfirmer="Quitter"
-        texte="Tu ne verras plus rien du groupe. Tes résultats restent dans son historique. Un lien d’invitation ne suffira plus pour revenir."
-        onConfirmer={quitter} onAnnuler={fermer} />
+      <ConfirmDialog ouvert={modale === 'quitter'} titre="Quitter ce groupe ?" libelleConfirmer="Quitter"
+        texte="Tu ne verras plus rien du groupe. Tes matchs restent dans son historique. Un lien d’invitation ne suffira plus pour revenir."
+        onConfirmer={() => agir(quitterGroupe(groupe.id).then((r) => { if (!r.erreur) majProfil({ groupe_courant: null }); return r }))} onAnnuler={fermer} />
     </div>
   )
 }

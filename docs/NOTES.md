@@ -1,28 +1,28 @@
 # B/ro : état actuel
 
-_Mis à jour : 05/12/2026, après l'audit avant production._
+_Mis à jour : 30/12/2026, refonte de l'utilisabilité._
 
 ## Fait
-- S2 à S7 : socle, groupes et invitations, saisie et confirmation, Elo et classements, performances et preuves privées, Mur des records, soirées, suppression de compte. Ex æquo partout (décision 14).
-- S8 : paris (2 à 6 réponses, choix modifiable jusqu'à l'échéance, réponse proposée par un membre et confirmée par un autre, contestation = pari rouvert), défis à distance (performance : battre une valeur, par défaut le meilleur confirmé de l'auteur ; match : le premier résultat confirmé entre les deux décide), gages (texte libre, jamais d'argent ; un autre membre que le débiteur les marque « Fait »). États et gages calculés en base (`etat_defi`, `v_defis`, `v_gages`).
-- S9 (partie 1) : pastilles « à toi de jouer » sur Fil et Paris & défis + badge de l'icône (`mes_actions`), export JSON de mes données dans le Profil (`exporter_mes_donnees`, photos exclues).
-- S9 (partie 2) : push serveur. Abonnements par appareil (Profil > Notifications), file `notifications` remplie par déclencheurs (résultat à confirmer, performance, défi, pari, réponse de pari), envoyée par l'Edge Function `notifier` (appelée par la base via pg_net), relance chaque soir à 18 h UTC (pg_cron) de ce qui attend depuis plus d'un jour. Procédure : `supabase/functions/notifier/LISEZMOI.md`.
-- Finitions : bouton retour du téléphone (historique à deux niveaux : retour = Fil, puis sortie). Anti-robot (captcha) écarté par Ynk : usage entre amis (BACKLOG).
-- SQL 01 à 11 + `99_tests_rls.sql` verts sur Postgres 16 local (pg_net imité). 01 à 10 et 99 exécutés chez Ynk. Push vérifié en réel sur Android (Chrome) le 05/12 : notification d'essai reçue.
-- Audit du 05/12 (cas réels joués sur Postgres local + écrans 390/1200 px, 2 thèmes, avec un faux Supabase local) : 2 bugs corrigés dans `11_corrections.sql` (correction qui ignorait le changement de discipline ; bilan de soirée qui comptait un nul ou une 2e place comme victoire). Manques fonctionnels proposés à Ynk, en attente de son tri.
+- V1 du 05/12 : comptes, groupes, matchs confirmés, Elo en base, records avec preuve privée, soirées, défis, paris, gages, notifications push (vérifiées sur Android), export et suppression de compte.
+- **Refonte du 30/12** (Ynk trouvait l'app peu utilisable), sur la maquette validée : https://claude.ai/artifact/3GzicGWajKd7rrVCXSmNEd
+  - Quatre onglets et un bouton + : Accueil, Records, Classement, La bande. Défis et paris vivent dans l'Accueil et le +.
+  - Potes sans compte : on écrit leurs noms, ils jouent tout de suite. Un lien à leur nom (ou « c'est moi » après un lien général) leur rend leur historique.
+  - Records libres : nom, catégorie, unité, sens (le plus petit ou le plus grand gagne) ; idées toutes prêtes (course, muscles, jeux, bêtises).
+  - Une couleur par personne. Notice « Comment on compte les points ? ».
+  - Objectifs maison : bonus ajouté à la saison, une fois par saison, avec photo.
+- SQL 01 à 13 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec trois comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
 - Vercel : https://b-ro-psi.vercel.app (`dev` = production tant que `main` n'existe pas).
 
 ## En attente côté Ynk
-- Coller `11_corrections.sql`, puis recoller `99_tests_rls.sql` (doit finir « tout est vert »).
-- Test à deux comptes, puis inviter le cercle.
+- Coller `11_corrections.sql` si pas fait, `12_potes_records.sql`, `13_objectifs.sql`, puis `99_tests_rls.sql` (doit finir « tout est vert »), **avant** de fusionner la refonte dans `dev`.
+- Essai sur son téléphone, puis inviter le cercle.
 
 ## Points d'attention
-- Dépôt public ; docs 01 à 04 absents (palette de la maquette, or clair choisi par Claude).
-- Inscriptions ouvertes sans captcha (choix de Ynk) : un inconnu ne voit rien sans lien d'invitation.
-- Un membre retiré ne peut pas revenir par un lien. Saisie par équipes limitée à 2 équipes.
-- Performances : pas de correction ni d'Elo. Défi : une seule cible (pas « tout le groupe »).
-- Supabase interdit d'effacer un fichier en SQL : suppression des preuves par l'API Storage seulement (imitée en local).
-- Push : vérifié sur Android ; iPhone pas testé (Ynk n'en a pas : à faire par un membre du cercle). Le projet Supabase ne donne pas l'accès automatique aux nouvelles tables : toute table lue par une Edge Function doit avoir son `grant … to service_role`. Vérification JWT désactivée sur `notifier` (sans risque : elle n'envoie que la file). Les pastilles se mettent à jour à l'ouverture de l'app.
+- Dépôt public ; docs 01 à 04 absents.
+- Inscriptions ouvertes sans captcha : un inconnu ne voit rien sans lien d'invitation. Un membre retiré ne peut pas revenir par un lien.
+- Un match, un record ou un pari sans autre inscrit concerné compte d'office (colonne `auto`) ; son auteur peut l'effacer.
+- Défi : une seule cible. Preuves supprimées par l'API Storage seulement.
+- iPhone pas testé. Toute table lue par une Edge Function doit avoir son `grant … to service_role`. Vérification JWT désactivée sur `notifier` (elle n'envoie que la file).
 
 ## Prochaine étape
-V1 fonctionnelle. Améliorations restantes à trier par Ynk (1 à 5 et 8 à 12), essai iPhone par un membre, puis fusion vers `main` sur demande.
+Retours de Ynk après essai réel, essai iPhone par un membre, puis fusion vers `main` sur demande.

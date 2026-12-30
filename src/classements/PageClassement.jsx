@@ -1,0 +1,77 @@
+import { useState } from 'react'
+import { joueurDe, nommer } from '../groupes/joueurs.js'
+import { debutSaison, saisonDe } from '../noyau/temps.js'
+import { ListeObjectifs } from '../objectifs/ListeObjectifs.jsx'
+import { recordsParJoueur } from '../records/regles.js'
+import { Btn, Choix, PageTitle } from '../ui/atomes.jsx'
+import { styleJoueur } from '../ui/couleurs.js'
+import { texteDelta } from './elo.js'
+import { lignesElo, lignesRecords, lignesSaison, phrasePlace } from './lignes.js'
+import { Notice } from './Notice.jsx'
+
+const SAISON = 'saison'
+const RECORDS = 'records'
+
+function Rangs({ lignes, app }) {
+  const nom = nommer(app.groupe, app.moi.id, 'Toi')
+  return (
+    <div className="rangs">
+      {lignes.map((l) => (
+        <button key={l.joueur_id} type="button" className="rang" style={styleJoueur(joueurDe(app.groupe, l.joueur_id))}
+          onClick={() => (l.joueur_id === app.moi.id ? app.allerA('profil') : app.allerA('pote', { id: l.joueur_id }))}>
+          <span className="rang__couleur" style={{ width: `${l.largeur}%` }} />
+          <span className="rang__texte"><span className="gros rang__numero">{l.rang}</span><b>{nom(l.joueur_id)}</b><span className="gros rang__points">{l.texte}</span></span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** « Qui est devant ? » : la saison, chaque jeu, les records. params.jeu : jeu à ouvrir. */
+export function PageClassement({ app, params }) {
+  const { groupe, moi, donnees } = app
+  const jeux = groupe.disciplines.filter((d) => donnees.elo.some((e) => e.discipline_id === d.id))
+  const parJoueur = recordsParJoueur(donnees.historique)
+  const [voulue, setVue] = useState(params.jeu ?? SAISON)
+  const [notice, setNotice] = useState(false)
+  const vue = voulue === RECORDS || jeux.some((j) => j.id === voulue) ? voulue : SAISON
+  const nom = nommer(groupe, moi.id)
+  const lignes = vue === SAISON ? lignesSaison(donnees.saison) : vue === RECORDS ? lignesRecords(parJoueur) : lignesElo(donnees.elo, vue)
+  const bientot = donnees.saison.filter((s) => !s.classe)
+  const fin = new Date(`${debutSaison()}T12:00:00`)
+  fin.setMonth(fin.getMonth() + 3, 0)
+
+  return (
+    <div className="page">
+      <PageTitle>Qui est devant ?</PageTitle>
+      <Choix libelle="Classement" valeur={vue} onChange={setVue}
+        options={[{ id: SAISON, nom: 'La saison' }, ...jeux.map((j) => ({ id: j.id, nom: j.nom })), ...(parJoueur.length ? [{ id: RECORDS, nom: 'Records tenus' }] : [])]} />
+      <Rangs lignes={lignes} app={app} />
+      {lignes.length > 0 ? <p>{vue === RECORDS ? 'Le nombre de records tenus en ce moment.' : phrasePlace(lignes, moi.id, nom)}</p>
+        : <p>{bientot.length ? 'Il faut 3 matchs ou objectifs pour entrer au classement.' : 'Note un premier match et le classement démarre.'}</p>}
+      {vue === SAISON && bientot.map((s) => (
+        <div key={s.joueur_id} className="ligne">
+          <span className="trait-couleur" style={styleJoueur(joueurDe(groupe, s.joueur_id))} />
+          <span className="ligne__libelle"><b>{nommer(groupe, moi.id, 'Toi')(s.joueur_id)}</b> <span className="discret">encore {3 - s.nb} avant d’être classé</span></span>
+          <span className="gros">{texteDelta(Number(s.total))}</span>
+        </div>
+      ))}
+      {vue === SAISON && <p className="discret">Fin de la saison le {fin.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}, puis tout le monde repart à zéro.</p>}
+      <Btn onClick={() => setNotice(true)}>Comment on compte les points ?</Btn>
+      {vue === SAISON && <ListeObjectifs app={app} />}
+      {vue === SAISON && donnees.champions.length > 0 && (
+        <div className="pile">
+          <h2>Les champions</h2>
+          {donnees.champions.map((c) => (
+            <div key={`${c.saison}-${c.joueur_id}`} className="ligne">
+              <span className="trait-couleur" style={styleJoueur(joueurDe(groupe, c.joueur_id))} />
+              <span className="ligne__libelle"><b>{c.nom}</b> <span className="discret">{saisonDe(c.saison)}</span></span>
+              <span className="gros">{texteDelta(Number(c.total))}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      <Notice ouvert={notice} onFermer={() => setNotice(false)} />
+    </div>
+  )
+}

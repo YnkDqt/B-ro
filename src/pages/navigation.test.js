@@ -1,23 +1,29 @@
 import { describe, expect, it } from 'vitest'
-import { ENTREES, PAGE_DEPART, pageValide, pastilles, transition } from './navigation.js'
+import { ENTREES, avecCadre, pageValide, totalActions, transition } from './navigation.js'
 
 describe('navigation', () => {
   it('5 entrées, « Ajouter » au centre', () => {
     expect(ENTREES).toHaveLength(5)
     expect(ENTREES[2].id).toBe('ajouter')
   })
-  it('replie une page inconnue sur le Fil', () => {
+  it('replie une page inconnue sur l’accueil', () => {
     expect(pageValide('profil')).toBe('profil')
-    expect(pageValide('nimporte')).toBe(PAGE_DEPART)
+    expect(pageValide('nimporte')).toBe('accueil')
   })
-  it('compte les pastilles', () => {
-    expect(pastilles(null)).toEqual({ fil: 0, paris: 0, total: 0 })
-    expect(pastilles({ resultats: 2, performances: 1, defis: 1, paris: 0 })).toEqual({ fil: 3, paris: 1, total: 4 })
+  it('les saisies prennent tout l’écran', () => {
+    expect(avecCadre('match')).toBe(false)
+    expect(avecCadre('fiche')).toBe(true)
   })
-  it('garde un historique à deux niveaux pour le bouton retour', () => {
-    expect(transition('fil', 'fil')).toBe('aucune')
-    expect(transition('fil', 'records')).toBe('empiler')
-    expect(transition('records', 'paris')).toBe('remplacer')
-    expect(transition('paris', 'fil')).toBe('revenir')
+  it('compte ce qui attend', () => {
+    expect(totalActions(null)).toBe(0)
+    expect(totalActions({ resultats: 2, defis: 1, objectifs: 1 })).toBe(4)
+  })
+  it('le bouton retour remonte d’une page, un onglet repart de l’accueil', () => {
+    expect(transition(3, 'accueil')).toEqual({ reculer: 3, empiler: false })
+    expect(transition(0, 'records')).toEqual({ reculer: 0, empiler: true })
+    expect(transition(2, 'classement')).toEqual({ reculer: 2, empiler: true })
+    expect(transition(2, 'bravo')).toEqual({ reculer: 2, empiler: true })
+    expect(transition(1, 'fiche')).toEqual({ reculer: 0, empiler: true })
+    expect(transition(1, 'ajouter')).toEqual({ reculer: 0, empiler: true })
   })
 })

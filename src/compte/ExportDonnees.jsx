@@ -19,13 +19,13 @@ export function ExportDonnees() {
     lien.download = `bro-mes-donnees-${new Date().toISOString().slice(0, 10)}.json`
     lien.click()
     URL.revokeObjectURL(url)
-    setMessage('Fichier téléchargé. Garde-le hors de tout dépôt partagé.')
+    setMessage('Fichier téléchargé.')
   }
 
   return (
     <Card titre="Mes données">
-      <p className="discret">Un fichier JSON avec ton profil et l’historique de tes groupes. Les photos de preuve n’y sont pas.</p>
-      <Btn disabled={occupe} onClick={exporter}>{occupe ? 'Préparation…' : 'Exporter mes données'}</Btn>
+      <p className="discret">Un fichier avec ton profil et l’historique de tes groupes. Les photos n’y sont pas.</p>
+      <Btn disabled={occupe} onClick={exporter}>{occupe ? 'Préparation…' : 'Télécharger mes données'}</Btn>
       {message && <p className="discret" role="status">{message}</p>}
     </Card>
   )

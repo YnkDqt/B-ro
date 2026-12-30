@@ -67,9 +67,9 @@ export function gagesDus(gages, monJoueurId) {
 export const peutHonorer = (gage, monJoueurId) => !gage.honore && gage.joueur_id !== monJoueurId
 
 export const ECHEANCES = [
-  { id: 'jour', libelle: 'Demain', jours: 1 },
-  { id: 'semaine', libelle: '1 semaine', jours: 7 },
-  { id: 'mois', libelle: '1 mois', jours: 30 },
+  { id: 'jour', nom: 'Demain', jours: 1 },
+  { id: 'semaine', nom: '1 semaine', jours: 7 },
+  { id: 'mois', nom: '1 mois', jours: 30 },
 ]
 
 /** Échéance à 23 h 59 (heure locale) du jour visé. */

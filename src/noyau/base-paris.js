@@ -1,10 +1,5 @@
 // Accès base : paris, mises, défis à distance et gages. Les états et les gages dus sont calculés en base.
-import { supabase } from './supabase.js'
-
-const rpc = async (nom, args) => {
-  const { data, error } = await supabase.rpc(nom, args)
-  return { data, erreur: error }
-}
+import { rpc, supabase } from './supabase.js'
 
 export async function chargerParisDefis(groupeId) {
   const [paris, defis, gages] = await Promise.all([
@@ -33,10 +28,10 @@ export const confirmerPari = (pariId) => rpc('confirmer_pari', { p_pari: pariId 
 export const contesterPari = (pariId) => rpc('contester_pari', { p_pari: pariId })
 export const annulerPari = (pariId) => rpc('annuler_pari', { p_pari: pariId })
 
-export const lancerDefi = (groupeId, { disciplineId, cibleId, limite, valeur, message, gage }) =>
+export const lancerDefi = (groupeId, { disciplineId, cibleId, limite, valeur, gage }) =>
   rpc('lancer_defi', {
     p_groupe: groupeId, p_discipline: disciplineId, p_cible: cibleId, p_limite: limite,
-    p_valeur: valeur ?? null, p_message: message || null, p_gage: gage || null,
+    p_valeur: valeur ?? null, p_gage: gage || null,
   })
 export const repondreDefi = (defiId, accepte) => rpc('repondre_defi', { p_defi: defiId, p_accepte: accepte })
 export const annulerDefi = (defiId) => rpc('annuler_defi', { p_defi: defiId })

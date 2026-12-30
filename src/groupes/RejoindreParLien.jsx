@@ -24,7 +24,7 @@ export function RejoindreParLien({ code, onFini }) {
           <Btn variante="primaire" onClick={rejoindre} disabled={occupe}>{occupe ? 'Un instant…' : 'Rejoindre'}</Btn>
         </>
       )}>
-      <p className="discret">Tu as reçu une invitation (code <span className="chiffre">{code}</span>). Les membres verront ton pseudo et tes résultats.</p>
+      <p className="discret">Tu as reçu une invitation (code {code}). Les autres verront ton nom et tes matchs.</p>
       {erreur && <p className="ko" role="alert">{erreur}</p>}
     </Modal>
   )

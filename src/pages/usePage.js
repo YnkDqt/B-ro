@@ -1,36 +1,50 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { PAGE_DEPART, pageValide, transition } from './navigation.js'
 
-/** Page courante reliée à l'historique du navigateur : le bouton retour du téléphone ramène au Fil, puis quitte. */
+const DEPART = { page: PAGE_DEPART, params: {}, n: 0 }
+
+/** Page courante et ses paramètres, reliés à l'historique : le bouton retour du téléphone remonte d'une page. */
 export function usePage() {
-  const [page, setPage] = useState(PAGE_DEPART)
-  const courante = useRef(PAGE_DEPART)
+  const [etat, setEtat] = useState(DEPART)
+  const n = useRef(0)
+  const suite = useRef(null) // page à empiler une fois revenu à l'accueil
+
+  const poser = useCallback((e) => {
+    n.current = e.n
+    setEtat(e)
+    window.scrollTo(0, 0)
+  }, [])
+  const empiler = useCallback((page, params) => {
+    const e = { page, params, n: n.current + 1 }
+    window.history.pushState(e, '')
+    poser(e)
+  }, [poser])
 
   useEffect(() => {
-    window.history.replaceState({ page: PAGE_DEPART }, '')
-    const auRetour = (e) => {
-      const p = pageValide(e.state?.page)
-      courante.current = p
-      setPage(p)
+    window.history.replaceState(DEPART, '')
+    const auRetour = (ev) => {
+      const s = ev.state ?? DEPART
+      n.current = s.n ?? 0
+      if (suite.current) {
+        const [page, params] = suite.current
+        suite.current = null
+        return empiler(page, params)
+      }
+      poser({ page: pageValide(s.page), params: s.params ?? {}, n: n.current })
     }
     window.addEventListener('popstate', auRetour)
     return () => window.removeEventListener('popstate', auRetour)
-  }, [])
+  }, [empiler, poser])
 
-  const allerA = useCallback((cible) => {
-    const action = transition(courante.current, cible)
-    if (action === 'aucune') return
-    if (action === 'revenir') {
-      // La page de départ est juste derrière : le retour déclenche popstate, qui met la page à jour.
-      if (window.history.state?.page !== PAGE_DEPART) return window.history.back()
-    } else if (action === 'empiler') {
-      window.history.pushState({ page: cible }, '')
-    } else {
-      window.history.replaceState({ page: cible }, '')
+  const allerA = useCallback((page, params = {}) => {
+    const t = transition(n.current, page)
+    if (t.reculer) {
+      suite.current = t.empiler ? [page, params] : null
+      return window.history.go(-t.reculer)
     }
-    courante.current = cible
-    setPage(cible)
-  }, [])
+    if (t.empiler) empiler(page, params)
+    else window.scrollTo(0, 0)
+  }, [empiler])
 
-  return [page, allerA]
+  return { ...etat, allerA, retour: useCallback(() => window.history.back(), []) }
 }
