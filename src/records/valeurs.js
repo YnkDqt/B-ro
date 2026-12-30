@@ -1,24 +1,28 @@
-// Valeurs de performance : temps en secondes (le plus petit gagne) ou points (le plus grand gagne). Pur et testé.
+// Valeurs de record : temps en secondes, ou nombre avec une unité libre. Pur et testé.
 
-/** Lit « 21:48 », « 1:02:03 », « 9,58 » (temps) ou « 184 320 000 » (points). null si illisible. */
-export function lireValeur(texte, unite) {
-  const t = String(texte ?? '').trim().replace(/\s/g, '').replace(',', '.')
-  if (!t) return null
-  if (unite === 'points') return /^\d+(\.\d+)?$/.test(t) ? Number(t) : null
-  const parties = t.split(':')
-  if (parties.length > 3 || parties.some((p) => !/^\d+(\.\d+)?$/.test(p))) return null
-  const nombres = parties.map(Number)
-  if (nombres.slice(1).some((n) => n >= 60)) return null
-  return nombres.reduce((total, n) => total * 60 + n, 0)
+/** « 61 », « 9,58 », « 18 432 000 » → nombre positif, ou null. */
+export function lireNombre(texte) {
+  const t = String(texte ?? '').replace(/\s/g, '').replace(',', '.')
+  const n = /^\d+(\.\d+)?$/.test(t) ? Number(t) : 0
+  return n > 0 ? n : null
+}
+
+/** Champs de saisie { h, m, s } ou { n } → valeur enregistrée, ou null si rien n'est rempli ou si c'est illisible. */
+export function valeurSaisie(champs, unite) {
+  if (unite === 'points') return lireNombre(champs.n)
+  const parties = [[champs.h, 3600], [champs.m, 60], [champs.s, 1]].filter(([t]) => String(t ?? '').trim() !== '')
+  if (parties.some(([t]) => !/^\d+([.,]\d+)?$/.test(t.trim()))) return null
+  const total = parties.reduce((somme, [t, poids]) => somme + Number(t.trim().replace(',', '.')) * poids, 0)
+  return total > 0 ? Math.round(total * 1000) / 1000 : null
 }
 
 const deux = (n) => String(n).padStart(2, '0')
 
-/** Affichage : « 21:48 », « 1:02:03 », « 9,58 s » ; points groupés par milliers. */
-export function afficherValeur(valeur, unite) {
+/** Affichage : « 21:48 », « 1:02:03 », « 9,58 s » ; « 31 m », nombres groupés par milliers. */
+export function afficherValeur(valeur, { unite, suffixe } = {}) {
   const v = Number(valeur)
-  if (unite === 'points') return v.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ')
-  if (v < 60) return `${String(Math.round(v * 100) / 100).replace('.', ',')} s`
+  if (unite === 'points') return `${v.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, '\u202f')}${suffixe ? `\u00a0${suffixe}` : ''}`
+  if (v < 60) return `${String(Math.round(v * 100) / 100).replace('.', ',')}\u00a0s`
   const entier = Math.floor(v)
   const decimales = Math.round((v - entier) * 100)
   const h = Math.floor(entier / 3600)
@@ -28,4 +32,5 @@ export function afficherValeur(valeur, unite) {
   return decimales ? `${base},${deux(decimales)}` : base
 }
 
-export const aideSaisie = (unite) => (unite === 'temps' ? 'Minutes:secondes, ou h:mm:ss. Exemple : 21:48' : 'Nombre, par exemple 184320000')
+/** Vrai si a fait mieux que b pour ce record. */
+export const bat = (a, b, sens) => (sens === 'min' ? Number(a) < Number(b) : Number(a) > Number(b))

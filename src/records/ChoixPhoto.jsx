@@ -7,15 +7,11 @@ export function ChoixPhoto({ fichier, onChange }) {
   useEffect(() => () => { if (apercu) URL.revokeObjectURL(apercu) }, [apercu])
 
   return (
-    <div className="champ">
-      <span className="saisie__titre">Preuve <span className="discret">(photo, vidéo non acceptée)</span></span>
-      <div className="rangee">
-        <label htmlFor={id} className="btn btn--secondaire">{fichier ? 'Changer de photo' : 'Ajouter une photo'}</label>
-        <input id={id} type="file" accept="image/*" className="masque" onChange={(e) => onChange(e.target.files?.[0] ?? null)} />
-        {fichier && <button type="button" className="btn btn--secondaire" onClick={() => onChange(null)}>Retirer</button>}
-      </div>
-      {apercu && <img src={apercu} alt="Aperçu de la preuve" className="apercu-preuve" />}
-      <span className="champ__aide">Visible par ton groupe seulement. Réduite et sans position GPS. Sans preuve, pas de record.</span>
+    <div className="pile">
+      <input id={id} type="file" accept="image/*" className="masque" onChange={(e) => onChange(e.target.files?.[0] ?? null)} />
+      <label htmlFor={id} className="photo">{fichier ? 'Changer la photo' : 'Ajouter une photo'}</label>
+      {apercu && <img src={apercu} alt="Aperçu de la photo" className="apercu-preuve" />}
+      <span className="discret petit">Une capture de ta montre ou de ton appli suffit. Sans photo, c’est noté mais ça ne prend pas le record. Seul ton groupe la voit.</span>
     </div>
   )
 }

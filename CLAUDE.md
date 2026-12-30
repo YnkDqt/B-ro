@@ -19,21 +19,22 @@ Application web pour se défier entre amis (sport, jeux, babyfoot, arcade, paris
 - Jetons limités (fenêtre de 5 h) : gros chantier = sessions numérotées, 1 à 2 agents au plus, arrêt net en fin de session avec ce qui est vert commité.
 
 ## Stack
-React 18 (hooks) + Vite, Recharts. Supabase (Auth, Postgres + RLS, Storage, Edge Functions Deno/TS, pg_cron). GitHub puis Vercel. PWA installable.
+React 18 (hooks) + Vite. Supabase (Auth, Postgres + RLS, Storage, Edge Functions Deno/TS, pg_cron). GitHub puis Vercel. PWA installable.
 Interdits : Tailwind, Bootstrap, MUI, React Router (navigation par état). Pas de `localStorage` pour les données ; exceptions : préférence de thème et session Supabase.
-Dossiers : `src/noyau` (client Supabase, auth, accès base centralisé), `src/ui` (atomes, palette, styles globaux), `src/defis`, `src/resultats`, `src/classements`, `src/records`, `src/paris`, `src/groupes`, `src/compte`, `src/pages`, chacun avec un `LISEZMOI.md`.
-Atomes : Btn, Card, KPI, PageTitle, Field, Modal, ConfirmDialog, Empty, Tuile. CRUD = Empty + Modal + ConfirmDialog.
+Dossiers : `src/noyau` (client Supabase, auth, accès base centralisé), `src/ui` (atomes, palette, styles globaux), `src/defis`, `src/resultats`, `src/classements`, `src/records`, `src/paris`, `src/objectifs`, `src/groupes`, `src/compte`, `src/pages`, chacun avec un `LISEZMOI.md`.
+Atomes : Btn, Card, PageTitle, Field, Empty, Tuile, Choix, Question, Erreur, Modal, ConfirmDialog ; personnes : Jeton, Puces, Duel. CRUD = Empty + Modal + ConfirmDialog.
 GitHub Actions à chaque push : `npm run lint`, `npm test`, `npm run build`. Un test en échec sort avec un code d'erreur.
 
 ## Design
 Voir `docs/02-charte-graphique.md`. Couleurs et espacements uniquement par variables CSS. Mobile-first, barre d'onglets en bas, bascule à 768 px, pas d'emojis décoratifs.
 Ajout à la charte : `--line-strong` (sombre #716BA6, clair #85809F) pour les bordures de champs et boutons secondaires (≥ 3:1). Texte ≥ 4,5:1.
-Polices **hébergées dans l'app** (paquets `@fontsource/barlow-condensed`, `@fontsource/dm-sans`, `@fontsource/dm-mono`), pas de Google Fonts.
-Maquette validée (Fil, saisie babyfoot, Mur des records ; téléphone et ordinateur ; 2 thèmes) : https://claude.ai/artifact/WgDP8WnGMnee7dxfaNNPre
-- Téléphone : barre en bas, 5 entrées : Fil, Classements, **+** (central), Records, Paris & défis. Profil en haut à droite, nom du groupe en haut (ouvre le groupe : changer, inviter).
-- Ordinateur : rail latéral gauche (logo, bouton « + Ajouter », mêmes entrées), colonne latérale droite sur le Fil.
-- Saisie rapide : discipline, format, équipes préremplies, « qui a gagné », score des perdants, Enregistrer. Objectif : moins de 15 secondes.
-- Mur des records : records en cours, historique des détenteurs (déroulant), records détenus par joueur, champions de saison.
+Polices **hébergées dans l'app** (paquets `@fontsource/barlow` et `@fontsource/barlow-condensed`), pas de Google Fonts.
+Maquette validée le 30/12/2026 (remplace la première) : https://claude.ai/artifact/3GzicGWajKd7rrVCXSmNEd
+- La barre orange du logo sépare deux adversaires ; chaque personne a sa couleur (`styleJoueur`). Gros chiffres, phrases courtes qui chambrent.
+- Téléphone : barre en bas : Accueil, Records, **+** (central), Classement, La bande. Profil en haut à droite. Défis et paris dans l'Accueil et le +.
+- Ordinateur : rail latéral gauche (logo, bouton « Ajouter », mêmes entrées, profil en bas).
+- Noter un match : jeu, qui a gagné, contre qui, score facultatif, Enregistrer. Objectif : moins de 15 secondes.
+- Mur des records : par catégorie libre, records à prendre compris ; une fiche par record (historique, objectifs).
 
 ## Git et déploiement
 - `main` (production), `dev` (travail, prévisualisation). Jamais de commit direct sur `main`. Fusion seulement sur demande : `git checkout main && git merge dev && git push && git checkout dev`.
@@ -55,18 +56,20 @@ Pas de connecteur MCP ni d'IA en V1.
 
 ## Décisions déjà prises (réponses de Ynk, 05/12/2026)
 1. Un record ne rapporte aucun point au général ; un compteur de records détenus à côté.
-2. Résultat non confirmé : reste en attente, avec relances ; jamais validé tout seul.
+2. Résultat non confirmé : reste en attente, avec relances. Exception (30/12/2026) : si aucun adversaire n'a de compte, il compte tout de suite.
 3. Jeux coopératifs : pas en V1.
-4. Invités sans compte : prévus dans le schéma (table `joueurs` par groupe, `user_id` facultatif), écran après la V1. Départ ou suppression de compte : le joueur devient « Ancien membre », l'historique reste.
+4. Potes sans compte (30/12/2026) : n'importe quel membre écrit leur nom, ils jouent tout de suite ; un lien à leur nom leur rend l'historique à l'inscription. Départ ou suppression de compte : le joueur devient « Ancien membre », l'historique reste.
 5. Domaine : `b-ro.fr` (disponible au 30/11/2026, à acheter par Ynk).
 6. Connexion (révisée le 05/12/2026) : e-mail + mot de passe, sans SMTP. Chacun crée son compte dans l'app (inscriptions ouvertes, « Confirm email » désactivé dans Supabase) ; les données restent protégées par l'appartenance au groupe. Mot de passe oublié : Ynk le remet avec `supabase/admin/reinitialiser_mot_de_passe.sql`, la personne le change dans Profil. Code par e-mail et SMTP abandonnés.
 7. Babyfoot : score des perdants facultatif, sans effet sur l'Elo.
-8. Général de saison : somme des variations Elo, classé à partir de 3 résultats. Saison = un trimestre.
+8. Général de saison : somme des variations Elo + objectifs réussis, classé à partir de 3 matchs ou objectifs. Saison = un trimestre.
 9. Corriger un résultat confirmé : un participant propose, retour en attente, nouvelle confirmation.
 10. `localStorage` : session Supabase = 2e exception.
 11. Clé : `VITE_SUPABASE_PUBLISHABLE_KEY` (les clés anon / service_role sont dépréciées d'ici fin 2026).
 12. Ordinateur : rail latéral. 13. Polices hébergées.
 14. Ex æquo (05/12/2026) : dans tous les jeux, jeux de société compris (Monopoly…), plusieurs joueurs peuvent finir à la même place, y compris premiers (partie longue, victoire partagée). Saisie « chacun pour soi » avec places libres ; rangs de compétition (1, 1, 3) ; Elo : 0,5 entre ex æquo.
+15. Objectifs maison (30/12/2026) : « 10 km en 50:00 ou moins = 30 points », bonus de saison, une fois par saison et par personne, avec photo ; le calcul des matchs ne change pas.
+16. Records libres (30/12/2026) : le groupe choisit nom, catégorie, unité et sens. Chacun choisit sa couleur.
 
 À intégrer au modèle (phase 1) : table `camps` (rang, score) ; Elo des paires par clé de camp ; règles Elo à écrire pour défi, mêlée à la performance, 3 camps ou plus, ex æquo (départage par date de saisie) ; une performance sans preuve n'est jamais un record ; l'historique des records se calcule depuis les performances avec preuve, sans table de saisie.
 

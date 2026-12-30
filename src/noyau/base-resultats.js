@@ -1,15 +1,10 @@
 // Accès base : résultats, confirmation, Elo et classements.
-import { supabase } from './supabase.js'
-
-const rpc = async (nom, args) => {
-  const { data, error } = await supabase.rpc(nom, args)
-  return { data, erreur: error }
-}
+import { rpc, supabase } from './supabase.js'
 
 /** 50 derniers résultats non annulés du groupe, avec camps et variations Elo. */
 export async function chargerResultats(groupeId) {
   const { data, error } = await supabase.from('resultats')
-    .select('id, discipline_id, statut, saisi_par, saisi_le, joue_le, motif, version, camps (numero, rang, score, camp_joueurs (joueur_id))')
+    .select('id, discipline_id, statut, saisi_par, saisi_le, joue_le, motif, auto, camps (numero, rang, score, camp_joueurs (joueur_id))')
     .eq('groupe_id', groupeId).neq('statut', 'annule').order('joue_le', { ascending: false }).limit(50)
   if (error) return { resultats: [], variations: [], erreur: error }
   const ids = data.filter((r) => r.statut === 'confirme').map((r) => r.id)
@@ -18,13 +13,14 @@ export async function chargerResultats(groupeId) {
   return { resultats: data, variations: v.data ?? [], erreur: v.error }
 }
 
-/** Classements Elo par discipline et général de la saison en cours. */
+/** Classements Elo par jeu, général de la saison en cours et face-à-face. */
 export async function chargerClassements(groupeId) {
-  const [elo, saison] = await Promise.all([
-    supabase.from('v_classements').select('discipline_id, joueur_id, nom, actif, valeur, nb, dernier_delta').eq('groupe_id', groupeId),
-    supabase.from('v_saison').select('joueur_id, nom, actif, total, nb, classe').eq('groupe_id', groupeId),
+  const [elo, saison, duels] = await Promise.all([
+    supabase.from('v_classements').select('discipline_id, joueur_id, nom, actif, valeur, nb').eq('groupe_id', groupeId),
+    supabase.from('v_saison').select('joueur_id, nom, actif, total, nb, classe, bonus').eq('groupe_id', groupeId),
+    supabase.from('v_duels').select('joueur_id, adversaire_id, gagnes, perdus, nb, dernier').eq('groupe_id', groupeId),
   ])
-  return { elo: elo.data ?? [], saison: saison.data ?? [], erreur: elo.error ?? saison.error }
+  return { elo: elo.data ?? [], saison: saison.data ?? [], duels: duels.data ?? [], erreur: elo.error ?? saison.error ?? duels.error }
 }
 
 export const saisirResultat = (groupeId, disciplineId, camps) =>

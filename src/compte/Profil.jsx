@@ -1,14 +1,11 @@
-import { deconnecter } from '../noyau/auth.js'
+import { ChoixCouleur } from '../groupes/ChoixCouleur.jsx'
 import { choisirTheme } from '../noyau/theme.js'
-import { Btn, Card, PageTitle } from '../ui/atomes.jsx'
-import { ChangerMotDePasse } from './ChangerMotDePasse.jsx'
+import { Btn, PageTitle, Question } from '../ui/atomes.jsx'
 import { ChoixPseudo } from './ChoixPseudo.jsx'
-import { ControleBase } from './ControleBase.jsx'
 import { Notifications } from './Notifications.jsx'
-import { ExportDonnees } from './ExportDonnees.jsx'
-import { SupprimerCompte } from './SupprimerCompte.jsx'
 
-export function Profil({ session, profil, onProfil, theme, onTheme }) {
+/** Moi : couleur dans le groupe courant, nom, affichage, notifications. Le reste est rangé dans « Ton compte ». */
+export function Profil({ profil, onProfil, theme, onTheme, moi, allerA, recharger }) {
   function basculerTheme() {
     const suivant = theme === 'sombre' ? 'clair' : 'sombre'
     choisirTheme(suivant)
@@ -16,25 +13,15 @@ export function Profil({ session, profil, onProfil, theme, onTheme }) {
   }
 
   return (
-    <div className="pile">
-      <PageTitle>Profil</PageTitle>
-      <Card titre="Toi">
-        <p className="discret">{session.user.email}</p>
-        {profil ? (
-          <ChoixPseudo key={profil.pseudo} userId={profil.id} pseudoActuel={profil.pseudo ?? ''} onEnregistre={onProfil} />
-        ) : (
-          <p className="ko">Profil introuvable : exécute les fichiers SQL signalés ci-dessous.</p>
-        )}
-      </Card>
-      <ChangerMotDePasse />
-      <Card titre="Affichage">
-        <Btn onClick={basculerTheme}>{theme === 'sombre' ? 'Passer en thème clair' : 'Passer en thème sombre'}</Btn>
-      </Card>
-      <ControleBase />
+    <div className="page">
+      <PageTitle>{profil?.pseudo ?? 'Profil'}</PageTitle>
+      {moi && <Question titre="Ta couleur"><ChoixCouleur joueur={moi} marque="Toi" onChange={recharger} /></Question>}
+      {profil
+        ? <ChoixPseudo key={profil.pseudo} userId={profil.id} pseudoActuel={profil.pseudo ?? ''} onEnregistre={onProfil} />
+        : <p className="ko">Profil introuvable : ouvre « Ton compte » pour voir ce qui manque.</p>}
+      <Question titre="Affichage"><Btn onClick={basculerTheme}>{theme === 'sombre' ? 'Passer en clair' : 'Passer en sombre'}</Btn></Question>
       <Notifications />
-      <ExportDonnees />
-      <Btn variante="danger" plein onClick={deconnecter}>Se déconnecter</Btn>
-      <SupprimerCompte userId={session.user.id} />
+      <Btn variante="lien" onClick={() => allerA('compte')}>Ton compte : mot de passe, données, déconnexion</Btn>
     </div>
   )
 }

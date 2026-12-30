@@ -13,10 +13,10 @@ export function VoirPreuve({ chemin, onFermer }) {
     return () => { actif = false; setUrl(null) }
   }, [chemin])
   return (
-    <Modal ouvert={Boolean(chemin)} titre="Preuve" onFermer={onFermer} actions={<Btn onClick={onFermer}>Fermer</Btn>}>
-      {erreur && <p className="ko">Preuve introuvable.</p>}
+    <Modal ouvert={Boolean(chemin)} titre="La photo" onFermer={onFermer} actions={<Btn onClick={onFermer}>Fermer</Btn>}>
+      {erreur && <p className="ko">Photo introuvable.</p>}
       {!url && !erreur && <p className="discret">Chargement…</p>}
-      {url && <img src={url} alt="Preuve de la performance" className="preuve" />}
+      {url && <img src={url} alt="Preuve du record" className="preuve" />}
     </Modal>
   )
 }

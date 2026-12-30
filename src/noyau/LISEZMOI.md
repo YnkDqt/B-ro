@@ -1,4 +1,4 @@
 # noyau
-Client Supabase unique (`supabase.js`), connexion e-mail + mot de passe, création de compte et session (`auth.js`), accès base centralisé (`base.js`) : aucune requête Supabase ailleurs.
-Modules purs testés : `saisie.js` (e-mail, mot de passe, pseudo, messages d'erreur), `migrations.js` (fichiers SQL attendus), `theme.js`.
+Client Supabase unique (`supabase.js`, avec `rpc`), session (`auth.js`), accès base par domaine (`base-*.js`) : aucune requête Supabase ailleurs. `useAction.js` : lancer une écriture, erreur et attente comprises.
+Modules purs testés : `saisie.js`, `erreurs.js`, `migrations.js` (fichiers SQL attendus), `theme.js`, `temps.js` (saison, dates).
 Nouveau fichier SQL : l'ajouter à `MIGRATIONS_ATTENDUES` dans `migrations.js`.

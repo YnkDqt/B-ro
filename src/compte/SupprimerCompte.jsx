@@ -15,7 +15,7 @@ export function SupprimerCompte({ userId }) {
     setEtat('Suppression…')
     for (const chemin of await cheminsDeMesPreuves(userId)) {
       const { erreur } = await effacerFichierPreuve(chemin)
-      if (erreur) return setEtat('Une preuve n’a pas pu être effacée. Rien n’a été supprimé, réessaie.')
+      if (erreur) return setEtat('Une photo n’a pas pu être effacée. Rien n’a été supprimé, réessaie.')
     }
     const { erreur } = await supprimerMonCompte()
     if (erreur) return setEtat(messageErreur(erreur))
@@ -24,10 +24,10 @@ export function SupprimerCompte({ userId }) {
 
   return (
     <Card titre="Supprimer mon compte">
-      <p className="discret">Ton e-mail, ton pseudo et tes preuves sont effacés. Tes résultats restent dans l’historique de tes groupes sous le nom « Ancien membre ». Si tu es propriétaire d’un groupe, il passe au membre le plus ancien ; s’il n’y en a pas, le groupe est supprimé.</p>
+      <p className="discret">Ton e-mail, ton nom et tes photos sont effacés. Tes matchs restent dans l’historique sous le nom « Ancien membre ». Un groupe que tu as créé passe à l’inscrit le plus ancien ; s’il n’y en a pas d’autre, il est supprimé.</p>
       <Btn variante="danger" onClick={() => setOuvert(true)}>Supprimer mon compte</Btn>
       {etat && <p role="status">{etat}</p>}
-      <ConfirmDialog ouvert={ouvert} titre="Supprimer ton compte ?" danger libelleConfirmer="Supprimer définitivement"
+      <ConfirmDialog ouvert={ouvert} titre="Supprimer ton compte ?" libelleConfirmer="Supprimer définitivement"
         texte="C’est définitif : impossible de revenir en arrière." onConfirmer={supprimer} onAnnuler={() => setOuvert(false)} />
     </Card>
   )

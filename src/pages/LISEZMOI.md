@@ -1,5 +1,5 @@
 # pages
-Navigation par état (`navigation.js`), coquille (barre du bas sous 768 px, rail latéral au-dessus), écrans vides de la V1.
-
-`usePage.js` : page courante reliée à l'historique ; bouton retour du téléphone = retour au Fil, puis sortie (règle pure `transition` dans `navigation.js`).
-`useActions.js` : pastilles de navigation.
+Coquille (barre du bas sous 768 px, rail au-dessus), Accueil, bouton + (`PageRaconte`), écran de réussite (`PageBravo`).
+`navigation.js` : pages, onglets, règle du bouton retour (pure, testée). `usePage.js` : page courante et paramètres reliés à l'historique du téléphone. `useDonnees.js` : toutes les données du groupe, chargées une fois. `useActions.js` : pastille de l'Accueil.
+`accueil.js` : ce qui m'attend, ce qui vient de se passer, « c'est moi » (pur, testé).
+Chaque page du groupe reçoit `app` (groupe, moi, donnees, allerA, retour, recharger) et `params`.

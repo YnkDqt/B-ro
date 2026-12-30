@@ -1,10 +1,5 @@
 // Accès base : abonnements push de cet appareil. L'envoi se fait par l'Edge Function « notifier ».
-import { supabase } from './supabase.js'
-
-const rpc = async (nom, args) => {
-  const { data, error } = await supabase.rpc(nom, args)
-  return { data, erreur: error }
-}
+import { rpc, supabase } from './supabase.js'
 
 /**
  * Clé publique VAPID ; si elle manque, appelle une fois la fonction « notifier » qui la crée.

@@ -1,30 +1,16 @@
 import { useEffect, useId, useRef } from 'react'
 
-export function Btn({ variante = 'secondaire', plein = false, type = 'button', className = '', ...reste }) {
-  const classes = ['btn', `btn--${variante}`, plein && 'btn--plein', className].filter(Boolean).join(' ')
-  return <button type={type} className={classes} {...reste} />
+/** variante : primaire (orange), secondaire, encre (sur une couleur), lien ou danger (texte souligné). */
+export function Btn({ variante = 'secondaire', type = 'button', className = '', ...reste }) {
+  return <button type={type} className={`btn btn--${variante} ${className}`.trim()} {...reste} />
 }
 
-export function Card({ titre, action, children, className = '', ...reste }) {
+export function Card({ titre, children, className = '' }) {
   return (
-    <section className={`carte ${className}`} {...reste}>
-      {(titre || action) && (
-        <div className="titre-page">
-          {titre && <span className="carte__titre">{titre}</span>}
-          {action}
-        </div>
-      )}
+    <section className={`carte ${className}`}>
+      {titre && <span className="carte__titre">{titre}</span>}
       {children}
     </section>
-  )
-}
-
-export function KPI({ valeur, libelle }) {
-  return (
-    <div className="kpi">
-      <span className="kpi__valeur">{valeur}</span>
-      <span className="kpi__libelle">{libelle}</span>
-    </div>
   )
 }
 
@@ -37,14 +23,14 @@ export function PageTitle({ children, action }) {
   )
 }
 
-export function Field({ libelle, aide, erreur, ...input }) {
+export function Field({ libelle, aide, erreur, geant = false, ...input }) {
   const id = useId()
   return (
-    <div className="champ">
+    <div className={`champ${geant ? ' champ--geant' : ''}`}>
       <label htmlFor={id}>{libelle}</label>
       <input id={id} aria-invalid={erreur ? true : undefined} aria-describedby={aide || erreur ? `${id}-aide` : undefined} {...input} />
       {erreur ? (
-        <span id={`${id}-aide`} className="champ__erreur" role="alert">{erreur}</span>
+        <span id={`${id}-aide`} className="ko" role="alert">{erreur}</span>
       ) : (
         aide && <span id={`${id}-aide`} className="champ__aide">{aide}</span>
       )}
@@ -56,19 +42,33 @@ export function Empty({ titre, texte, action }) {
   return (
     <div className="vide">
       <h2>{titre}</h2>
-      {texte && <p>{texte}</p>}
+      {texte && <p className="discret">{texte}</p>}
       {action}
     </div>
   )
 }
 
-export function Tuile({ titre, detail, actif, ...reste }) {
+/** Choix à toucher (jeu, catégorie, durée…). */
+export function Tuile({ titre, actif, ...reste }) {
+  return <button type="button" className="tuile" aria-pressed={actif} {...reste}>{titre}</button>
+}
+
+/** Rangée de tuiles pour un choix unique. options : [{ id, nom }] */
+export function Choix({ libelle, options, valeur, onChange }) {
   return (
-    <button type="button" className="tuile" aria-pressed={actif} {...reste}>
-      <span>{titre}</span>
-      {detail && <span className="discret">{detail}</span>}
-    </button>
+    <div className="rangee" role="group" aria-label={libelle}>
+      {options.map((o) => <Tuile key={o.id} titre={o.nom} actif={o.id === valeur} onClick={() => onChange(o.id)} />)}
+    </div>
   )
+}
+
+/** Question d'un formulaire, avec sa réponse en dessous. */
+export function Question({ titre, children }) {
+  return <div className="pile"><span className="fort">{titre}</span>{children}</div>
+}
+
+export function Erreur({ children }) {
+  return children ? <p className="ko" role="alert">{children}</p> : null
 }
 
 /** Fenêtre modale sur <dialog> natif : focus piégé, Échap et retour du focus gérés par le navigateur. */
@@ -78,7 +78,7 @@ export function Modal({ ouvert, titre, onFermer, actions, children }) {
   useEffect(() => {
     const d = ref.current
     if (!d) return
-    if (ouvert && !d.open) d.showModal()
+    if (ouvert && !d.open) { d.showModal(); d.scrollTop = 0 }
     if (!ouvert && d.open) d.close()
   }, [ouvert])
   return (
@@ -95,13 +95,13 @@ export function Modal({ ouvert, titre, onFermer, actions, children }) {
   )
 }
 
-export function ConfirmDialog({ ouvert, titre, texte, libelleConfirmer = 'Confirmer', danger = false, onConfirmer, onAnnuler }) {
+export function ConfirmDialog({ ouvert, titre, texte, libelleConfirmer = 'Confirmer', onConfirmer, onAnnuler }) {
   return (
     <Modal ouvert={ouvert} titre={titre} onFermer={onAnnuler}
       actions={(
         <>
-          <Btn onClick={onAnnuler}>Annuler</Btn>
-          <Btn variante={danger ? 'danger' : 'primaire'} onClick={onConfirmer}>{libelleConfirmer}</Btn>
+          <Btn onClick={onAnnuler}>Retour</Btn>
+          <Btn variante="primaire" onClick={onConfirmer}>{libelleConfirmer}</Btn>
         </>
       )}>
       {texte && <p className="discret">{texte}</p>}

@@ -8,12 +8,17 @@ import { chargerGroupe, listerMesGroupes } from '../noyau/base-groupes.js'
 export function useGroupes(userId, groupeCourantId) {
   const [groupes, setGroupes] = useState(undefined)
   const [detail, setDetail] = useState({ id: null })
+  const [erreur, setErreur] = useState(null)
   const [tour, setTour] = useState(0)
   const recharger = useCallback(() => setTour((t) => t + 1), [])
 
   useEffect(() => {
     let actif = true
-    listerMesGroupes(userId).then(({ groupes: g }) => { if (actif) setGroupes(g) })
+    listerMesGroupes(userId).then(({ groupes: g, erreur: err }) => {
+      if (!actif) return
+      setErreur(err)
+      if (!err) setGroupes(g)
+    })
     return () => { actif = false }
   }, [userId, tour])
 
@@ -23,7 +28,11 @@ export function useGroupes(userId, groupeCourantId) {
   useEffect(() => {
     if (!courantId) return
     let actif = true
-    chargerGroupe(courantId).then((d) => { if (actif && !d.erreur) setDetail({ id: courantId, ...d }) })
+    chargerGroupe(courantId).then((d) => {
+      if (!actif) return
+      if (d.erreur) setErreur(d.erreur)
+      else setDetail({ id: courantId, ...d })
+    })
     return () => { actif = false }
   }, [courantId, tour])
 
@@ -32,5 +41,5 @@ export function useGroupes(userId, groupeCourantId) {
   else if (!courant) groupe = null
   else groupe = detail.id === courant.id ? { ...courant, ...detail } : undefined
 
-  return { groupes, groupe, recharger }
+  return { groupes, groupe, erreur, recharger }
 }

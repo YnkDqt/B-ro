@@ -1,0 +1,56 @@
+import { useState } from 'react'
+import { texteDelta } from '../classements/elo.js'
+import { enumerer, joueurDe, nommer } from '../groupes/joueurs.js'
+import { annulerResultat, confirmerResultat, contesterResultat } from '../noyau/base-resultats.js'
+import { ilYA } from '../noyau/temps.js'
+import { Btn, Erreur, Modal } from '../ui/atomes.jsx'
+import { styleJoueur } from '../ui/couleurs.js'
+import { FormulaireContester } from './FormulaireContester.jsx'
+import { motStatut } from './phrases.js'
+import { texteRang } from './places.js'
+import { campsDe, droitsSur } from './regles.js'
+import { useAction } from '../noyau/useAction.js'
+
+/** Tout sur un match : places, points gagnés, et ce que la personne peut en faire. */
+export function DetailResultat({ resultat: r, app, onFermer }) {
+  const { groupe, moi, userId, donnees, allerA } = app
+  const [contester, setContester] = useState(false)
+  const { agir, erreur, occupe } = useAction(() => { onFermer(); app.recharger() })
+  const nom = nommer(groupe, moi.id)
+  const droits = droitsSur(r, groupe.joueurs, userId)
+  const camps = campsDe(r).sort((a, b) => a.rang - b.rang)
+  const delta = (joueurId) => donnees.variations.find((v) => v.resultat_id === r.id && v.joueur_id === joueurId)?.delta
+  const statut = motStatut(r, groupe, nom)
+  const auteur = groupe.joueurs.find((j) => j.user_id === r.saisi_par)
+
+  return (
+    <Modal ouvert titre={groupe.disciplines.find((d) => d.id === r.discipline_id)?.nom} onFermer={onFermer}>
+      <p className="discret">Noté par {auteur ? nom(auteur.id) : 'un ancien membre'}, {ilYA(r.joue_le)}{statut && `, ${statut}`}.{r.motif && ` « ${r.motif} »`}</p>
+      {camps.map((c, i) => {
+        const points = delta(c.joueurs[0])
+        return (
+          <div key={i} className="ligne">
+            <span className="trait-couleur" style={styleJoueur(joueurDe(groupe, c.joueurs[0]))} />
+            <span className="ligne__libelle">
+              <b>{enumerer(c.joueurs.map(nommer(groupe, moi.id, 'Toi')))}</b><br />
+              <span className="discret petit">{texteRang(c.rang, camps.filter((x) => x.rang === c.rang).length > 1)}{points !== undefined && `, ${texteDelta(points)} point${Math.abs(Math.round(points)) > 1 ? 's' : ''}`}</span>
+            </span>
+            {c.score !== null && <span className="gros">{c.score}</span>}
+          </div>
+        )
+      })}
+      <Erreur>{erreur}</Erreur>
+      {contester ? (
+        <FormulaireContester occupe={occupe} onRetour={() => setContester(false)} onEnvoyer={(motif) => agir(contesterResultat(r.id, motif))} />
+      ) : (
+        <div className="pile">
+          {droits.peutConfirmer && <Btn variante="primaire" disabled={occupe} onClick={() => agir(confirmerResultat(r.id))}>Oui, c’est vrai</Btn>}
+          {droits.peutConfirmer && <Btn onClick={() => setContester(true)}>Non, à revoir</Btn>}
+          <Btn onClick={onFermer}>Fermer</Btn>
+          {droits.peutCorriger && <Btn variante="lien" onClick={() => allerA('match', { corriger: r.id })}>Corriger ce match</Btn>}
+          {droits.peutAnnuler && <Btn variante="danger" disabled={occupe} onClick={() => agir(annulerResultat(r.id))}>Effacer ce match</Btn>}
+        </div>
+      )}
+    </Modal>
+  )
+}

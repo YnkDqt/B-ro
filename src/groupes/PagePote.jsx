@@ -1,0 +1,58 @@
+import { useState } from 'react'
+import { ilYA } from '../noyau/temps.js'
+import { recordActuel } from '../records/regles.js'
+import { CaseRecord } from '../records/PageMur.jsx'
+import { DetailResultat } from '../resultats/DetailResultat.jsx'
+import { duelContre, titreDuel } from '../resultats/phrases.js'
+import { campsDe } from '../resultats/regles.js'
+import { Btn, Empty } from '../ui/atomes.jsx'
+import { Duel } from '../ui/joueur.jsx'
+import { joueurDe } from './joueurs.js'
+import { ReglerPote } from './ReglerPote.jsx'
+
+/** Mon face-à-face avec un pote. params.id : son joueur. */
+export function PagePote({ app, params }) {
+  const { groupe, moi, donnees, allerA } = app
+  const [ouvert, setOuvert] = useState(null)
+  const [regler, setRegler] = useState(false)
+  const pote = joueurDe(groupe, params.id)
+  if (!pote) return <div className="page"><Empty titre="Ce joueur n’est plus là." action={<Btn onClick={() => allerA('bande')}>Voir la bande</Btn>} /></div>
+
+  const duel = duelContre(donnees.duels, moi.id, pote.id)
+  const matchs = donnees.resultats.map((r) => {
+    const camps = campsDe(r)
+    const mien = camps.find((c) => c.joueurs.includes(moi.id))
+    const sien = camps.find((c) => c.joueurs.includes(pote.id))
+    return mien && sien && mien !== sien ? { r, mien, sien } : null
+  }).filter(Boolean)
+  const records = groupe.disciplines.filter((d) => recordActuel(donnees.historique, d.id)?.joueur_id === pote.id)
+
+  return (
+    <>
+      <Duel a={moi} b={pote} nomA="Toi" scoreA={duel.gagnes} scoreB={duel.perdus} />
+      <div className="page">
+        <h1>{titreDuel(duel, pote.nom)}</h1>
+        {pote.actif && (
+          <>
+            <Btn variante="primaire" onClick={() => allerA('match', { a: [moi.id], b: [pote.id] })}>Noter un match contre {pote.nom}</Btn>
+            <Btn onClick={() => allerA('defi', { cible: pote.id })}>Lancer un défi</Btn>
+          </>
+        )}
+        <h2>Vos derniers matchs</h2>
+        {matchs.length === 0 && <p className="discret">Aucun match entre vous. Il faut régler ça.</p>}
+        <div>
+          {matchs.slice(0, 10).map(({ r, mien, sien }) => (
+            <button key={r.id} type="button" className="ligne" onClick={() => setOuvert(r)}>
+              <span className="ligne__libelle"><b>{groupe.disciplines.find((d) => d.id === r.discipline_id)?.nom}</b> <span className="discret">{ilYA(r.joue_le)}{r.statut !== 'confirme' && ', à confirmer'}</span></span>
+              <b>{mien.rang === sien.rang ? 'Égalité' : mien.rang < sien.rang ? 'Gagné' : 'Perdu'}{mien.score !== null && sien.score !== null && ` ${mien.score} à ${sien.score}`}</b>
+            </button>
+          ))}
+        </div>
+        {records.length > 0 && <div className="pile"><h2>Ses records</h2>{records.map((d) => <CaseRecord key={d.id} record={d} app={app} />)}</div>}
+        {pote.invite && pote.actif && <Btn variante="lien" onClick={() => setRegler(true)}>Changer sa couleur ou son nom</Btn>}
+      </div>
+      {ouvert && <DetailResultat resultat={ouvert} app={app} onFermer={() => setOuvert(null)} />}
+      {regler && <ReglerPote pote={pote} app={app} onFermer={() => setRegler(false)} />}
+    </>
+  )
+}

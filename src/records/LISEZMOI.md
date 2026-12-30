@@ -1,4 +1,5 @@
 # records
-Performances (temps ou score), preuves photo, Mur des records (`PageRecords.jsx`).
-Preuve : `image.js` réduit à 1600 px et réencode en JPEG (métadonnées et GPS supprimés), `envoiPreuve.js` l'envoie dans le bucket privé `preuves/<groupe>/`. Affichage par adresse temporaire (`VoirPreuve.jsx`).
-Règles pures testées : `valeurs.js` (lecture et affichage des temps et scores), `regles.js` (droits, record précédent, records détenus). Le calcul des records est en base (`v_records_historique`, 06_records.sql).
+Mur (`PageMur`), fiche d'un record (`PageFiche`), noter un record (`PageRecord` : chercher, choisir ou inventer ; `PageMarque` : la valeur, la personne, la photo).
+Un record est une `disciplines` de type performance : nom, catégorie libre, sens (plus grand ou plus petit gagne), unité écrite. `catalogue.js` : idées toutes prêtes, créées en base au premier usage (`recordEnBase.js`).
+Preuve : `image.js` réduit à 1600 px et réencode en JPEG (GPS supprimé), bucket privé `preuves/<groupe>/`, affichage par adresse temporaire (`VoirPreuve`).
+Purs et testés : `valeurs.js` (temps et nombres), `regles.js` (droits, détenteurs), `catalogue.js`. Les records sont calculés en base (`v_records_historique`).

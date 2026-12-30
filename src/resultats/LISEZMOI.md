@@ -1,5 +1,4 @@
 # resultats
-Saisie rapide (`Saisie.jsx`, 1 contre 1 ou 2 contre 2, mêmes équipes, égalité, score des perdants facultatif), Fil (`PageFil.jsx`, cartes à confirmer en premier), contestation, correction, annulation.
-Règles pures testées : `regles.js` (camps, erreurs, droits de confirmer, reprise des équipes). Le serveur (04_resultats.sql) revérifie tout et trace chaque action dans `change_log`.
-Chacun pour soi (`SaisieLibre.jsx`, `places.js`) : 2 à 8 joueurs, ex æquo à toute place. Soirées : `CarteSoiree.jsx`, `bilan.js`.
-À venir : relances (S9).
+Noter un match (`PageMatch` : équipes, ou `OrdreArrivee` pour chacun pour soi avec ex æquo), `BandeMatch` (journal), `DetailResultat` (confirmer, contester, corriger, effacer), soirées (`CarteSoiree`, `ModaleSoiree`).
+Purs et testés : `regles.js` (camps, erreurs, droits), `phrases.js`, `jeux.js` (jeux proposés), `places.js`, `bilan.js`. Le serveur revérifie tout et trace dans `change_log`.
+Si personne en face n'a de compte, le match compte tout de suite (`valider_si_seul`) ; sinon un adversaire confirme.

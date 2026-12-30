@@ -1,0 +1,64 @@
+import { useState } from 'react'
+import { nommer } from '../groupes/joueurs.js'
+import { ajouterPreuve, annulerPerformance, confirmerPerformance, contesterPerformance, effacerFichierPreuve, retirerPreuve } from '../noyau/base-records.js'
+import { dateCourte } from '../noyau/temps.js'
+import { useAction } from '../noyau/useAction.js'
+import { FormulaireContester } from '../resultats/FormulaireContester.jsx'
+import { Btn, Erreur, Modal } from '../ui/atomes.jsx'
+import { ChoixPhoto } from './ChoixPhoto.jsx'
+import { envoyerPhoto } from './envoiPreuve.js'
+import { droitsSurPerf } from './regles.js'
+import { afficherValeur } from './valeurs.js'
+import { VoirPreuve } from './VoirPreuve.jsx'
+
+/** Tout sur une marque : photo, statut, et ce que la personne peut en faire. */
+export function DetailPerf({ perf: p, app, onFermer }) {
+  const { groupe, moi, userId } = app
+  const [contester, setContester] = useState(false)
+  const [voir, setVoir] = useState(false)
+  const [photo, setPhoto] = useState(null)
+  const { agir, erreur, setErreur, occupe } = useAction(() => { onFermer(); app.recharger() })
+  const record = groupe.disciplines.find((d) => d.id === p.discipline_id)
+  const droits = droitsSurPerf(p, groupe.joueurs, userId)
+  const nomCompte = (uid) => nommer(groupe, moi.id)(groupe.joueurs.find((j) => j.user_id === uid)?.id)
+  const statut = {
+    en_attente: 'Un autre inscrit doit confirmer.',
+    conteste: `À revoir${p.motif ? ` : « ${p.motif} »` : ''}.`,
+    confirme: p.auto ? 'Compté tout de suite : personne d’autre n’a de compte.' : `Confirmé par ${nomCompte(p.confirme_par)}.`,
+  }[p.statut]
+
+  async function envoyer() {
+    const envoi = await envoyerPhoto(groupe.id, photo)
+    if (envoi.message) return { erreur: { message: 'envoi_photo' } }
+    const { erreur: err } = await ajouterPreuve(p.id, envoi.chemin)
+    if (err) await effacerFichierPreuve(envoi.chemin)
+    return { erreur: err }
+  }
+  async function retirer() {
+    const { erreur: err } = await effacerFichierPreuve(p.preuve_chemin)
+    return err ? { erreur: err } : retirerPreuve(p.id)
+  }
+
+  if (voir) return <VoirPreuve chemin={p.preuve_chemin} onFermer={() => setVoir(false)} />
+  return (
+    <Modal ouvert titre={`${record?.nom} : ${afficherValeur(p.valeur, record)}`} onFermer={onFermer}>
+      <p><b>{nommer(groupe, moi.id, 'Toi')(p.joueur_id)}</b>, {dateCourte(p.realise_le)}. Noté par {nomCompte(p.saisi_par)}.</p>
+      <p className="discret">{statut}{!p.preuve_chemin && ' Sans photo, ça ne prend pas le record.'}</p>
+      {droits.peutAjouterPreuve && !contester && <ChoixPhoto fichier={photo} onChange={(f) => { setErreur(null); setPhoto(f) }} />}
+      <Erreur>{erreur}</Erreur>
+      {contester ? (
+        <FormulaireContester occupe={occupe} onRetour={() => setContester(false)} onEnvoyer={(motif) => agir(contesterPerformance(p.id, motif))} />
+      ) : (
+        <div className="pile">
+          {photo && <Btn variante="primaire" disabled={occupe} onClick={() => agir(envoyer())}>{occupe ? 'Envoi…' : 'Envoyer la photo'}</Btn>}
+          {p.preuve_chemin && <Btn onClick={() => setVoir(true)}>Voir la photo</Btn>}
+          {droits.peutConfirmer && <Btn variante="primaire" disabled={occupe} onClick={() => agir(confirmerPerformance(p.id))}>Oui, c’est vrai</Btn>}
+          {droits.peutConfirmer && <Btn onClick={() => setContester(true)}>Non, à revoir</Btn>}
+          <Btn onClick={onFermer}>Fermer</Btn>
+          {droits.peutRetirerPreuve && <Btn variante="danger" disabled={occupe} onClick={() => agir(retirer())}>Retirer ma photo</Btn>}
+          {droits.peutAnnuler && <Btn variante="danger" disabled={occupe} onClick={() => agir(annulerPerformance(p.id))}>Effacer cette marque</Btn>}
+        </div>
+      )}
+    </Modal>
+  )
+}

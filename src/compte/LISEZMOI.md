@@ -1,3 +1,3 @@
 # compte
-Connexion et création de compte (e-mail + mot de passe), choix du pseudo, Profil : pseudo, mot de passe, thème, Contrôle de la base, notifications push (`Notifications.jsx`, outils purs dans `push.js`), export JSON (`ExportDonnees.jsx`), déconnexion, suppression du compte (`SupprimerCompte.jsx`).
+Connexion et création de compte (e-mail + mot de passe), choix du nom. `Profil` : couleur, nom, thème, notifications (`push.js`), « Contrôle de la base » seulement s'il manque un fichier SQL. `Compte` : mot de passe, export JSON, déconnexion, suppression.
 À venir : avatar.

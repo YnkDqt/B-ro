@@ -5,7 +5,7 @@ import { Btn, Field, Modal } from '../ui/atomes.jsx'
 import { normaliserCode } from './invitation.js'
 
 /** Fenêtre à un champ : créer un groupe ou rejoindre avec un code. */
-function ModaleUnChamp({ ouvert, titre, libelle, aide, libelleBouton, action, onFini, onFermer }) {
+function ModaleUnChamp({ ouvert, titre, libelle, libelleBouton, action, onFini, onFermer, ...champ }) {
   const [valeur, setValeur] = useState('')
   const [erreur, setErreur] = useState(null)
   const [occupe, setOccupe] = useState(false)
@@ -24,9 +24,9 @@ function ModaleUnChamp({ ouvert, titre, libelle, aide, libelleBouton, action, on
   return (
     <Modal ouvert={ouvert} titre={titre} onFermer={onFermer}>
       <form onSubmit={valider} className="pile" noValidate>
-        <Field libelle={libelle} aide={aide} value={valeur} onChange={(e) => setValeur(e.target.value)} erreur={erreur} />
+        <Field libelle={libelle} {...champ} value={valeur} onChange={(e) => setValeur(e.target.value)} erreur={erreur} />
         <div className="modale__actions">
-          <Btn onClick={onFermer}>Annuler</Btn>
+          <Btn onClick={onFermer}>Retour</Btn>
           <Btn type="submit" variante="primaire" disabled={occupe}>{occupe ? 'Un instant…' : libelleBouton}</Btn>
         </div>
       </form>
@@ -36,7 +36,7 @@ function ModaleUnChamp({ ouvert, titre, libelle, aide, libelleBouton, action, on
 
 export function ModaleCreerGroupe(props) {
   return (
-    <ModaleUnChamp {...props} titre="Créer un groupe" libelle="Nom du groupe" aide="2 à 40 caractères. Tu en seras le propriétaire."
+    <ModaleUnChamp {...props} titre="Créer un groupe" libelle="Nom du groupe" placeholder="Les mardis babyfoot" maxLength={40}
       libelleBouton="Créer" action={async (nom) => {
         const n = nom.trim()
         if (n.length < 2 || n.length > 40) return { message: 'Entre 2 et 40 caractères.' }

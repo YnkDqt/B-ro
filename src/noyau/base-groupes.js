@@ -1,10 +1,5 @@
 // Accès base : groupes, membres, joueurs, disciplines, invitations.
-import { supabase } from './supabase.js'
-
-const rpc = async (nom, args) => {
-  const { data, error } = await supabase.rpc(nom, args)
-  return { data, erreur: error }
-}
+import { rpc, supabase } from './supabase.js'
 
 /** Groupes où la personne est membre actif, avec son rôle. */
 export async function listerMesGroupes(userId) {
@@ -20,8 +15,8 @@ export async function listerMesGroupes(userId) {
 export async function chargerGroupe(groupeId) {
   const [membres, joueurs, disciplines] = await Promise.all([
     supabase.from('membres').select('user_id, role, statut, rejoint_le').eq('groupe_id', groupeId),
-    supabase.from('v_joueurs').select('id, user_id, nom, invite, actif').eq('groupe_id', groupeId),
-    supabase.from('disciplines').select('id, nom, score_victoire, archivee, mode, unite').eq('groupe_id', groupeId).order('nom'),
+    supabase.from('v_joueurs').select('id, user_id, nom, invite, actif, couleur').eq('groupe_id', groupeId),
+    supabase.from('disciplines').select('id, nom, score_victoire, archivee, mode, unite, categorie, sens, suffixe').eq('groupe_id', groupeId).order('nom'),
   ])
   const erreur = membres.error ?? joueurs.error ?? disciplines.error
   if (erreur) return { erreur }
@@ -30,7 +25,13 @@ export async function chargerGroupe(groupeId) {
 
 export const creerGroupe = (nom) => rpc('creer_groupe', { p_nom: nom })
 export const rejoindreGroupe = (code) => rpc('rejoindre_groupe', { p_code: code })
-export const creerInvitation = (groupeId) => rpc('creer_invitation', { p_groupe: groupeId })
+/** joueurId : invitation au nom d'un pote déjà écrit (il reprend son historique en s'inscrivant) ; null : lien général. */
+export const creerInvitation = (groupeId, joueurId = null) => rpc('creer_invitation', { p_groupe: groupeId, p_joueur: joueurId })
+export const ajouterPotes = (groupeId, noms) => rpc('ajouter_potes', { p_groupe: groupeId, p_noms: noms })
+export const renommerPote = (joueurId, nom) => rpc('renommer_pote', { p_joueur: joueurId, p_nom: nom })
+export const retirerPote = (joueurId) => rpc('retirer_pote', { p_joueur: joueurId })
+export const reprendrePote = (joueurId) => rpc('reprendre_pote', { p_joueur: joueurId })
+export const changerCouleur = (joueurId, couleur) => rpc('changer_couleur', { p_joueur: joueurId, p_couleur: couleur })
 export const retirerMembre = (groupeId, userId) => rpc('retirer_membre', { p_groupe: groupeId, p_user: userId })
 export const quitterGroupe = (groupeId) => rpc('quitter_groupe', { p_groupe: groupeId })
 
@@ -44,11 +45,11 @@ export async function choisirGroupeCourant(userId, groupeId) {
   return { erreur: error }
 }
 
-/** unite : null (match), 'temps' ou 'points' (performance). */
-export async function ajouterDiscipline(groupeId, nom, scoreVictoire, unite) {
-  const { error } = await supabase.from('disciplines')
-    .insert({ groupe_id: groupeId, nom, score_victoire: scoreVictoire, mode: unite ? 'performance' : 'match', unite })
-  return { erreur: error }
+/** Nouveau jeu ({ nom }) ou nouveau record ({ nom, unite: 'temps' | 'points', sens: 'min' | 'max', categorie, suffixe }). Renvoie son identifiant. */
+export async function ajouterDiscipline(groupeId, { nom, unite = null, sens = null, categorie = null, suffixe = null }) {
+  const { data, error } = await supabase.from('disciplines')
+    .insert({ groupe_id: groupeId, nom, mode: unite ? 'performance' : 'match', unite, sens, categorie, suffixe }).select('id').single()
+  return { id: data?.id, erreur: error }
 }
 
 export async function modifierDiscipline(id, champs) {

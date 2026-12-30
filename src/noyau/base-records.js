@@ -1,12 +1,7 @@
 // Accès base : performances, preuves (bucket privé « preuves ») et Mur des records.
-import { supabase } from './supabase.js'
+import { rpc, supabase } from './supabase.js'
 
 const BUCKET = 'preuves'
-const rpc = async (nom, args) => {
-  const { data, error } = await supabase.rpc(nom, args)
-  return { data, erreur: error }
-}
-
 /** Envoie une preuve déjà réduite. Chemin : <groupe>/<identifiant>.jpg */
 export async function envoyerPreuve(groupeId, blob) {
   const chemin = `${groupeId}/${crypto.randomUUID()}.jpg`
@@ -28,7 +23,7 @@ export async function adressePreuve(chemin) {
 export async function chargerPerformances(groupeId) {
   const [perfs, historique, champions] = await Promise.all([
     supabase.from('performances')
-      .select('id, discipline_id, joueur_id, valeur, realise_le, saisi_par, saisi_le, statut, motif, preuve_chemin, preuve_par, confirme_par')
+      .select('id, discipline_id, joueur_id, valeur, realise_le, saisi_par, saisi_le, statut, motif, auto, preuve_chemin, preuve_par, confirme_par')
       .eq('groupe_id', groupeId).neq('statut', 'annule').order('saisi_le', { ascending: false }).limit(50),
     supabase.from('v_records_historique').select('id, discipline_id, joueur_id, nom, valeur, unite, realise_le, saisi_le, en_cours')
       .eq('groupe_id', groupeId).order('saisi_le', { ascending: false }),
@@ -46,8 +41,8 @@ export async function cheminsDeMesPreuves(userId) {
   return (data ?? []).map((p) => p.preuve_chemin).filter(Boolean)
 }
 
-export const saisirPerformance = (groupeId, disciplineId, joueurId, valeur, preuve) =>
-  rpc('saisir_performance', { p_groupe: groupeId, p_discipline: disciplineId, p_joueur: joueurId, p_valeur: valeur, p_preuve: preuve })
+export const saisirPerformance = (groupeId, disciplineId, joueurId, valeur, realiseLe, preuve) =>
+  rpc('saisir_performance', { p_groupe: groupeId, p_discipline: disciplineId, p_joueur: joueurId, p_valeur: valeur, p_realise_le: realiseLe, p_preuve: preuve })
 export const ajouterPreuve = (id, chemin) => rpc('ajouter_preuve', { p_perf: id, p_chemin: chemin })
 export const retirerPreuve = (id) => rpc('retirer_preuve', { p_perf: id })
 export const confirmerPerformance = (id) => rpc('confirmer_performance', { p_perf: id })

@@ -1,0 +1,68 @@
+// Résultats racontés et face-à-face. Pur et testé.
+import { enumerer } from '../groupes/joueurs.js'
+import { texteRang } from './places.js'
+import { campsDe } from './regles.js'
+
+/** Les deux côtés d'une bande de match : vainqueurs, puis tous les autres. Égalité à deux camps : un camp de chaque côté. */
+export function cotesDe(resultat) {
+  const camps = campsDe(resultat)
+  const nul = camps.every((c) => c.rang === camps[0].rang)
+  const tries = [...camps].sort((x, y) => x.rang - y.rang)
+  const gagnants = nul ? tries.slice(0, 1) : tries.filter((c) => c.rang === tries[0].rang)
+  const autres = tries.slice(gagnants.length)
+  const duo = camps.length === 2
+  return {
+    nul,
+    a: { joueurs: gagnants.flatMap((c) => c.joueurs), score: duo ? gagnants[0].score : null },
+    b: { joueurs: autres.flatMap((c) => c.joueurs), score: duo ? autres[0].score : null },
+  }
+}
+
+const texteScore = (a, b) => (a !== null && b !== null ? ` ${a} à ${b}` : '')
+
+/** « tu as perdu 11 à 8 contre Mehdi » ; nom : fonction identifiant → nom. */
+export function phrasePour(resultat, moiId, nom) {
+  const camps = campsDe(resultat)
+  const mien = camps.find((c) => c.joueurs.includes(moiId))
+  if (camps.length > 2) {
+    return `tu as fini ${texteRang(mien.rang, camps.filter((c) => c.rang === mien.rang).length > 1)} sur ${camps.length}`
+  }
+  const autre = camps.find((c) => c !== mien)
+  const contre = `contre ${enumerer(autre.joueurs.map(nom))}`
+  if (mien.rang === autre.rang) return `vous avez fait égalité ${contre}`
+  const sujet = mien.joueurs.length > 1 ? `${enumerer([...mien.joueurs.filter((j) => j !== moiId).map(nom), 'toi'])}, vous avez` : 'tu as'
+  const [verbe, haut, bas] = mien.rang < autre.rang ? ['gagné', mien, autre] : ['perdu', autre, mien]
+  return `${sujet} ${verbe}${texteScore(haut.score, bas.score)} ${contre}`
+}
+
+/** Adversaires inscrits qui peuvent confirmer (même règle que confirmateurs_resultat en base). */
+export function attendus(camps, joueurs, auteurId) {
+  const campAuteur = camps.find((c) => c.includes(auteurId))
+  return camps.filter((c) => c !== campAuteur).flat().map((id) => joueurs.find((j) => j.id === id))
+    .filter((j) => j?.user_id && j.actif && j.id !== auteurId)
+}
+
+/** Statut court d'un résultat pas encore compté, ou null. */
+export function motStatut(resultat, groupe, nom) {
+  if (resultat.statut === 'conteste') return 'à revoir'
+  if (resultat.statut !== 'en_attente') return null
+  const auteur = groupe.joueurs.find((j) => j.user_id === resultat.saisi_par)?.id
+  const qui = attendus(campsDe(resultat).map((c) => c.joueurs), groupe.joueurs, auteur).map((j) => nom(j.id))
+  return qui.length > 2 ? 'en attente' : `en attente de ${enumerer(qui)}`
+}
+
+const sansMatch = { gagnes: 0, perdus: 0, nb: 0 }
+export const duelContre = (duels, moiId, autreId) => duels.find((d) => d.joueur_id === moiId && d.adversaire_id === autreId) ?? sansMatch
+
+/** L'adversaire de l'accueil : celui que j'affronte le plus (à égalité, le plus récent), sinon le premier de la liste. */
+export function rivalDe(duels, moiId, autres) {
+  const miens = duels.filter((d) => d.joueur_id === moiId && autres.some((j) => j.id === d.adversaire_id))
+    .sort((x, y) => y.nb - x.nb || (x.dernier < y.dernier ? 1 : -1))
+  return autres.find((j) => j.id === miens[0]?.adversaire_id) ?? autres[0] ?? null
+}
+
+export function titreDuel({ gagnes, perdus, nb }, nom) {
+  if (!nb) return 'Tout reste à faire.'
+  if (gagnes === perdus) return 'Balle au centre.'
+  return gagnes < perdus ? `${nom} mène de ${perdus - gagnes}. Tu laisses passer ça ?` : `Tu mènes de ${gagnes - perdus}. ${nom} le sait.`
+}

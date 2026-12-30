@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { droitsSurPerf, recordPrecedent, recordsParJoueur } from './regles.js'
+import { droitsSurPerf, recordActuel, recordsParJoueur } from './regles.js'
 
 const joueurs = [{ id: 'j1', user_id: 'u1' }, { id: 'j2', user_id: 'u2' }]
 const perf = (o = {}) => ({ id: 'p', joueur_id: 'j1', saisi_par: 'u1', statut: 'en_attente', preuve_chemin: null, preuve_par: null, ...o })
@@ -24,10 +24,9 @@ describe('historique', () => {
     { id: 'b', discipline_id: 'd', joueur_id: 'j2', nom: 'B', saisi_le: '2026-02-01', en_cours: true },
     { id: 'c', discipline_id: 'e', joueur_id: 'j2', nom: 'B', saisi_le: '2026-03-01', en_cours: true },
   ]
-  it('record précédent dans la même discipline', () => {
-    expect(recordPrecedent('b', h).id).toBe('a')
-    expect(recordPrecedent('a', h)).toBeNull()
-    expect(recordPrecedent('z', h)).toBeNull()
+  it('record en cours', () => {
+    expect(recordActuel(h, 'd').id).toBe('b')
+    expect(recordActuel(h, 'z')).toBeNull()
   })
   it('records détenus', () => {
     expect(recordsParJoueur(h)).toEqual([{ joueur_id: 'j2', nom: 'B', nb: 2 }])
