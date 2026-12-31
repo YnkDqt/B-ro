@@ -4,6 +4,9 @@ import { messageErreur } from '../noyau/erreurs.js'
 import { Btn, Erreur, Modal } from '../ui/atomes.jsx'
 import { lienInvitation, lienWhatsApp, texteInvitation } from './invitation.js'
 
+// Sur ordinateur, la fenêtre de partage du système peut geler le navigateur (vu dans Vivaldi) : réservé aux écrans tactiles.
+const PARTAGE = Boolean(navigator.share) && window.matchMedia('(pointer: coarse)').matches
+
 /** Le lien d'invitation, toujours visible, à envoyer par WhatsApp, à copier ou à partager. joueur : pote sans compte à qui il rendra ses matchs, ou null pour tout le monde. */
 export function ModaleInviter({ groupe, joueur, onFermer }) {
   const [lien, setLien] = useState(null)
@@ -46,7 +49,7 @@ export function ModaleInviter({ groupe, joueur, onFermer }) {
           <p className="lien-invitation">{lien}</p>
           <a className="btn btn--primaire" href={lienWhatsApp(texte, lien)} target="_blank" rel="noreferrer">Envoyer par WhatsApp</a>
           <Btn onClick={copier}>{copie ? 'Lien copié' : 'Copier le lien'}</Btn>
-          {navigator.share && <Btn onClick={partager}>Autre appli</Btn>}
+          {PARTAGE && <Btn onClick={partager}>Autre appli</Btn>}
         </div>
       )}
     </Modal>

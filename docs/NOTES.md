@@ -19,7 +19,7 @@ _Mis à jour : 31/12/2026, le lot « tout d'un coup » (SQL 17)._
 - Vercel : https://b-ro-psi.vercel.app (`dev` = production tant que `main` n'existe pas).
 
 ## En attente côté Ynk
-- 01 à 16 collés. Coller `17_bande.sql`, puis `99_tests_rls.sql` (« tout est vert »), **avant** de fusionner dans `dev`.
+- SQL 01 à 17 et 99 collés le 31/12/2026, « tout est vert ».
 - Essai sur son téléphone, puis inviter le cercle.
 
 ## Points d'attention
@@ -28,6 +28,7 @@ _Mis à jour : 31/12/2026, le lot « tout d'un coup » (SQL 17)._
 - Un match, un record ou un pari sans autre inscrit concerné compte d'office (colonne `auto`) ; son auteur peut l'effacer.
 - Compteurs : 2 à 8 camps ; coinche en points libres (pas de contrats calculés) ; règles à relire si une fédération les change (`src/jeux/regles.js`).
 - Tout est par groupe (accueil, journal, records, classement). Seuls « Moi » et « Tous tes groupes » dans le journal les réunissent ; un groupe quitté n'y apparaît plus.
+- Le partage du système (`navigator.share`) gèle Vivaldi sur ordinateur : réservé aux écrans tactiles.
 - Une séance de fléchettes en solo n'est en base qu'à la fin. Courbe de saison : 1000 dernières variations. Preuves supprimées par l'API Storage seulement.
 - iPhone pas testé. Toute table lue par une Edge Function doit avoir son `grant … to service_role`. Vérification JWT désactivée sur `notifier` (elle n'envoie que la file).
 
