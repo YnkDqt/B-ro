@@ -1,7 +1,7 @@
 // Mes records perso et mes chiffres, tous groupes réunis. Pur et testé.
 import { catalogue, cleNom, cleRecord } from '../records/catalogue.js'
 import { recordActuel } from '../records/regles.js'
-import { afficherValeur, bat } from '../records/valeurs.js'
+import { ecartEntre, memeMarque, passeDevant } from '../records/valeurs.js'
 import { campsDe, vainqueur } from '../resultats/regles.js'
 
 /**
@@ -23,10 +23,10 @@ export function recordsPerso({ disciplines, performances, userId }) {
     const essais = perfs.sort((x, y) => new Date(x.realise_le) - new Date(y.realise_le))
     const progression = []
     for (const p of essais) {
-      if (!progression.length || bat(p.valeur, progression.at(-1).valeur, record.sens)) progression.push(p)
+      if (!progression.length || passeDevant(p, progression.at(-1), record.sens)) progression.push(p)
     }
     const meilleure = progression.at(-1)
-    const memes = perfs.filter((p) => Number(p.valeur) === Number(meilleure.valeur))
+    const memes = perfs.filter((p) => memeMarque(p, meilleure))
     const photo = memes.find((p) => p.preuve_chemin && p.preuve_par === userId)?.preuve_chemin ?? null
     return { cle, record, meilleure, photo, progression, essais, connus: memes.map((p) => p.groupe_id) }
   }).sort((x, y) => new Date(y.meilleure.realise_le) - new Date(x.meilleure.realise_le))
@@ -46,17 +46,17 @@ export function aApporter(persos, groupe) {
 /** Où j'en suis face au record du groupe : « Record de Vacances », « À 1:20 de Léo », ou ce qui manque à ma marque pour prendre le record… nom : identifiant → nom. */
 export function situation(perso, { groupe, historique, moiId, nom }) {
   const actuel = recordActuel(historique, dansLeGroupe(perso, groupe)?.id)
-  const ici = perso.essais.find((p) => p.groupe_id === groupe.id && Number(p.valeur) === Number(perso.meilleure.valeur))
+  const ici = perso.essais.find((p) => p.groupe_id === groupe.id && memeMarque(p, perso.meilleure))
   if (ici?.statut === 'conteste') return `Refusé dans ${groupe.nom}, compte pour toi`
-  if (ici && (!actuel || bat(ici.valeur, actuel.valeur, perso.record.sens))) {
+  if (ici && (!actuel || passeDevant(ici, actuel, perso.record.sens))) {
     if (!ici.preuve_chemin) return `Il manque ta photo pour prendre le record de ${groupe.nom}`
     if (ici.statut === 'en_attente') return `Un pote doit confirmer pour le record de ${groupe.nom}`
   }
   if (!actuel) return `Pas encore de record dans ${groupe.nom}`
-  if (actuel.joueur_id === moiId && Number(actuel.valeur) === Number(perso.meilleure.valeur)) return `Record de ${groupe.nom}`
-  if (bat(perso.meilleure.valeur, actuel.valeur, perso.record.sens)) return `Mieux que le record de ${groupe.nom}`
-  const ecart = Math.round(Math.abs(perso.meilleure.valeur - actuel.valeur) * 1000) / 1000
-  return ecart ? `À ${afficherValeur(ecart, perso.record)} de ${nom(actuel.joueur_id)}` : `Même marque que ${nom(actuel.joueur_id)}`
+  if (actuel.joueur_id === moiId && memeMarque(actuel, perso.meilleure)) return `Record de ${groupe.nom}`
+  if (passeDevant(perso.meilleure, actuel, perso.record.sens)) return `Mieux que le record de ${groupe.nom}`
+  const ecart = ecartEntre(perso.meilleure, actuel, perso.record)
+  return ecart ? `À ${ecart} de ${nom(actuel.joueur_id)}` : `Même marque que ${nom(actuel.joueur_id)}`
 }
 
 const plusGrand = (liste, note) => liste.reduce((haut, x) => (note(x) > (haut ? note(haut) : 0) ? x : haut), null)

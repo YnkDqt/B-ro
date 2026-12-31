@@ -687,6 +687,18 @@ begin
     if sqlerrm <> 'valeur_invalide' then raise; end if; end;
   begin perform public.saisir_performance(g, trail, m, 60, null, null, 41, null); raise exception 'ÉCHEC trail_incomplet'; exception when raise_exception then
     if sqlerrm <> 'valeur_invalide' then raise; end if; end;
+  begin perform public.saisir_performance(g, gain, m, 60, null, null, null, null, 3600); raise exception 'ÉCHEC trail_temps_seul'; exception when raise_exception then
+    if sqlerrm <> 'valeur_invalide' then raise; end if; end;
+  -- À effort égal, le temps départage : sans temps, 6 h, puis 7 h (ne prend rien), 5 h ; un plus gros effort passe devant même plus lent.
+  for i in 1..5 loop
+    perform public.saisir_performance(g, trail, case when i % 2 = 0 then l else m end, 0, null, null, case when i = 5 then 42 else 41 end, 1915, (array[21600, 25200, 18000, 18000, 36000])[i]);
+  end loop;
+  reset role;
+  update public.performances p set statut = 'confirme', preuve_chemin = g || '/t' || p.id || '.jpg', saisi_le = now() - (case when p.duree_s is null then 9 when p.duree_s = 21600 then 8 when p.duree_s = 25200 then 7 when p.distance_km = 42 then 5 else 6 end) * interval '1 hour'
+    where p.discipline_id = trail;
+  set local role authenticated;
+  if (select string_agg(coalesce(duree_s::text, '-') || case when en_cours then '*' else '' end, ' ' order by saisi_le) from public.v_records_historique where discipline_id = trail)
+    <> '- 21600 18000 36000*' then raise exception 'ÉCHEC trail_temps'; end if;
 
   -- Objectifs : deux paliers, le meilleur seul compte, une fois ; sans preuve, rien.
   perform public.proposer_objectif(g, dix, 3300, 10);

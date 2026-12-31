@@ -29,9 +29,9 @@ export async function adressePreuve(chemin) {
 export async function chargerPerformances(groupeId) {
   const [perfs, historique, champions] = await Promise.all([
     supabase.from('performances')
-      .select('id, discipline_id, joueur_id, valeur, distance_km, denivele_m, realise_le, saisi_par, saisi_le, statut, motif, auto, preuve_chemin, preuve_par, confirme_par')
+      .select('id, discipline_id, joueur_id, valeur, distance_km, denivele_m, duree_s, realise_le, saisi_par, saisi_le, statut, motif, auto, preuve_chemin, preuve_par, confirme_par')
       .eq('groupe_id', groupeId).neq('statut', 'annule').order('saisi_le', { ascending: false }).limit(50),
-    supabase.from('v_records_historique').select('id, discipline_id, joueur_id, nom, valeur, distance_km, denivele_m, unite, realise_le, saisi_le, en_cours')
+    supabase.from('v_records_historique').select('id, discipline_id, joueur_id, nom, valeur, distance_km, denivele_m, duree_s, unite, realise_le, saisi_le, en_cours')
       .eq('groupe_id', groupeId).order('saisi_le', { ascending: false }),
     supabase.from('v_champions').select('saison, joueur_id, nom, total').eq('groupe_id', groupeId).order('saison', { ascending: false }),
   ])
@@ -47,10 +47,10 @@ export async function cheminsDeMesPreuves(userId) {
   return (data ?? []).map((p) => p.preuve_chemin).filter(Boolean)
 }
 
-/** marque : { valeur }, et { distance_km, denivele_m } pour un trail. */
+/** marque : { valeur }, et { distance_km, denivele_m, duree_s } pour un trail. */
 export const saisirPerformance = (groupeId, disciplineId, joueurId, marque, realiseLe, preuve) => rpc('saisir_performance', {
   p_groupe: groupeId, p_discipline: disciplineId, p_joueur: joueurId, p_valeur: marque.valeur, p_realise_le: realiseLe, p_preuve: preuve,
-  p_distance: marque.distance_km ?? null, p_denivele: marque.denivele_m ?? null,
+  p_distance: marque.distance_km ?? null, p_denivele: marque.denivele_m ?? null, p_duree: marque.duree_s ?? null,
 })
 export const ajouterPreuve = (id, chemin) => rpc('ajouter_preuve', { p_perf: id, p_chemin: chemin })
 export const retirerPreuve = (id) => rpc('retirer_preuve', { p_perf: id })

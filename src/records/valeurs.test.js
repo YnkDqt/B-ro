@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { afficherValeur, bat, detailTrail, lireNombre, trailSaisi, valeurSaisie } from './valeurs.js'
+import { afficherValeur, bat, detailTrail, ecartEntre, lireNombre, passeDevant, trailSaisi, valeurSaisie } from './valeurs.js'
 
 const temps = { unite: 'temps' }
 
@@ -21,12 +21,28 @@ describe('valeurs', () => {
   })
   it('lit un trail : distance et dénivelé donnent le km-effort', () => {
     const marque = trailSaisi({ km: '41', deniv: '1 915' })
-    expect(marque).toEqual({ valeur: 60.15, distance_km: 41, denivele_m: 1915 })
+    expect(marque).toEqual({ valeur: 60.15, distance_km: 41, denivele_m: 1915, duree_s: null })
     expect(detailTrail(marque)).toBe('41\u00a0km, 1\u202f915\u00a0m\u00a0D+')
     expect(detailTrail({ valeur: 60 })).toBeNull()
     expect(valeurSaisie({ km: '10,5' }, { unite: 'points', suffixe: 'km-effort' })).toBe(10.5)
     expect(trailSaisi({ km: '', deniv: '1915' })).toBeNull()
     expect(trailSaisi({ km: '41', deniv: '19,15' })).toBeNull()
+  })
+  it('lit le temps d’un trail, facultatif', () => {
+    const marque = trailSaisi({ km: '41', deniv: '1915', h: '6', m: '12', s: '' })
+    expect(marque.duree_s).toBe(22320)
+    expect(detailTrail(marque)).toBe('41\u00a0km, 1\u202f915\u00a0m\u00a0D+ en\u00a06:12:00')
+    expect(trailSaisi({ km: '41', deniv: '', h: '', m: '' }).duree_s).toBeNull()
+    expect(trailSaisi({ km: '41', deniv: '', h: '6..' })).toBeNull()
+  })
+  it('départage au temps à effort égal seulement', () => {
+    const marque = (valeur, duree_s) => ({ valeur, duree_s })
+    const devant = (a, b) => passeDevant(a, b, 'max')
+    expect([devant(marque(60, 100), marque(60, 200)), devant(marque(60, 200), marque(60, 100)), devant(marque(60, 100), marque(60, 100))]).toEqual([true, false, false])
+    expect([devant(marque(60, 100), marque(60, null)), devant(marque(60, null), marque(60, 100)), devant(marque(61, null), marque(60, 100))]).toEqual([true, false, true])
+    const trail = { unite: 'points', suffixe: 'km-effort' }
+    expect([ecartEntre(marque(60, 3900), marque(60, 3600), trail), ecartEntre(marque(61, 1), marque(60, 1), trail), ecartEntre(marque(60, null), marque(60, 1), trail)])
+      .toEqual(['5:00', '1\u00a0km-effort', null])
   })
   it('affiche', () => {
     expect(afficherValeur(1308, temps)).toBe('21:48')

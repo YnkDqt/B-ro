@@ -18,7 +18,7 @@ _Mis à jour : 31/12/2026, records en distance et dénivelé (SQL 18)._
 - **Revoir un match (31/12)**, sans SQL : le détail d'un match compté dans l'app donne un résumé par camp (moyenne, meilleur tour, ce qui restait) et le tour par tour, anciens matchs compris.
 - **Voix aux fléchettes (31/12)**, sans SQL : arbitre enregistré, homme ou femme (Kokoro, voix de synthèse libre, fabriquée par `scripts/voix`), « Game on », scores, « You require », fin de manche et de match, pique au hasard sur un raté, public. Choix par compte, dans la partie ou les Réglages. Sons validés par Ynk.
 - **Historique aux fléchettes (31/12)**, sans SQL : moyenne par match (courbe), meilleur tour, 180, plus haute fin, dans « Moi » (tous groupes) et chez un pote (groupe commun).
-- **Trail (31/12)**, SQL 18 : un record dont l'unité est « km-effort » se note en distance et dénivelé ; classement au km-effort (distance + 1 km par 100 m de montée), calculé en base ; les deux chiffres restent affichés.
+- **Trail (31/12)**, SQL 18 : un record dont l'unité est « km-effort » se note en distance et dénivelé ; classement au km-effort (distance + 1 km par 100 m de montée), calculé en base ; les deux chiffres restent affichés. Temps facultatif : à effort égal, le plus rapide prend le record ; sans temps, on passe derrière.
 - SQL 01 à 18 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
 - Vercel : https://b-ro-psi.vercel.app (`dev` = production tant que `main` n'existe pas).
 
