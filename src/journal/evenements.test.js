@@ -22,17 +22,18 @@ describe('journal', () => {
   })
   it('mélange tout, du plus récent au plus ancien, par jour', () => {
     const groupe = {
-      joueurs: [{ id: 'm', user_id: 'u1', nom: 'Ynk' }, { id: 'l', user_id: null, nom: 'Léo' }], disciplines: [{ id: 'd', nom: 'Sieste', unite: 'temps', sens: 'max' }],
+      id: 'g', joueurs: [{ id: 'm', user_id: 'u1', nom: 'Ynk' }, { id: 'l', user_id: null, nom: 'Léo' }], disciplines: [{ id: 'd', nom: 'Sieste', unite: 'temps', sens: 'max' }],
       membres: [{ user_id: 'u1', statut: 'actif', rejoint_le: '2026-12-01T10:00:00Z' }],
     }
     const donnees = {
       resultats: [duo('m', 'l', 10, 8, '2026-12-05T10:00:00Z')], performances: [{ id: 'p', joueur_id: 'l', saisi_le: '2026-12-05T12:00:00Z' }], historique: [{ id: 'p' }],
+      annuels: [{ user_id: 'u1', id: 'a', annee: 2026, genre: 'total', nom: 'Courir', cible: 100, suffixe: 'km', unite: 'points', cree_le: '2026-12-02T10:00:00Z', atteint_le: '2026-12-06T10:00:00Z', groupes: ['g'] }, { user_id: 'u1', id: 'b', groupes: [] }],
       atteints: [], objectifs: [], paris: [{ id: 'q', question: 'Pluie ?', options: ['Oui', 'Non'], statut: 'resolu', gagnante: 2, cree_par: 'u1', cree_le: '2026-12-04T10:00:00Z' }],
       defis: [{ id: 'f', discipline_id: 'd', auteur_id: 'm', cible_id: 'l', etat: 'en_cours', cree_le: '2026-12-03T10:00:00Z' }], soiree: null,
     }
     const liste = evenements({ groupe, donnees, moiId: 'm' })
-    expect(liste.map((e) => e.titre)).toEqual(['Record pour Léo', 'Un de plus pour toi', 'Pluie ?', 'Tu défies Léo', 'Te voilà dans la bande'])
-    expect(liste[2].texte).toBe('Pari terminé : Non.')
-    expect(parJour(liste, new Date('2026-12-05T20:00:00Z')).map((j) => j.liste.length)).toEqual([2, 1, 1, 1])
+    expect(liste.map((e) => e.titre)).toEqual(['Objectif 2026 tenu pour toi', 'Record pour Léo', 'Un de plus pour toi', 'Pluie ?', 'Tu défies Léo', 'Tu t’engages pour 2026', 'Te voilà dans la bande'])
+    expect(liste[3].texte).toBe('Pari terminé : Non.')
+    expect(parJour(liste.slice(1), new Date('2026-12-05T20:00:00Z')).map((j) => j.liste.length)).toEqual([2, 1, 1, 1, 1])
   })
 })

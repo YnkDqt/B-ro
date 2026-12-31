@@ -5,8 +5,8 @@ import { Btn, Erreur } from '../ui/atomes.jsx'
 import { Jeton } from '../ui/joueur.jsx'
 import { droitsObjectif, phraseObjectif } from './regles.js'
 
-/** Objectifs maison du groupe, ou d'un seul record. */
-export function ListeObjectifs({ app, disciplineId, titre = 'Vos objectifs' }) {
+/** Objectifs à points du groupe, ou d'un seul record. */
+export function ListeObjectifs({ app, disciplineId, titre = 'Objectifs à points' }) {
   const { groupe, moi, userId, donnees, allerA, recharger } = app
   const { agir, erreur, occupe } = useAction(recharger)
   const objectifs = donnees.objectifs.filter((o) => !disciplineId || o.discipline_id === disciplineId)

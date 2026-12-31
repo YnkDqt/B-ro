@@ -221,6 +221,15 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .fiche__tete .gros { font-size: 112px; line-height: 0.85; }
 .fiche__tete .gros--long { font-size: 72px; }
 
+/* ---------- Objectifs de l'année ---------- */
+.annuel { width: 100%; gap: var(--e2); }
+.annuel__haut { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); }
+.annuel__haut b { min-width: 0; overflow-wrap: anywhere; }
+.annuel .gros { font-size: 30px; }
+.modale .annuel { padding: 0; }
+.jauge { height: 14px; background: var(--surface-2); overflow: hidden; }
+.jauge > span { display: block; height: 100%; background: var(--j); clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+
 /* ---------- Classement ---------- */
 .rangs { display: flex; flex-direction: column; gap: 6px; }
 .rang { position: relative; height: 56px; width: 100%; background: var(--surface); overflow: hidden; border-radius: var(--rayon); }

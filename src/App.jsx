@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
+import { PageAnnee } from './annee/PageAnnee.jsx'
+import { PageFixer } from './annee/PageFixer.jsx'
 import { PageClassement } from './classements/PageClassement.jsx'
 import { ChoixPseudo } from './compte/ChoixPseudo.jsx'
 import { Compte } from './compte/Compte.jsx'
@@ -64,7 +66,7 @@ if (CODE_INVITATION) window.history.replaceState(null, '', window.location.pathn
 
 // Pages qui vivent des données du groupe. Chacune reçoit « app » (groupe, moi, donnees, allerA…) et ses paramètres.
 const PAGES_GROUPE = {
-  accueil: PageAccueil, journal: PageJournal, records: PageMur, fiche: PageFiche, classement: PageClassement, bande: PageBande, pote: PagePote, moi: PageMoi,
+  accueil: PageAccueil, journal: PageJournal, records: PageMur, fiche: PageFiche, classement: PageClassement, bande: PageBande, pote: PagePote, moi: PageMoi, annee: PageAnnee, fixer: PageFixer,
   jouer: PageJouer, match: PageMatch, record: PageRecord, marque: PageMarque, defi: PageDefi, pari: PagePari,
   paris: PageParis, objectif: PageObjectif, objectifs: PageObjectifs, bravo: PageBravo, groupe: PageGroupe,
   jeux: PageJeux, jeu: PageJeu, compter: PageCompter, partie: PagePartie,

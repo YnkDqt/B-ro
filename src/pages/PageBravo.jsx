@@ -2,7 +2,7 @@ import { joueurDe } from '../groupes/joueurs.js'
 import { Btn } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
 
-/** Plein écran après chaque chose racontée. params : { joueurId, sur, gros, titre, texte, bonus, mot, vers, versParams }. */
+/** Plein écran après chaque chose racontée. params : { joueurId, sur, gros, titre, texte, bonus, tenu, mot, vers, versParams }. */
 export function PageBravo({ app, params: p }) {
   return (
     <div className="bravo" style={styleJoueur(joueurDe(app.groupe, p.joueurId))}>
@@ -11,6 +11,7 @@ export function PageBravo({ app, params: p }) {
         <span className={`gros${String(p.gros ?? '').length > 6 ? ' gros--long' : ''}`}>{p.gros}</span>
         <h1>{p.titre}</h1>
         {p.bonus > 0 && <p><b>Objectif atteint : +{p.bonus} points dans la saison.</b></p>}
+        {p.tenu && <p><b>Objectif de l’année tenu : {p.tenu}.</b></p>}
         <p>{p.texte}</p>
       </div>
       <div className="pile">

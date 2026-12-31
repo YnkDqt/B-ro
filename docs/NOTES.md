@@ -1,6 +1,6 @@
 # B/ro : état actuel
 
-_Mis à jour : 30/12/2026, journal, plusieurs groupes, espace « Moi »._
+_Mis à jour : 31/12/2026, objectifs perso de l'année._
 
 ## Fait
 - V1 du 05/12 : comptes, groupes, matchs confirmés, Elo en base, records avec preuve privée, soirées, défis, paris, gages, notifications push (vérifiées sur Android), export et suppression de compte.
@@ -9,15 +9,16 @@ _Mis à jour : 30/12/2026, journal, plusieurs groupes, espace « Moi »._
   - Potes sans compte : on écrit leurs noms, ils jouent tout de suite. Un lien à leur nom (ou « c'est moi » après un lien général) leur rend leur historique.
   - Records libres : nom, catégorie, unité, sens (le plus petit ou le plus grand gagne) ; idées toutes prêtes (course, muscles, jeux, bêtises).
   - Une couleur par personne. Notice « Comment on compte les points ? ».
-  - Objectifs maison : bonus ajouté à la saison, une fois par saison, avec photo.
+  - Objectifs à points : bonus ajouté à la saison, une fois par saison, avec photo.
 - **Une appli pour jouer à tout (30/12)** : 20 jeux avec règles résumées et sourcées, « Nos règles » par groupe, et compteurs en direct (501, 301, cricket, sets, mènes, belote, tarot, Uno, Skyjo, yams, mölkky, bowling, points libres). La partie est en base : on la reprend, ou on la suit depuis un autre téléphone. Page « Réglages » unique (jeux, records et catégories, objectifs, groupe). Retrait d'un pote en un geste, avec « Annuler ».
 - **Retours du 30/12, 17 h** : fléchettes saisies une par une et suivies en direct ; accueil refait autour de « On joue à quoi ? » et du journal du groupe ; le duel n'apparaît qu'après un vrai match ; groupes archivables (lecture seule) et « Refaire une édition » (mêmes potes, scores à zéro) ; un jeu ou un record retiré sans avoir servi est vraiment supprimé.
 - **Espace « Moi » (30/12)** : meilleure marque et progression par record, écart avec le groupe, matchs, série, victime et bête noire, tous groupes réunis. Dans un groupe rejoint depuis moins de 14 jours, l'accueil propose d'y apporter ses records (photo copiée si on l'a prise soi-même). Aucun SQL.
-- SQL 01 à 15 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
+- **Objectifs de l'année (31/12)** : `src/annee`, SQL 16. Marque (suivie depuis les performances de tous ses groupes), total ou une fois ; partage par groupe, barre et rythme, présents sur l'accueil, « Moi », la fiche d'un pote et le journal. Dès décembre, on prépare l'année suivante.
+- SQL 01 à 16 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
 - Vercel : https://b-ro-psi.vercel.app (`dev` = production tant que `main` n'existe pas).
 
 ## En attente côté Ynk
-- 01 à 15 et 99 collés, verts le 30/12. Rien à coller.
+- 01 à 15 collés. Coller `16_objectifs_perso.sql`, puis `99_tests_rls.sql` (« tout est vert »), **avant** de fusionner dans `dev`.
 - Essai sur son téléphone, puis inviter le cercle.
 
 ## Points d'attention
