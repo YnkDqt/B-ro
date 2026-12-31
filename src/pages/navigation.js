@@ -9,8 +9,8 @@ export const ENTREES = [
 export const PAGE_DEPART = 'accueil'
 
 // Pages ouvertes depuis une autre. Les saisies prennent tout l'écran du téléphone, sans barre du bas.
-const DETAILS = ['bande', 'fiche', 'pote', 'moi', 'annee', 'profil', 'compte', 'groupe', 'paris', 'objectif', 'objectifs', 'jeux', 'jeu', 'reglages', 'reglerJeux', 'reglerRecords']
-const SAISIES = ['jouer', 'match', 'record', 'marque', 'defi', 'pari', 'bravo', 'compter', 'partie', 'fixer']
+const DETAILS = ['bande', 'fiche', 'pote', 'moi', 'annee', 'bilan', 'profil', 'compte', 'groupe', 'paris', 'objectif', 'objectifs', 'jeux', 'jeu', 'reglages', 'reglerJeux', 'reglerRecords']
+const SAISIES = ['jouer', 'match', 'record', 'marque', 'defi', 'pari', 'bravo', 'compter', 'partie', 'fixer', 'entrainement']
 export const PAGES = [...new Set([...ENTREES.map((e) => e.id), ...DETAILS, ...SAISIES])]
 
 /** Entrées en plus sur ordinateur, où la place ne manque pas. */

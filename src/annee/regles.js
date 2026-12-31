@@ -66,6 +66,30 @@ export function avancement(o, maintenant = new Date()) {
   }
 }
 
+/** Points à relier : { points, repere } ; null s'il n'y en a pas deux. etapes : [{ le, valeur }] venues de la base. Un total se compare au rythme de l'année, une marque à sa cible. */
+export function courbeAnnuel(o, etapes, maintenant = new Date()) {
+  if (uneFois(o) || etapes.length === 0) return null
+  const [debut, fin] = [new Date(o.annee, 0, 1).getTime(), new Date(o.annee + 1, 0, 1).getTime() - 1]
+  const cible = Number(o.cible)
+  const faits = etapes.map((e) => ({ x: new Date(e.le).getTime(), y: Number(e.valeur) }))
+  if (o.genre === 'total') return { points: [{ x: debut, y: 0 }, ...faits], repere: { nom: 'le bon rythme', points: [{ x: debut, y: 0 }, { x: fin, y: cible }] } }
+  const avant = o.depart !== null && Number(o.depart) !== faits[0].y ? [{ x: debut, y: Number(o.depart) }] : []
+  const points = [...avant, ...faits]
+  if (points.length < 2) return null
+  return { points, repere: { nom: 'l’objectif', points: [{ x: points[0].x, y: cible }, { x: Math.min(maintenant.getTime(), fin), y: cible }] } }
+}
+
+const SANS_NOUVELLE = 30 * 86400000
+
+/** Mon total de l'année laissé de côté depuis un mois, ou undefined. avancees : [{ objectif_id, le }], la plus récente d'abord. */
+export function aRappeler(objectifs, avancees, maintenant = new Date()) {
+  return objectifs.find((o) => {
+    if (o.genre !== 'total' || uneFois(o) || o.atteint_le || o.annee !== maintenant.getFullYear()) return false
+    const dernier = Math.max(new Date(o.annee, 0, 1), new Date(o.cree_le), new Date(avancees.find((a) => a.objectif_id === o.id)?.le ?? 0))
+    return maintenant - dernier > SANS_NOUVELLE
+  })
+}
+
 /** Message si cet objectif ne peut pas être créé, sinon null. meilleure : ma meilleure marque actuelle, ou undefined. */
 export function erreurAnnuel({ genre, nom, cible, suffixe, sens }, meilleure, existants) {
   if (genre === 'marque' && !nom) return 'Choisis un record.'

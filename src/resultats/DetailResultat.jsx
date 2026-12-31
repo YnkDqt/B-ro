@@ -6,7 +6,7 @@ import { ilYA } from '../noyau/temps.js'
 import { Btn, Erreur, Modal } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
 import { FormulaireContester } from './FormulaireContester.jsx'
-import { motStatut } from './phrases.js'
+import { motStatut, revancheDe } from './phrases.js'
 import { texteRang } from './places.js'
 import { campsDe, droitsSur } from './regles.js'
 import { useAction } from '../noyau/useAction.js'
@@ -21,6 +21,7 @@ export function DetailResultat({ resultat: r, app, onFermer }) {
   const camps = campsDe(r).sort((a, b) => a.rang - b.rang)
   const delta = (joueurId) => donnees.variations.find((v) => v.resultat_id === r.id && v.joueur_id === joueurId)?.delta
   const statut = motStatut(r, groupe, nom)
+  const rejouable = !groupe.archive_le && groupe.disciplines.some((d) => d.id === r.discipline_id && !d.archivee) && camps.every((c) => c.joueurs.every((id) => joueurDe(groupe, id)?.actif))
   const auteur = groupe.joueurs.find((j) => j.user_id === r.saisi_par)
 
   return (
@@ -46,6 +47,7 @@ export function DetailResultat({ resultat: r, app, onFermer }) {
         <div className="pile">
           {droits.peutConfirmer && <Btn variante="primaire" disabled={occupe} onClick={() => agir(confirmerResultat(r.id))}>Oui, c’est vrai</Btn>}
           {droits.peutConfirmer && <Btn onClick={() => setContester(true)}>Non, à revoir</Btn>}
+          {rejouable && <Btn onClick={() => { const v = revancheDe(r.discipline_id, camps); allerA('compter', v.page === 'compter' ? v.params : { jeu: r.discipline_id, camps: [v.params.a, v.params.b] }) }}>Revanche</Btn>}
           <Btn onClick={onFermer}>Fermer</Btn>
           {droits.peutCorriger && <Btn variante="lien" onClick={() => allerA('match', { corriger: r.id })}>Corriger ce match</Btn>}
           {droits.peutAnnuler && <Btn variante="danger" disabled={occupe} onClick={() => agir(annulerResultat(r.id))}>Effacer ce match</Btn>}

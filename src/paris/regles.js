@@ -58,6 +58,24 @@ export function droitsDefi(defi, monJoueurId) {
   }
 }
 
+/** Défis lancés ensemble à toute la bande : même auteur, même instant. Un défi seul est son propre lot. */
+export const lotDe = (defis, defi) => defis.filter((d) => d.auteur_id === defi.auteur_id && d.cree_le === defi.cree_le)
+
+/** Un élément par défi à montrer : { defi, lot }. Un lot n'apparaît qu'une fois ; si j'en fais partie, je ne vois que le mien (lot null). */
+export function defisAMontrer(defis, monJoueurId) {
+  return defis.flatMap((defi) => {
+    const lot = lotDe(defis, defi)
+    if (lot.length === 1) return [{ defi, lot: null }]
+    const mien = lot.find((d) => d.cible_id === monJoueurId)
+    if (mien) return mien === defi ? [{ defi, lot: null }] : []
+    return lot[0] === defi ? [{ defi, lot }] : []
+  })
+}
+
+/** Où noter ce qu'un défi attend : une marque ou un match. */
+export const pageNoter = (defi, discipline) => (discipline.unite
+  ? ['marque', { record: discipline }] : ['match', { a: [defi.auteur_id], b: [defi.cible_id], jeu: discipline.id }])
+
 /** Gages encore dus, les miens d'abord. */
 export function gagesDus(gages, monJoueurId) {
   return gages.filter((g) => !g.honore)

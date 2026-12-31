@@ -1,9 +1,12 @@
 import { joueurDe, nommer } from '../groupes/joueurs.js'
 import { accepterObjectif, retirerObjectif } from '../noyau/base-objectifs.js'
 import { useAction } from '../noyau/useAction.js'
+import { afficherValeur } from '../records/valeurs.js'
 import { Btn, Erreur } from '../ui/atomes.jsx'
-import { Jeton } from '../ui/joueur.jsx'
-import { droitsObjectif, phraseObjectif } from './regles.js'
+import { styleJoueur } from '../ui/couleurs.js'
+import { droitsObjectif, phraseObjectif, progressionObjectif } from './regles.js'
+
+const NB_BARRES = 3
 
 /** Objectifs à points du groupe, ou d'un seul record. */
 export function ListeObjectifs({ app, disciplineId, titre = 'Objectifs à points' }) {
@@ -29,7 +32,12 @@ export function ListeObjectifs({ app, disciplineId, titre = 'Objectifs à points
               </span></span>
               <span className="gros">+{o.points}</span>
             </div>
-            {reussis.length > 0 && <div className="rangee">{reussis.map((a) => <Jeton key={a.joueur_id} joueur={joueurDe(groupe, a.joueur_id)} />)}</div>}
+            {o.accepte_le && progressionObjectif(o, discipline, donnees.marques, donnees.atteints).filter((p, i) => i < NB_BARRES || p.joueurId === moi.id).map((p) => (
+              <div key={p.joueurId} className="annuel" style={styleJoueur(joueurDe(groupe, p.joueurId))}>
+                <span className="annuel__haut"><span><b>{nommer(groupe, moi.id, 'Toi')(p.joueurId)}</b> <span className="discret">{p.reussi ? 'réussi' : p.part === 1 ? 'fait, reste la photo ou la confirmation' : `${Math.floor(p.part * 100)}\u00a0%`}</span></span><b>{afficherValeur(p.valeur, discipline)}</b></span>
+                <span className="jauge" aria-hidden="true"><span style={{ width: `${p.part * 100}%` }} /></span>
+              </div>
+            ))}
             <div className="rangee">
               {droits.peutAccepter && <Btn variante="primaire" disabled={occupe} onClick={() => agir(accepterObjectif(o.id))}>D’accord</Btn>}
               {droits.peutRetirer && <Btn variante="danger" disabled={occupe} onClick={() => agir(retirerObjectif(o.id))}>{o.accepte_le ? 'Retirer' : 'Écarter'}</Btn>}

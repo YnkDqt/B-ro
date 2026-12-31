@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ApercuAnnee } from '../annee/ApercuAnnee.jsx'
+import { anneeDuBilan } from '../bilan/regles.js'
 import { joueursActifs } from '../groupes/joueurs.js'
 import { ReprendrePote } from '../groupes/ReprendrePote.jsx'
 import { tousLesJeux } from '../jeux/catalogue.js'
@@ -37,6 +38,7 @@ export function PageAccueil({ app }) {
   const tenus = donnees.historique.filter((h) => h.en_cours).slice(0, 3).map((h) => records.find((r) => r.id === h.discipline_id)).filter(Boolean)
   const libres = records.filter((r) => !recordActuel(donnees.historique, r.id)).slice(0, tenus.length ? 2 : 3)
   const jeux = tousLesJeux(groupe.disciplines, donnees.resultats).filter((j) => !j.idee).slice(0, NB_JEUX)
+  const bilan = anneeDuBilan()
   const detail = ouvert && (ouvert.genre === 'match' ? donnees.resultats : donnees.performances).find((x) => x.id === ouvert.id)
 
   return (
@@ -84,6 +86,13 @@ export function PageAccueil({ app }) {
               </div>
               <p className="fort">{titreDuel(duel, rival.nom)}</p>
             </>
+          )}
+          {bilan && donnees.resultats.length > 0 && (
+            <div className="carte">
+              <span className="carte__titre">{groupe.nom} en {bilan}</span>
+              <p className="discret">Qui a tout gagné, le duel de l’année, vos records.</p>
+              <Btn onClick={() => allerA('bilan', { annee: bilan })}>Voir le bilan</Btn>
+            </div>
           )}
           <ApercuAnnee app={app} />
           <h2>{tenus.length ? 'Les derniers records' : 'Records à prendre'}</h2>

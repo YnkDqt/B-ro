@@ -14,7 +14,7 @@ export async function listerMesGroupes(userId) {
 /** Tout ce qu'il faut pour afficher un groupe : membres, joueurs, disciplines. */
 export async function chargerGroupe(groupeId) {
   const [membres, joueurs, disciplines] = await Promise.all([
-    supabase.from('membres').select('user_id, role, statut, rejoint_le').eq('groupe_id', groupeId),
+    supabase.from('membres').select('user_id, role, statut, rejoint_le, parti_seul').eq('groupe_id', groupeId),
     supabase.from('v_joueurs').select('id, user_id, nom, invite, actif, couleur').eq('groupe_id', groupeId),
     supabase.from('disciplines').select('id, nom, score_victoire, archivee, mode, unite, categorie, sens, suffixe, regles, modele').eq('groupe_id', groupeId).order('nom'),
   ])
@@ -34,11 +34,13 @@ export const remettrePote = (joueurId) => rpc('remettre_pote', { p_joueur: joueu
 export const reprendrePote = (joueurId) => rpc('reprendre_pote', { p_joueur: joueurId })
 export const changerCouleur = (joueurId, couleur) => rpc('changer_couleur', { p_joueur: joueurId, p_couleur: couleur })
 export const retirerMembre = (groupeId, userId) => rpc('retirer_membre', { p_groupe: groupeId, p_user: userId })
+/** Rend son accès à un inscrit que j'ai retiré (pas à qui est parti de lui-même). */
+export const reintegrerMembre = (groupeId, userId) => rpc('reintegrer_membre', { p_groupe: groupeId, p_user: userId })
 export const quitterGroupe = (groupeId) => rpc('quitter_groupe', { p_groupe: groupeId })
 
 export const archiverGroupe = (groupeId, archive) => rpc('archiver_groupe', { p_groupe: groupeId, p_archive: archive })
-/** Nouveau groupe avec les mêmes potes, jeux et records, sans les scores. Renvoie son identifiant. */
-export const refaireGroupe = (groupeId, nom, archiver) => rpc('refaire_groupe', { p_groupe: groupeId, p_nom: nom, p_archiver: archiver })
+/** Nouveau groupe avec les mêmes potes, jeux et records, sans les scores ; objectifs : reprendre aussi ceux à points. Renvoie son identifiant. */
+export const refaireGroupe = (groupeId, nom, archiver, objectifs) => rpc('refaire_groupe', { p_groupe: groupeId, p_nom: nom, p_archiver: archiver, p_objectifs: objectifs })
 
 export async function renommerGroupe(groupeId, nom) {
   const { error } = await supabase.from('groupes').update({ nom }).eq('id', groupeId)

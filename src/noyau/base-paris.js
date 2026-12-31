@@ -4,9 +4,9 @@ import { rpc, supabase } from './supabase.js'
 export async function chargerParisDefis(groupeId) {
   const [paris, defis, gages] = await Promise.all([
     supabase.from('paris').select('id, question, options, gage, cree_par, cree_le, ferme_le, statut, gagnante, resolu_par')
-      .eq('groupe_id', groupeId).neq('statut', 'annule').order('cree_le', { ascending: false }).limit(40),
+      .eq('groupe_id', groupeId).neq('statut', 'annule').order('cree_le', { ascending: false }).limit(100),
     supabase.from('v_defis').select('id, discipline_id, auteur_id, cible_id, valeur, message, gage, limite, cree_le, etat, debiteur_id')
-      .eq('groupe_id', groupeId).not('etat', 'in', '(annule,refuse)').order('cree_le', { ascending: false }).limit(40),
+      .eq('groupe_id', groupeId).not('etat', 'in', '(annule,refuse)').order('cree_le', { ascending: false }).limit(100),
     supabase.from('v_gages').select('source, source_id, joueur_id, gage, sujet, honore, le')
       .eq('groupe_id', groupeId).order('le', { ascending: false }).limit(60),
   ])
@@ -33,6 +33,10 @@ export const lancerDefi = (groupeId, { disciplineId, cibleId, limite, valeur, ga
     p_groupe: groupeId, p_discipline: disciplineId, p_cible: cibleId, p_limite: limite,
     p_valeur: valeur ?? null, p_gage: gage || null,
   })
+/** Le même défi à tous les autres, d'un coup. */
+export const lancerDefiBande = (groupeId, { disciplineId, limite, valeur, gage }) =>
+  rpc('lancer_defi_bande', { p_groupe: groupeId, p_discipline: disciplineId, p_limite: limite, p_valeur: valeur ?? null, p_gage: gage || null })
+export const annulerDefiBande = (defiId) => rpc('annuler_defi_bande', { p_defi: defiId })
 export const repondreDefi = (defiId, accepte) => rpc('repondre_defi', { p_defi: defiId, p_accepte: accepte })
 export const annulerDefi = (defiId) => rpc('annuler_defi', { p_defi: defiId })
 export const honorerGage = (source, id, joueurId) => rpc('honorer_gage', { p_source: source, p_id: id, p_joueur: joueurId })

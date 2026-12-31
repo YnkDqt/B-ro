@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
--- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 16).
--- À jouer après 01 à 16. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 17).
+-- À jouer après 01 à 17. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -969,6 +969,112 @@ do $$ begin
   perform public.creer_objectif_perso(extract(year from now() at time zone 'Europe/Paris')::int, 'total', 'Intrus', 1, 'points', 'max', null, current_setting('test.g')::uuid);
   raise exception 'ÉCHEC perso_partage_etranger';
 exception when raise_exception then if sqlerrm <> 'pas_membre' then raise; end if; end $$;
+-- ===== 17 : mots, courbe, entraînements, défi à toute la bande, retour dans le groupe =====
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$
+declare o uuid := current_setting('test.op')::uuid; g uuid := current_setting('test.g')::uuid; c uuid;
+begin
+  if (select array_agg(valeur) from public.courbe_objectif(o)) <> array[60::numeric] then raise exception 'ÉCHEC courbe_total'; end if;
+  select id into c from public.v_objectifs_perso where nom = 'epreuve ete';
+  if (select array_agg(valeur) from public.courbe_objectif(c)) <> array[2800::numeric, 2690::numeric] then raise exception 'ÉCHEC courbe_marque'; end if;
+  for i in 1..5 loop perform public.ecrire_mot(o, g, ' Allez ' || i || ' '); end loop;
+  begin
+    perform public.ecrire_mot(o, g, 'Encore');
+    raise exception 'ÉCHEC mots_limite';
+  exception when raise_exception then if sqlerrm <> 'trop_de_mots' then raise; end if; end;
+  begin
+    insert into public.mots (objectif_id, groupe_id, auteur, texte) values (o, g, auth.uid(), 'Direct');
+    raise exception 'ÉCHEC mot_direct';
+  exception when insufficient_privilege then null; end;
+  perform public.effacer_mot((select id from public.mots where texte = 'Allez 1'));
+  perform public.noter_entrainement('501', 21, 0, 140);
+  if (select count(*) from public.entrainements) <> 1 then raise exception 'ÉCHEC entrainement'; end if;
+  begin
+    perform public.noter_entrainement('501', 0, 0);
+    raise exception 'ÉCHEC entrainement_invalide';
+  exception when check_violation then null; end;
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true); end $$;
+do $$
+declare o uuid := current_setting('test.op')::uuid; g uuid := current_setting('test.g')::uuid; n int; k int;
+begin
+  if (select count(*) from public.mots) <> 4 then raise exception 'ÉCHEC mots_recus'; end if;
+  perform public.effacer_mot((select id from public.mots limit 1));
+  if exists (select 1 from public.entrainements) then raise exception 'ÉCHEC entrainement_prive'; end if;
+  begin
+    perform public.ecrire_mot(o, g, 'À moi-même');
+    raise exception 'ÉCHEC mot_a_soi';
+  exception when raise_exception then if sqlerrm <> 'objectif_perso_refuse' then raise; end if; end;
+  begin
+    perform public.rappeler_objectifs();
+    raise exception 'ÉCHEC rappel_appelable';
+  exception when insufficient_privilege then null; end;
+  select count(*) - 1 into k from public.v_joueurs where groupe_id = g and actif;
+  n := public.lancer_defi_bande(g, current_setting('test.baby')::uuid, now() + interval '2 days', null, 'Vaisselle');
+  if n <> k or (select count(*) from public.defis where gage = 'Vaisselle' and statut <> 'annule') <> k then raise exception 'ÉCHEC defi_bande'; end if;
+  perform set_config('test.dfb', (select id::text from public.defis where gage = 'Vaisselle' limit 1), true);
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$ begin
+  perform public.annuler_defi_bande(current_setting('test.dfb')::uuid);
+  raise exception 'ÉCHEC defi_bande_autrui';
+exception when raise_exception then if sqlerrm <> 'annulation_defi_refusee' then raise; end if; end $$;
+do $$ begin
+  perform public.reintegrer_membre(current_setting('test.g')::uuid, '00000000-0000-0000-0000-00000000000d');
+  raise exception 'ÉCHEC retour_par_membre';
+exception when raise_exception then if sqlerrm <> 'pas_proprietaire' then raise; end if; end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000d","role":"authenticated"}', true); end $$;
+do $$ begin
+  if exists (select 1 from public.mots) or exists (select 1 from public.courbe_objectif(current_setting('test.op')::uuid)) then raise exception 'ÉCHEC mots_retire'; end if;
+  perform public.rejoindre_groupe(current_setting('test.code'));
+  raise exception 'ÉCHEC retour_du_retire';
+exception when raise_exception then if sqlerrm <> 'membre_retire' then raise; end if; end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true); end $$;
+do $$ begin
+  perform public.annuler_defi_bande(current_setting('test.dfb')::uuid);
+  if exists (select 1 from public.defis where gage = 'Vaisselle' and statut <> 'annule') then raise exception 'ÉCHEC defi_bande_annule'; end if;
+  perform public.reintegrer_membre(current_setting('test.g')::uuid, '00000000-0000-0000-0000-00000000000d');
+end $$;
+-- Réintégré, il part de lui-même, puis revient avec un lien ; son propriétaire ne peut pas le remettre de force.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000d","role":"authenticated"}', true); end $$;
+do $$ begin
+  if not exists (select 1 from public.groupes where id = current_setting('test.g')::uuid) then raise exception 'ÉCHEC reintegrer'; end if;
+  perform public.quitter_groupe(current_setting('test.g')::uuid);
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true); end $$;
+do $$ begin
+  perform public.reintegrer_membre(current_setting('test.g')::uuid, '00000000-0000-0000-0000-00000000000d');
+  raise exception 'ÉCHEC retour_force';
+exception when raise_exception then if sqlerrm <> 'retour_refuse' then raise; end if; end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000d","role":"authenticated"}', true); end $$;
+do $$ begin
+  perform public.rejoindre_groupe(current_setting('test.code'));
+  if (select count(*) from public.joueurs where groupe_id = current_setting('test.g')::uuid and user_id = auth.uid()) <> 1 then raise exception 'ÉCHEC retour_par_lien'; end if;
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true); end $$;
+do $$ begin perform public.retirer_membre(current_setting('test.g')::uuid, '00000000-0000-0000-0000-00000000000d'); end $$;
+-- Rappel du mois : une notification par personne abonnée qui a encore un objectif à tenir.
+reset role;
+do $$ begin
+  insert into public.abonnements_push (endpoint, user_id, p256dh, auth) values ('https://test.invalid/rappel', '00000000-0000-0000-0000-00000000000a', 'x', 'y');
+  perform public.rappeler_objectifs();
+  if (select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-00000000000a' and titre like 'Tes objectifs %' and texte = 'Encore 2 à tenir. Mets tes totaux à jour.') <> 1
+  then raise exception 'ÉCHEC rappel'; end if;
+end $$;
+-- Nouvelle édition avec les objectifs à points.
+set local role authenticated;
+do $$
+declare g uuid; n uuid; d uuid;
+begin
+  g := public.creer_groupe('Course');
+  insert into public.disciplines (groupe_id, nom, mode, unite, sens, categorie) values (g, '10 km', 'performance', 'temps', 'min', 'Course') returning id into d;
+  perform public.proposer_objectif(g, d, 3000, 30);
+  n := public.refaire_groupe(g, 'Course 2', false, true);
+  if (select count(*) from public.objectifs where groupe_id = n and points = 30 and accepte_le is not null and discipline_id <> d) <> 1 then raise exception 'ÉCHEC edition_objectifs'; end if;
+  n := public.refaire_groupe(g, 'Course 3', false);
+  if exists (select 1 from public.objectifs where groupe_id = n) then raise exception 'ÉCHEC edition_sans_objectifs'; end if;
+end $$;
+
 -- Partage repris : le groupe ne voit plus l'objectif.
 do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true); end $$;
 do $$ begin perform public.partager_objectif_perso(current_setting('test.op')::uuid, current_setting('test.g')::uuid, false); end $$;
@@ -1003,6 +1109,7 @@ begin
   if (select nom from public.v_joueurs where id = current_setting('test.jp')::uuid) <> 'Ancien membre' then raise exception 'ÉCHEC ancien_membre'; end if;
   if (select count(*) from public.resultats where groupe_id = g and statut = 'confirme') <> 4 then raise exception 'ÉCHEC historique_garde'; end if;
   if exists (select 1 from public.objectifs_perso) then raise exception 'ÉCHEC perso_supprime'; end if;
+  if exists (select 1 from public.mots) then raise exception 'ÉCHEC mots_supprimes'; end if;
   if exists (select 1 from public.groupes where nom = 'Solo') then raise exception 'ÉCHEC groupe_solo_supprime'; end if;
 end $$;
 

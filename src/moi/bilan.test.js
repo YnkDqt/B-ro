@@ -52,7 +52,7 @@ describe('chiffres', () => {
   const jeux = [{ id: 'b1', nom: 'Babyfoot' }, { id: 'b2', nom: 'babyfoot' }, { id: 'f', nom: 'Fléchettes' }]
   const match = (joue_le, discipline_id, ...camps) => ({ id: joue_le, joue_le, discipline_id, camps: camps.map(([id, rang], numero) => ({ numero, rang, score: null, camp_joueurs: [{ joueur_id: id }] })) })
   it('réunit les groupes : une personne et un jeu gardent leur identité', () => {
-    const r = chiffres({ joueurs, disciplines: jeux, userId: 'u1', resultats: [
+    const r = chiffres({ joueurs, disciplines: jeux, estSoi: (j) => j.user_id === 'u1', resultats: [
       match('2026-01-04', 'f', ['m1', 2], ['k', 1]), match('2026-01-03', 'b1', ['m1', 1], ['x', 2]), match('2026-01-02', 'b2', ['m2', 1], ['l2', 2]),
       match('2026-01-01', 'b1', ['m1', 1], ['l1', 2]), match('2026-01-05', 'b1', ['k', 1], ['l1', 2]),
     ] })
@@ -61,7 +61,7 @@ describe('chiffres', () => {
     expect(r.beteNoire).toEqual({ nom: 'Karim', gagnes: 0, perdus: 1 })
   })
   it('une première place partagée n’est pas une victoire', () => {
-    const r = chiffres({ joueurs, disciplines: jeux, userId: 'u1', resultats: [match('2026-01-01', 'b1', ['m1', 1], ['k', 1])] })
+    const r = chiffres({ joueurs, disciplines: jeux, estSoi: (j) => j.user_id === 'u1', resultats: [match('2026-01-01', 'b1', ['m1', 1], ['k', 1])] })
     expect([r.matchs, r.victoires, r.victime, r.beteNoire]).toEqual([1, 0, null, null])
   })
 })

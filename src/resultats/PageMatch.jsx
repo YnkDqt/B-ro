@@ -10,7 +10,7 @@ import { Btn, Choix, Erreur, Field, PageTitle, Question } from '../ui/atomes.jsx
 import { Puces } from '../ui/joueur.jsx'
 import { chacunPourSoi } from './jeux.js'
 import { OrdreArrivee } from './OrdreArrivee.jsx'
-import { bravoMatch, cotesDe } from './phrases.js'
+import { bravoMatch, cotesDe, revancheDe } from './phrases.js'
 import { campsDepuisPlaces, erreurPlaces, placesDe } from './places.js'
 import { construireCamps, erreurSaisie } from './regles.js'
 
@@ -76,7 +76,7 @@ export function PageMatch({ app, params }) {
     setOccupe(false)
     if (err) return setErreur(messageErreur(err))
     recharger()
-    allerA('bravo', bravoMatch({ camps, jeu: jeu?.nom ?? nomJeu.trim(), jeuId, groupe, moiId: moi.id }))
+    allerA('bravo', bravoMatch({ camps, jeu: jeu?.nom ?? nomJeu.trim(), jeuId, groupe, moiId: moi.id, revanche: resultat ? undefined : revancheDe(jeuId, camps) }))
   }
 
   return (

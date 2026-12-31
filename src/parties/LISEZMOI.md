@@ -4,3 +4,4 @@ Une partie est une liste de coups rejouée par un moteur pur (`moteurs/`, testé
 Fléchettes : un coup = une fléchette `{ d: [valeur, multiplicateur] }`, saisie par `saisies/Fleches`. Les anciennes parties, une volée par coup, se rejouent toujours.
 `usePartie.js` : affichage immédiat, envoi en file, nouvel essai sans réseau, relecture toutes les 2,5 s pour suivre sur un autre téléphone, version du serveur en cas de conflit, écran allumé. `partie.js` : pur, testé.
 « Enregistrer » appelle `conclure_partie`, qui passe par le même chemin qu'un match noté à la main (confirmation, Elo).
+Revanche : après une partie comptée, la même repart en un geste, l'autre côté commence ; depuis un vieux match, `PageCompter` s'ouvre avec les mêmes joueurs (`params.camps`).

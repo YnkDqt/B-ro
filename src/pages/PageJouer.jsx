@@ -30,6 +30,7 @@ export function PageJouer({ app }) {
         {carte('defi', 'Je défie quelqu’un', 'À relever plus tard')}
         {carte('pari', 'On parie', 'Avec un gage à la clé')}
       </div>
+      <Btn onClick={() => allerA('entrainement')}>M’entraîner aux fléchettes, en solo</Btn>
       {!enCours && <Btn onClick={() => setSoiree(true)}>Lancer une soirée</Btn>}
       <ModaleSoiree ouvert={soiree} groupe={groupe} onFermer={() => setSoiree(false)} onLancee={() => { recharger(); allerA('accueil') }} />
     </div>

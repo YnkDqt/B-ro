@@ -3,7 +3,7 @@ import { joueurDe, nommer } from '../groupes/joueurs.js'
 import { annulerDefi, repondreDefi } from '../noyau/base-paris.js'
 import { dateCourte } from '../noyau/temps.js'
 import { useAction } from '../noyau/useAction.js'
-import { droitsDefi, libelleDefi, titreDefi } from '../paris/regles.js'
+import { droitsDefi, libelleDefi, lotDe, pageNoter, titreDefi } from '../paris/regles.js'
 import { afficherValeur } from '../records/valeurs.js'
 import { Btn, ConfirmDialog, Erreur } from '../ui/atomes.jsx'
 import { Jeton } from '../ui/joueur.jsx'
@@ -18,7 +18,7 @@ export function CarteDefi({ defi, app }) {
   const vivant = ['propose', 'en_cours'].includes(defi.etat)
   const autre = defi.auteur_id === moi.id ? defi.cible_id : defi.auteur_id
   const quoi = discipline?.unite ? `${discipline.nom}, faire mieux que ${afficherValeur(defi.valeur, discipline)}` : discipline?.nom
-  const noter = () => (discipline.unite ? allerA('marque', { record: discipline }) : allerA('match', { a: [defi.auteur_id], b: [defi.cible_id], jeu: discipline.id }))
+  const bande = lotDe(app.donnees.defis, defi).length > 1
 
   return (
     <section className="carte a-faire">
@@ -27,6 +27,7 @@ export function CarteDefi({ defi, app }) {
         <span className="carte__titre">{titreDefi(defi, moi.id, nom)} : {quoi}</span>
         <p className="discret">
           {libelleDefi(defi, moi.id, nom)}{vivant && `, jusqu’au ${dateCourte(defi.limite)}`}.
+          {bande && ' Toute la bande est défiée.'}
           {defi.message && ` « ${defi.message} »`}
           {defi.gage && ` Le perdant : ${defi.gage}.`}
         </p>
@@ -39,7 +40,7 @@ export function CarteDefi({ defi, app }) {
         )}
         {(defi.etat === 'en_cours' || droits.peutAnnuler) && (
           <div className="rangee">
-            {defi.etat === 'en_cours' && discipline && <Btn onClick={noter}>Noter le résultat</Btn>}
+            {defi.etat === 'en_cours' && discipline && <Btn onClick={() => allerA(...pageNoter(defi, discipline))}>Noter le résultat</Btn>}
             {droits.peutAnnuler && <Btn variante="danger" onClick={() => setAnnuler(true)}>Annuler</Btn>}
           </div>
         )}

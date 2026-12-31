@@ -1,8 +1,9 @@
 import { CarteDefi } from '../defis/CarteDefi.jsx'
+import { CarteDefiBande } from '../defis/CarteDefiBande.jsx'
 import { Btn, Empty, PageTitle } from '../ui/atomes.jsx'
 import { CarteGages } from './CarteGages.jsx'
 import { CartePari } from './CartePari.jsx'
-import { gagesDus } from './regles.js'
+import { defisAMontrer, gagesDus } from './regles.js'
 
 /** Tous les défis, paris et gages du groupe, finis compris. */
 export function PageParis({ app }) {
@@ -19,7 +20,7 @@ export function PageParis({ app }) {
       </div>
       {gages.length > 0 && <CarteGages gages={gages} app={app} />}
       {donnees.defis.length > 0 && <h2>Les défis</h2>}
-      {donnees.defis.map((d) => <CarteDefi key={d.id} defi={d} app={app} />)}
+      {defisAMontrer(donnees.defis, moi.id).map(({ defi, lot }) => (lot ? <CarteDefiBande key={defi.id} lot={lot} app={app} /> : <CarteDefi key={defi.id} defi={defi} app={app} />))}
       {donnees.paris.length > 0 && <h2>Les paris</h2>}
       {donnees.paris.map((p) => <CartePari key={p.id} pari={p} app={app} />)}
     </div>

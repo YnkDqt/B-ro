@@ -1,4 +1,5 @@
 import { CarteDefi } from '../defis/CarteDefi.jsx'
+import { CarteDefiBande } from '../defis/CarteDefiBande.jsx'
 import { nommer } from '../groupes/joueurs.js'
 import { accepterObjectif, retirerObjectif } from '../noyau/base-objectifs.js'
 import { confirmerPerformance } from '../noyau/base-records.js'
@@ -8,7 +9,7 @@ import { useAction } from '../noyau/useAction.js'
 import { phraseObjectif } from '../objectifs/regles.js'
 import { CarteGages } from '../paris/CarteGages.jsx'
 import { CartePari } from '../paris/CartePari.jsx'
-import { gagesDus } from '../paris/regles.js'
+import { defisAMontrer, gagesDus } from '../paris/regles.js'
 import { afficherValeur } from '../records/valeurs.js'
 import { phrasePour } from '../resultats/phrases.js'
 import { Btn, Erreur } from '../ui/atomes.jsx'
@@ -59,7 +60,7 @@ export function AToiDeJouer({ app, attente, onOuvrir }) {
           </div>
         </section>
       ))}
-      {defis.map((d) => <CarteDefi key={d.id} defi={d} app={app} />)}
+      {defisAMontrer(defis, moi.id).map(({ defi, lot }) => (lot ? <CarteDefiBande key={defi.id} lot={lot} app={app} /> : <CarteDefi key={defi.id} defi={defi} app={app} />))}
       {paris.map((p) => <CartePari key={p.id} pari={p} app={app} />)}
       {gages.length > 0 && <CarteGages gages={gages} app={app} />}
     </section>

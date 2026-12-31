@@ -1,6 +1,6 @@
 # B/ro : état actuel
 
-_Mis à jour : 31/12/2026, objectifs perso de l'année._
+_Mis à jour : 31/12/2026, le lot « tout d'un coup » (SQL 17)._
 
 ## Fait
 - V1 du 05/12 : comptes, groupes, matchs confirmés, Elo en base, records avec preuve privée, soirées, défis, paris, gages, notifications push (vérifiées sur Android), export et suppression de compte.
@@ -14,20 +14,21 @@ _Mis à jour : 31/12/2026, objectifs perso de l'année._
 - **Retours du 30/12, 17 h** : fléchettes saisies une par une et suivies en direct ; accueil refait autour de « On joue à quoi ? » et du journal du groupe ; le duel n'apparaît qu'après un vrai match ; groupes archivables (lecture seule) et « Refaire une édition » (mêmes potes, scores à zéro) ; un jeu ou un record retiré sans avoir servi est vraiment supprimé.
 - **Espace « Moi » (30/12)** : meilleure marque et progression par record, écart avec le groupe, matchs, série, victime et bête noire, tous groupes réunis. Dans un groupe rejoint depuis moins de 14 jours, l'accueil propose d'y apporter ses records (photo copiée si on l'a prise soi-même). Aucun SQL.
 - **Objectifs de l'année (31/12)** : `src/annee`, SQL 16. Marque (suivie depuis les performances de tous ses groupes), total ou une fois ; partage par groupe, barre et rythme, présents sur l'accueil, « Moi », la fiche d'un pote et le journal. Dès décembre, on prépare l'année suivante.
-- SQL 01 à 16 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
+- **Le lot du 31/12**, SQL 17 : revanche en un geste ; fléchettes en solo (`src/entrainement`) ; défi à toute la bande (un défi par personne, même auteur et même instant) ; courbes (`ui/Courbe`) sur la saison, chaque record perso et chaque objectif de l'année ; barres sur les objectifs à points ; mots laissés sur l'objectif d'un pote ; rappel le 1er du mois (notification) et sur l'accueil après 30 jours sans ajout ; bilan de l'année (`src/bilan`) ; journal de tous ses groupes ; espace d'un pote limité au groupe commun ; « Remettre » un inscrit retiré ; nouvelle édition avec ou sans les objectifs à points ; « Inviter » ouvre une fenêtre avec le lien, WhatsApp et copie.
+- SQL 01 à 17 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
 - Vercel : https://b-ro-psi.vercel.app (`dev` = production tant que `main` n'existe pas).
 
 ## En attente côté Ynk
-- 01 à 15 collés. Coller `16_objectifs_perso.sql`, puis `99_tests_rls.sql` (« tout est vert »), **avant** de fusionner dans `dev`.
+- 01 à 16 collés. Coller `17_bande.sql`, puis `99_tests_rls.sql` (« tout est vert »), **avant** de fusionner dans `dev`.
 - Essai sur son téléphone, puis inviter le cercle.
 
 ## Points d'attention
 - Dépôt public ; docs 01 à 04 absents.
-- Inscriptions ouvertes sans captcha : un inconnu ne voit rien sans lien d'invitation. Un membre retiré ne peut pas revenir par un lien.
+- Inscriptions ouvertes sans captcha : un inconnu ne voit rien sans lien d'invitation. Un membre retiré ne revient que si le propriétaire le remet ; qui est parti seul revient par un lien.
 - Un match, un record ou un pari sans autre inscrit concerné compte d'office (colonne `auto`) ; son auteur peut l'effacer.
 - Compteurs : 2 à 8 camps ; coinche en points libres (pas de contrats calculés) ; règles à relire si une fédération les change (`src/jeux/regles.js`).
-- Tout est par groupe (accueil, journal, records, classement). Seul « Moi » réunit les groupes ; un groupe quitté n'y apparaît plus. Une nouvelle édition ne reprend pas les objectifs.
-- Défi : une seule cible. Preuves supprimées par l'API Storage seulement.
+- Tout est par groupe (accueil, journal, records, classement). Seuls « Moi » et « Tous tes groupes » dans le journal les réunissent ; un groupe quitté n'y apparaît plus.
+- Une séance de fléchettes en solo n'est en base qu'à la fin. Courbe de saison : 1000 dernières variations. Preuves supprimées par l'API Storage seulement.
 - iPhone pas testé. Toute table lue par une Edge Function doit avoir son `grant … to service_role`. Vérification JWT désactivée sur `notifier` (elle n'envoie que la file).
 
 ## Prochaine étape

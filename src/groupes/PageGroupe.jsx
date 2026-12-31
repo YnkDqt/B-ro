@@ -7,18 +7,24 @@ import { nomSuivant } from './editions.js'
 import { ModaleCreerGroupe, ModaleRejoindre } from './ModalesGroupe.jsx'
 
 /** Mêmes potes, mêmes jeux, compteurs à zéro. */
-function ModaleSuite({ groupe, onFermer, onFini }) {
+function ModaleSuite({ groupe, nbObjectifs, onFermer, onFini }) {
   const [nom, setNom] = useState(() => nomSuivant(groupe.nom))
   const [archiver, setArchiver] = useState(true)
+  const [objectifs, setObjectifs] = useState(true)
   const { agir, erreur, setErreur, occupe } = useAction(onFini)
   return (
     <Modal ouvert titre="Nouvelle édition" onFermer={onFermer}>
       <p className="discret">Mêmes potes, mêmes jeux, mêmes records à prendre. Les scores repartent de zéro.</p>
-      <form className="pile" noValidate onSubmit={(e) => { e.preventDefault(); if (nom.trim().length < 2) return setErreur('Écris un nom de 2 caractères au moins.'); agir(refaireGroupe(groupe.id, nom.trim(), archiver)) }}>
+      <form className="pile" noValidate onSubmit={(e) => { e.preventDefault(); if (nom.trim().length < 2) return setErreur('Écris un nom de 2 caractères au moins.'); agir(refaireGroupe(groupe.id, nom.trim(), archiver, nbObjectifs > 0 && objectifs)) }}>
         <Field libelle="Son nom" maxLength={40} value={nom} onChange={(e) => { setErreur(null); setNom(e.target.value) }} />
         <Question titre={`Et « ${groupe.nom} » ?`}>
           <Choix libelle="L’ancien groupe" options={[{ id: true, nom: 'On l’archive' }, { id: false, nom: 'On le garde aussi' }]} valeur={archiver} onChange={setArchiver} />
         </Question>
+        {nbObjectifs > 0 && (
+          <Question titre={nbObjectifs > 1 ? `Et vos ${nbObjectifs} objectifs à points ?` : 'Et votre objectif à points ?'}>
+            <Choix libelle="Objectifs à points" options={[{ id: true, nom: 'Oui, on garde' }, { id: false, nom: 'On repart sans' }]} valeur={objectifs} onChange={setObjectifs} />
+          </Question>
+        )}
         <Erreur>{erreur}</Erreur>
         <div className="modale__actions">
           <Btn onClick={onFermer}>Retour</Btn>
@@ -74,7 +80,7 @@ export function PageGroupe({ app }) {
 
       <ModaleCreerGroupe ouvert={modale === 'creer'} onFermer={fermer} onFini={entrer} />
       <ModaleRejoindre ouvert={modale === 'rejoindre'} onFermer={fermer} onFini={entrer} />
-      {modale === 'suite' && <ModaleSuite groupe={groupe} onFermer={fermer} onFini={entrer} />}
+      {modale === 'suite' && <ModaleSuite groupe={groupe} nbObjectifs={app.donnees.objectifs.filter((o) => o.accepte_le).length} onFermer={fermer} onFini={entrer} />}
       <Modal ouvert={modale === 'renommer'} titre="Renommer le groupe" onFermer={fermer}>
         <form onSubmit={(e) => { e.preventDefault(); agir(renommerGroupe(groupe.id, nom.trim())) }} className="pile" noValidate>
           <Field libelle="Nom du groupe" maxLength={40} value={nom} onChange={(e) => setNom(e.target.value)} erreur={erreur} />
@@ -88,7 +94,7 @@ export function PageGroupe({ app }) {
         texte="Tout reste lisible, mais personne ne peut plus rien y ajouter. Tu pourras le remettre quand tu veux."
         onConfirmer={() => agir(archiverGroupe(groupe.id, true))} onAnnuler={fermer} />
       <ConfirmDialog ouvert={modale === 'quitter'} titre="Quitter ce groupe ?" libelleConfirmer="Quitter"
-        texte="Tu ne verras plus rien du groupe. Tes matchs restent dans son historique. Un lien d’invitation ne suffira plus pour revenir."
+        texte="Tu ne verras plus rien du groupe. Tes matchs restent dans son historique. Pour revenir, il te faudra un lien d’invitation."
         onConfirmer={() => agir(quitterGroupe(groupe.id).then((r) => { if (!r.erreur) oublierGroupe(); return r }))} onAnnuler={fermer} />
     </div>
   )

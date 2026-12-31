@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { CarteAnnuel } from '../annee/CarteAnnuel.jsx'
+import { Annuels } from '../annee/Annuels.jsx'
 import { anneeActive, dansGroupe } from '../annee/regles.js'
+import { EspacePote } from '../moi/EspacePote.jsx'
 import { ilYA } from '../noyau/temps.js'
 import { recordActuel } from '../records/regles.js'
 import { CaseRecord } from '../records/PageMur.jsx'
@@ -8,12 +9,11 @@ import { DetailResultat } from '../resultats/DetailResultat.jsx'
 import { duelContre, titreDuel } from '../resultats/phrases.js'
 import { campsDe } from '../resultats/regles.js'
 import { Btn, Empty } from '../ui/atomes.jsx'
-import { styleJoueur } from '../ui/couleurs.js'
 import { Duel } from '../ui/joueur.jsx'
 import { joueurDe } from './joueurs.js'
 import { ReglerPote } from './ReglerPote.jsx'
 
-/** Mon face-à-face avec un pote. params.id : son joueur. */
+/** Mon face-à-face avec un pote, puis son espace dans ce groupe. params.id : son joueur. */
 export function PagePote({ app, params }) {
   const { groupe, moi, donnees, allerA } = app
   const [ouvert, setOuvert] = useState(null)
@@ -43,7 +43,7 @@ export function PagePote({ app, params }) {
             <Btn onClick={() => allerA('defi', { cible: pote.id })}>Lancer un défi</Btn>
           </>
         )}
-        {annuels.length > 0 && <div className="pile" style={styleJoueur(pote)}><h2>Ses objectifs {annee}</h2>{annuels.map((o) => <CarteAnnuel key={o.id} objectif={o} />)}</div>}
+        {annuels.length > 0 && <><h2>Ses objectifs {annee}</h2><Annuels app={app} liste={annuels} joueur={pote} /></>}
         <h2>Vos derniers matchs</h2>
         {matchs.length === 0 && <p className="discret">Aucun match entre vous. Il faut régler ça.</p>}
         <div>
@@ -54,7 +54,8 @@ export function PagePote({ app, params }) {
             </button>
           ))}
         </div>
-        {records.length > 0 && <div className="pile"><h2>Ses records</h2>{records.map((d) => <CaseRecord key={d.id} record={d} app={app} />)}</div>}
+        {records.length > 0 && <div className="pile"><h2>Les records à son nom</h2>{records.map((d) => <CaseRecord key={d.id} record={d} app={app} />)}</div>}
+        <EspacePote pote={pote} app={app} />
         {pote.invite && pote.actif && <Btn variante="lien" onClick={() => setRegler(true)}>Changer sa couleur, son nom, ou le retirer</Btn>}
       </div>
       {ouvert && <DetailResultat resultat={ouvert} app={app} onFermer={() => setOuvert(null)} />}

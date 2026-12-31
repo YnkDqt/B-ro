@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { PageAnnee } from './annee/PageAnnee.jsx'
 import { PageFixer } from './annee/PageFixer.jsx'
+import { PageBilan } from './bilan/PageBilan.jsx'
 import { PageClassement } from './classements/PageClassement.jsx'
 import { ChoixPseudo } from './compte/ChoixPseudo.jsx'
 import { Compte } from './compte/Compte.jsx'
@@ -10,6 +11,7 @@ import { PageDefi } from './defis/PageDefi.jsx'
 import { lireCodeInvitation } from './groupes/invitation.js'
 import { joueurDuCompte } from './groupes/joueurs.js'
 import { PageBande } from './groupes/PageBande.jsx'
+import { PageEntrainement } from './entrainement/PageEntrainement.jsx'
 import { PageGroupe } from './groupes/PageGroupe.jsx'
 import { PagePote } from './groupes/PagePote.jsx'
 import { RejoindreParLien } from './groupes/RejoindreParLien.jsx'
@@ -70,7 +72,7 @@ const PAGES_GROUPE = {
   jouer: PageJouer, match: PageMatch, record: PageRecord, marque: PageMarque, defi: PageDefi, pari: PagePari,
   paris: PageParis, objectif: PageObjectif, objectifs: PageObjectifs, bravo: PageBravo, groupe: PageGroupe,
   jeux: PageJeux, jeu: PageJeu, compter: PageCompter, partie: PagePartie,
-  reglages: PageReglages, reglerJeux: ReglerJeux, reglerRecords: ReglerRecords,
+  reglages: PageReglages, reglerJeux: ReglerJeux, reglerRecords: ReglerRecords, entrainement: PageEntrainement, bilan: PageBilan,
 }
 
 export default function App({ themeDepart }) {

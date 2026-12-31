@@ -5,6 +5,12 @@ export function lienInvitation(origine, code) {
   return `${origine}/?${PARAM}=${encodeURIComponent(code)}`
 }
 
+export const texteInvitation = (groupe, joueur) => (joueur
+  ? `${joueur.nom}, tes matchs t’attendent dans « ${groupe.nom} » sur B/ro` : `Rejoins « ${groupe.nom} » sur B/ro`)
+
+/** Ouvre WhatsApp (appli ou site) avec le message prêt ; la personne choisit à qui l'envoyer. */
+export const lienWhatsApp = (texte, lien) => `https://wa.me/?text=${encodeURIComponent(`${texte} : ${lien}`)}`
+
 /** Code lu dans la barre d'adresse (« ?invitation=… »), normalisé, ou null. */
 export function lireCodeInvitation(recherche) {
   const brut = new URLSearchParams(recherche).get(PARAM)

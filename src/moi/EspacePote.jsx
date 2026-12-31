@@ -1,0 +1,47 @@
+import { useEffect, useMemo, useState } from 'react'
+import { chargerPote } from '../noyau/base-moi.js'
+import { messageErreur } from '../noyau/erreurs.js'
+import { dateCourte } from '../noyau/temps.js'
+import { afficherValeur } from '../records/valeurs.js'
+import { Erreur } from '../ui/atomes.jsx'
+import { chiffres, recordsPerso } from './bilan.js'
+import { Chiffres } from './Chiffres.jsx'
+import { DetailPerso } from './DetailPerso.jsx'
+
+/** Les chiffres et les marques d'un pote dans ce groupe seulement : rien de ses autres groupes. */
+export function EspacePote({ pote, app }) {
+  const { groupe, donnees } = app
+  const [lu, setLu] = useState(null)
+  const [ouvert, setOuvert] = useState(null)
+  useEffect(() => {
+    let actif = true
+    chargerPote(groupe.id, pote.id).then((r) => { if (actif) setLu(r) })
+    return () => { actif = false }
+  }, [groupe.id, pote.id, donnees.tour])
+  const { bilan, persos } = useMemo(() => (!lu || lu.erreur ? {} : {
+    bilan: chiffres({ joueurs: groupe.joueurs, disciplines: groupe.disciplines, resultats: lu.resultats, estSoi: (j) => j.id === pote.id }),
+    persos: recordsPerso({ disciplines: groupe.disciplines, performances: lu.performances, userId: pote.user_id }),
+  }), [lu, groupe, pote])
+  if (lu?.erreur) return <Erreur>{messageErreur(lu.erreur)}</Erreur>
+  if (!bilan) return null
+  return (
+    <>
+      <h2>Ses chiffres ici</h2>
+      <Chiffres bilan={bilan} qui="pote" />
+      {persos.length > 0 && (
+        <>
+          <h2>Ses meilleures marques</h2>
+          <div>
+            {persos.map((p) => (
+              <button key={p.cle} type="button" className="ligne ligne--haute" onClick={() => setOuvert(p)}>
+                <span className="ligne__libelle"><b>{p.record.nom}</b><small className="discret">{dateCourte(p.meilleure.realise_le)}</small></span>
+                <span className="gros">{afficherValeur(p.meilleure.valeur, p.record)}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {ouvert && <DetailPerso perso={ouvert} app={app} joueur={pote} onFermer={() => setOuvert(null)} />}
+    </>
+  )
+}
