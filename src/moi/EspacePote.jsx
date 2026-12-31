@@ -7,6 +7,8 @@ import { Erreur } from '../ui/atomes.jsx'
 import { chiffres, recordsPerso } from './bilan.js'
 import { Chiffres } from './Chiffres.jsx'
 import { DetailPerso } from './DetailPerso.jsx'
+import { historiqueFlechettes } from './flechettes.js'
+import { HistoriqueFlechettes } from './HistoriqueFlechettes.jsx'
 
 /** Les chiffres et les marques d'un pote dans ce groupe seulement : rien de ses autres groupes. */
 export function EspacePote({ pote, app }) {
@@ -18,9 +20,10 @@ export function EspacePote({ pote, app }) {
     chargerPote(groupe.id, pote.id).then((r) => { if (actif) setLu(r) })
     return () => { actif = false }
   }, [groupe.id, pote.id, donnees.tour])
-  const { bilan, persos } = useMemo(() => (!lu || lu.erreur ? {} : {
+  const { bilan, persos, histo } = useMemo(() => (!lu || lu.erreur ? {} : {
     bilan: chiffres({ joueurs: groupe.joueurs, disciplines: groupe.disciplines, resultats: lu.resultats, estSoi: (j) => j.id === pote.id }),
     persos: recordsPerso({ disciplines: groupe.disciplines, performances: lu.performances.filter((p) => p.statut !== 'conteste'), userId: pote.user_id }),
+    histo: historiqueFlechettes({ ...lu, ids: new Set([pote.id]) }),
   }), [lu, groupe, pote])
   if (lu?.erreur) return <Erreur>{messageErreur(lu.erreur)}</Erreur>
   if (!bilan) return null
@@ -28,6 +31,7 @@ export function EspacePote({ pote, app }) {
     <>
       <h2>Ses chiffres ici</h2>
       <Chiffres bilan={bilan} qui="pote" />
+      {histo && <><h2>Ses fléchettes</h2><HistoriqueFlechettes histo={histo} joueur={pote} /></>}
       {persos.length > 0 && (
         <>
           <h2>Ses meilleures marques</h2>

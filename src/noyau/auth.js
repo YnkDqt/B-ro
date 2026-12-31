@@ -23,6 +23,17 @@ export async function changerMotDePasse(motDePasse) {
   return error
 }
 
+/** Réglages qui suivent le compte d'un appareil à l'autre, sans table : { flechettes: { voix, public } }. */
+export async function lirePreferences() {
+  const { data } = await supabase.auth.getSession()
+  return data.session?.user.user_metadata ?? {}
+}
+
+export async function enregistrerPreferences(changement) {
+  const { error } = await supabase.auth.updateUser({ data: changement })
+  return error
+}
+
 export function deconnecter() {
   return supabase.auth.signOut()
 }

@@ -12,12 +12,13 @@ import { ApporterRecords } from './ApporterRecords.jsx'
 import { aApporter, situation } from './bilan.js'
 import { Chiffres } from './Chiffres.jsx'
 import { DetailPerso } from './DetailPerso.jsx'
+import { HistoriqueFlechettes } from './HistoriqueFlechettes.jsx'
 import { useMoi } from './useMoi.js'
 
 /** Mon espace : records perso et chiffres, tous groupes réunis. */
 export function PageMoi({ app }) {
   const { groupe, groupes, moi, userId, donnees, allerA } = app
-  const { pret, persos, bilan, erreur } = useMoi(app)
+  const { pret, persos, bilan, histo, erreur } = useMoi(app)
   const [ouvert, setOuvert] = useState(null)
   const [apport, setApport] = useState(false)
   const nom = nommer(groupe, moi.id)
@@ -63,6 +64,8 @@ export function PageMoi({ app }) {
 
             <h2>Tes chiffres</h2>
             <Chiffres bilan={bilan} />
+
+            {histo && <><h2>Tes fléchettes</h2><HistoriqueFlechettes histo={histo} joueur={moi} /></>}
             {!groupe.archive_le && <Btn onClick={() => allerA('entrainement')}>M’entraîner aux fléchettes, en solo</Btn>}
           </>
         )}
