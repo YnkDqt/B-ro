@@ -16,16 +16,16 @@ function melanger(liste) {
   return t
 }
 
-/** Avant de compter : quelle façon, qui joue, en combien. params.jeu : discipline ou idée. */
+/** Avant de compter : quelle façon, qui joue, en combien. params.jeu : discipline ou idée ; params.camps : les mêmes joueurs qu'avant, pour une revanche. */
 export function PageCompter({ app, params }) {
   const { groupe, moi, donnees, allerA, retour, recharger } = app
   const jeu = tousLesJeux(groupe.disciplines, donnees.resultats).find((j) => j.id === params.jeu)
   const compteurs = compteursDe(jeu && modeleDe(jeu))
   const [compteurId, setCompteurId] = useState(compteurs[0].id)
   const [choisies, setChoisies] = useState({})
-  const [enEquipes, setEnEquipes] = useState(false)
-  const [solo, setSolo] = useState([moi.id])
-  const [duo, setDuo] = useState([[moi.id], []])
+  const [enEquipes, setEnEquipes] = useState(Boolean(params.camps?.some((c) => c.length > 1)))
+  const [solo, setSolo] = useState(params.camps?.flat() ?? [moi.id])
+  const [duo, setDuo] = useState(params.camps?.length === 2 ? params.camps : [[moi.id], []])
   const [ajout, setAjout] = useState(false)
   const { agir, erreur, setErreur, occupe } = useAction((id) => { recharger(); allerA('partie', { id }) })
   if (!jeu) return <div className="page"><Empty titre="Ce jeu n’est plus là." action={<Btn onClick={() => allerA('jeux')}>Voir les jeux</Btn>} /></div>
@@ -49,6 +49,7 @@ export function PageCompter({ app, params }) {
   return (
     <div className="page page--saisie">
       <PageTitle action={<Btn onClick={retour}>Retour</Btn>}>{jeu.nom}</PageTitle>
+      {modeleDe(jeu)?.cle === 'flechettes' && <Btn onClick={() => allerA('entrainement')}>Personne sous la main ? Joue en solo</Btn>}
       <Question titre="On compte comment ?">
         <Choix libelle="Compteur" options={compteurs} valeur={compteurId} onChange={(id) => { setErreur(null); setCompteurId(id); setChoisies({}) }} />
       </Question>

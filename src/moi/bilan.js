@@ -2,11 +2,11 @@
 import { catalogue, cleNom, cleRecord } from '../records/catalogue.js'
 import { recordActuel } from '../records/regles.js'
 import { afficherValeur, bat } from '../records/valeurs.js'
-import { campsDe } from '../resultats/regles.js'
+import { campsDe, vainqueur } from '../resultats/regles.js'
 
 /**
  * Ma meilleure marque pour chaque record, la plus récente d'abord :
- * [{ cle, record, meilleure, photo, progression, connus }]. progression : les marques qui ont amélioré la mienne, de la première à la meilleure.
+ * [{ cle, record, meilleure, photo, progression, essais, connus }]. progression : les marques qui ont amélioré la mienne, de la première à la meilleure ; essais : toutes, dans l'ordre.
  * photo : chemin d'une photo que j'ai prise pour la meilleure marque. connus : groupes où cette marque est déjà notée.
  * Une marque contestée ne compte pas.
  */
@@ -20,14 +20,15 @@ export function recordsPerso({ disciplines, performances, userId }) {
     parCle.get(cle).perfs.push({ ...p, groupe_id: record.groupe_id })
   }
   return [...parCle.values()].filter(({ perfs }) => perfs.some((p) => p.statut !== 'conteste')).map(({ cle, record, perfs }) => {
+    const essais = perfs.filter((x) => x.statut !== 'conteste').sort((x, y) => new Date(x.realise_le) - new Date(y.realise_le))
     const progression = []
-    for (const p of perfs.filter((x) => x.statut !== 'conteste').sort((x, y) => new Date(x.realise_le) - new Date(y.realise_le))) {
+    for (const p of essais) {
       if (!progression.length || bat(p.valeur, progression.at(-1).valeur, record.sens)) progression.push(p)
     }
     const meilleure = progression.at(-1)
     const memes = perfs.filter((p) => Number(p.valeur) === Number(meilleure.valeur))
     const photo = memes.find((p) => p.preuve_chemin && p.preuve_par === userId)?.preuve_chemin ?? null
-    return { cle, record, meilleure, photo, progression, connus: memes.map((p) => p.groupe_id) }
+    return { cle, record, meilleure, photo, progression, essais, connus: memes.map((p) => p.groupe_id) }
   }).sort((x, y) => new Date(y.meilleure.realise_le) - new Date(x.meilleure.realise_le))
 }
 
@@ -55,20 +56,20 @@ export function situation(perso, { groupe, historique, moiId, nom }) {
 const plusGrand = (liste, note) => liste.reduce((haut, x) => (note(x) > (haut ? note(haut) : 0) ? x : haut), null)
 
 /**
- * Mes matchs confirmés. Gagner : être seul premier. serie : meilleure suite de victoires.
+ * Les matchs confirmés d'une personne. estSoi : joueur → vrai si c'est elle. Gagner : être seul premier. serie : meilleure suite de victoires.
  * jeu : { nom, nb } le plus joué ; victime et beteNoire : { nom, gagnes, perdus }, une personne étant suivie d'un groupe à l'autre par son compte, sinon par son nom ; les anciens membres sont laissés de côté.
  */
-export function chiffres({ joueurs, disciplines, resultats, userId }) {
+export function chiffres({ joueurs, disciplines, resultats, estSoi }) {
   const parId = new Map(joueurs.map((j) => [j.id, j]))
   const jeux = new Map()
   const rivaux = new Map()
   let [matchs, victoires, serie, suite] = [0, 0, 0, 0]
   for (const r of [...resultats].sort((x, y) => new Date(x.joue_le) - new Date(y.joue_le))) {
     const camps = campsDe(r)
-    const mien = camps.find((c) => c.joueurs.some((id) => parId.get(id)?.user_id === userId))
+    const mien = camps.find((c) => c.joueurs.some((id) => parId.has(id) && estSoi(parId.get(id))))
     if (!mien) continue
     matchs += 1
-    const gagne = mien.rang === 1 && camps.every((c) => c === mien || c.rang > 1)
+    const gagne = vainqueur(camps) === mien
     victoires += gagne ? 1 : 0
     suite = gagne ? suite + 1 : 0
     serie = Math.max(serie, suite)

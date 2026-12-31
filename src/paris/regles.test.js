@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { droitsDefi, droitsPari, echeance, etatPari, gagesDus, libelleDefi, monChoix, nettoyerOptions, peutHonorer, repartition, titreDefi } from './regles.js'
+import { defisAMontrer, droitsDefi, droitsPari, echeance, etatPari, gagesDus, libelleDefi, monChoix, nettoyerOptions, pageNoter, peutHonorer, repartition, titreDefi } from './regles.js'
 
 const maintenant = new Date('2026-12-05T12:00:00')
 const pari = { id: 'p', options: ['Oui', 'Non'], statut: 'ouvert', ferme_le: '2026-12-06T12:00:00', cree_par: 'u1', resolu_par: null }
@@ -48,6 +48,17 @@ describe('défis et gages', () => {
     expect(droitsDefi(defi, 'c')).toEqual({ peutRepondre: true, peutAnnuler: false })
     expect(droitsDefi({ ...defi, etat: 'en_cours' }, 'a')).toEqual({ peutRepondre: false, peutAnnuler: true })
     expect(droitsDefi({ ...defi, etat: 'reussi' }, 'a').peutAnnuler).toBe(false)
+  })
+  it('réunit un défi lancé à toute la bande', () => {
+    const bande = (id, cible_id) => ({ id, auteur_id: 'a', cible_id, cree_le: '1' })
+    const defis = [bande('1', 'c'), bande('2', 'd'), { id: '3', auteur_id: 'c', cible_id: 'a', cree_le: '2' }]
+    const vus = (moi) => defisAMontrer(defis, moi).map(({ defi: d, lot }) => [d.id, lot?.length])
+    expect(vus('a')).toEqual([['1', 2], ['3', undefined]])
+    expect(vus('d')).toEqual([['2', undefined], ['3', undefined]])
+  })
+  it('envoie noter un match ou une marque', () => {
+    expect(pageNoter(defi, { id: 'd' })).toEqual(['match', { a: ['a'], b: ['c'], jeu: 'd' }])
+    expect(pageNoter(defi, { id: 'd', unite: 'temps' })[0]).toBe('marque')
   })
   it('trie les gages dus et protège le débiteur', () => {
     const gages = [{ joueur_id: 'c', honore: false }, { joueur_id: 'a', honore: false }, { joueur_id: 'a', honore: true }]

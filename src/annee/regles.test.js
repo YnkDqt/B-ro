@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anneeActive, anneesOuvertes, avancement, dansGroupe, erreurAnnuel, miens, phraseAnnuel, tenuAvec } from './regles.js'
+import { anneeActive, anneesOuvertes, aRappeler, avancement, courbeAnnuel, dansGroupe, erreurAnnuel, miens, phraseAnnuel, tenuAvec } from './regles.js'
 
 const dix = (plus) => ({ id: 'o1', user_id: 'u1', annee: 2027, genre: 'marque', nom: '10 km', cible: 2700, unite: 'temps', sens: 'min', suffixe: null, depart: null, actuel: null, atteint_le: null, groupes: [], ...plus })
 const courir = (plus) => ({ ...dix(), genre: 'total', nom: 'Courir', cible: 1000, unite: 'points', sens: 'max', suffixe: 'km', depart: 0, actuel: 0, ...plus })
@@ -59,5 +59,25 @@ describe('erreurAnnuel et tenuAvec', () => {
     const record = { nom: '10 km', unite: 'temps', sens: 'min', suffixe: null }
     const avec = (valeur, jour = '2027-03-12') => tenuAvec({ annuels: [dix()], userId: 'u1', record, valeur, jour })?.id
     expect([avec(2700), avec(2701), avec(2600, '2026-12-31')]).toEqual(['o1', undefined, undefined])
+  })
+})
+
+describe('courbe et rappel', () => {
+  const total = { id: 't', genre: 'total', annee: 2026, cible: 100, depart: null, cree_le: '2026-01-10' }
+  it('compare un total au rythme de l’année, une marque à sa cible', () => {
+    const c = courbeAnnuel(total, [{ le: '2026-03-01', valeur: '30' }])
+    expect([c.points.map((p) => p.y), c.repere.points.map((p) => p.y)]).toEqual([[0, 30], [0, 100]])
+    const marque = { genre: 'marque', annee: 2026, cible: 2700, depart: '2880' }
+    expect(courbeAnnuel(marque, [{ le: '2026-03-01', valeur: 2800 }], new Date(2026, 5, 1)).points.map((p) => p.y)).toEqual([2880, 2800])
+    expect(courbeAnnuel({ ...marque, depart: null }, [{ le: '2026-03-01', valeur: 2800 }])).toBeNull()
+    expect(courbeAnnuel(total, [])).toBeNull()
+  })
+  it('rappelle un total laissé un mois', () => {
+    const le = (jour, avancees = [], o = total) => aRappeler([o], avancees, new Date(jour))?.id
+    expect(le('2026-02-05')).toBeUndefined()
+    expect(le('2026-02-15')).toBe('t')
+    expect(le('2026-02-15', [{ objectif_id: 't', le: '2026-02-01' }])).toBeUndefined()
+    expect(le('2026-06-01', [], { ...total, atteint_le: 'x' })).toBeUndefined()
+    expect(le('2027-06-01')).toBeUndefined()
   })
 })

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { MesAnnuels } from '../annee/MesAnnuels.jsx'
+import { Annuels } from '../annee/Annuels.jsx'
 import { anneeActive, miens } from '../annee/regles.js'
 import { nommer } from '../groupes/joueurs.js'
 import { messageErreur } from '../noyau/erreurs.js'
@@ -10,12 +10,9 @@ import { Btn, Erreur } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
 import { ApporterRecords } from './ApporterRecords.jsx'
 import { aApporter, situation } from './bilan.js'
+import { Chiffres } from './Chiffres.jsx'
 import { DetailPerso } from './DetailPerso.jsx'
 import { useMoi } from './useMoi.js'
-
-function Chiffre({ valeur, nom }) {
-  return <div className="chiffre"><span className="gros">{valeur}</span><span>{nom}</span></div>
-}
 
 /** Mon espace : records perso et chiffres, tous groupes réunis. */
 export function PageMoi({ app }) {
@@ -61,24 +58,12 @@ export function PageMoi({ app }) {
             {!groupe.archive_le && <Btn variante="primaire" onClick={() => allerA('record')}>Noter une marque</Btn>}
 
             <h2>Tes objectifs {annee}</h2>
-            <MesAnnuels app={app} liste={annuels} />
+            <Annuels app={app} liste={annuels} />
             <Btn onClick={() => allerA('annee', { annee })}>{annuels.length ? 'Voir ceux de la bande' : 'Fixer mes objectifs'}</Btn>
 
             <h2>Tes chiffres</h2>
-            {bilan.matchs === 0 ? <p className="discret">Aucun match compté pour l’instant.</p> : (
-              <>
-                <div className="chiffres">
-                  <Chiffre valeur={bilan.matchs} nom={bilan.matchs > 1 ? 'matchs' : 'match'} />
-                  <Chiffre valeur={`${Math.round((bilan.victoires / bilan.matchs) * 100)}\u00a0%`} nom={`de victoires (${bilan.victoires})`} />
-                  <Chiffre valeur={bilan.serie} nom={bilan.serie > 1 ? 'victoires d’affilée' : 'victoire d’affilée'} />
-                </div>
-                <div>
-                  {bilan.jeu && <div className="ligne"><span className="ligne__libelle discret">Ton jeu</span><b>{bilan.jeu.nom}, {bilan.jeu.nb} {bilan.jeu.nb > 1 ? 'matchs' : 'match'}</b></div>}
-                  {bilan.victime && <div className="ligne"><span className="ligne__libelle discret">Ta victime préférée</span><b>{bilan.victime.nom}, {bilan.victime.gagnes} à {bilan.victime.perdus}</b></div>}
-                  {bilan.beteNoire && <div className="ligne"><span className="ligne__libelle discret">Ta bête noire</span><b>{bilan.beteNoire.nom}, {bilan.beteNoire.gagnes} à {bilan.beteNoire.perdus}</b></div>}
-                </div>
-              </>
-            )}
+            <Chiffres bilan={bilan} />
+            {!groupe.archive_le && <Btn onClick={() => allerA('entrainement')}>M’entraîner aux fléchettes, en solo</Btn>}
           </>
         )}
       </div>

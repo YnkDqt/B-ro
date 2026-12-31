@@ -5,8 +5,9 @@ import { ListeObjectifs } from '../objectifs/ListeObjectifs.jsx'
 import { recordsParJoueur } from '../records/regles.js'
 import { Btn, Choix, PageTitle } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
+import { Courbe } from '../ui/Courbe.jsx'
 import { texteDelta } from './elo.js'
-import { lignesElo, lignesRecords, lignesSaison, phrasePlace } from './lignes.js'
+import { courbesSaison, lignesElo, lignesRecords, lignesSaison, phrasePlace } from './lignes.js'
 import { Notice } from './Notice.jsx'
 
 const SAISON = 'saison'
@@ -38,6 +39,7 @@ export function PageClassement({ app, params }) {
   const nom = nommer(groupe, moi.id)
   const lignes = vue === SAISON ? lignesSaison(donnees.saison) : vue === RECORDS ? lignesRecords(parJoueur) : lignesElo(donnees.elo, vue)
   const bientot = donnees.saison.filter((s) => !s.classe)
+  const courbes = vue === SAISON ? courbesSaison({ ...donnees, moiId: moi.id, debut: debutSaison() }) : []
   const fin = new Date(`${debutSaison()}T12:00:00`)
   fin.setMonth(fin.getMonth() + 3, 0)
 
@@ -56,8 +58,12 @@ export function PageClassement({ app, params }) {
           <span className="gros">{texteDelta(Number(s.total))}</span>
         </div>
       ))}
+      {courbes.length > 0 && <Courbe series={courbes.map((c) => ({ id: c.joueur_id, nom: nommer(groupe, moi.id, 'Toi')(c.joueur_id), joueur: joueurDe(groupe, c.joueur_id), points: c.points }))} format={(v) => texteDelta(Math.round(v))} libelle="La saison, jour après jour" />}
       {vue === SAISON && <p className="discret">Fin de la saison le {fin.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}, puis tout le monde repart à zéro.</p>}
-      <Btn onClick={() => setNotice(true)}>Comment on compte les points ?</Btn>
+      <div className="rangee">
+        <Btn onClick={() => setNotice(true)}>Comment on compte les points ?</Btn>
+        <Btn onClick={() => app.allerA('bilan')}>Le bilan de l’année</Btn>
+      </div>
       {vue === SAISON && <ListeObjectifs app={app} />}
       {vue === SAISON && donnees.champions.length > 0 && (
         <div className="pile">

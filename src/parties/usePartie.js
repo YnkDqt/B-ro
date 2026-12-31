@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { enregistrerPartie, lirePartie } from '../noyau/base-parties.js'
+import { useEcranAllume } from '../noyau/useEcranAllume.js'
 import { enAvance } from './partie.js'
 
 const SUIVI_MS = 2500
@@ -53,14 +54,7 @@ export function usePartie(id) {
     return () => { actif = false; clearInterval(t) }
   }, [id, adopter])
 
-  // L'écran reste allumé pendant la partie, quand le téléphone le permet.
-  useEffect(() => {
-    let verrou = null
-    const prendre = () => { if (document.visibilityState === 'visible') navigator.wakeLock?.request('screen').then((v) => { verrou = v }).catch(() => {}) }
-    prendre()
-    document.addEventListener('visibilitychange', prendre)
-    return () => { document.removeEventListener('visibilitychange', prendre); verrou?.release() }
-  }, [])
+  useEcranAllume()
 
   const changer = useCallback((coups) => {
     const l = r.current

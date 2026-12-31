@@ -3,7 +3,7 @@ import { phraseAnnuel } from '../annee/regles.js'
 import { enumerer, nommer } from '../groupes/joueurs.js'
 import { titreJour } from '../noyau/temps.js'
 import { phraseObjectif } from '../objectifs/regles.js'
-import { libelleDefi, titreDefi } from '../paris/regles.js'
+import { defisAMontrer, libelleDefi, titreDefi } from '../paris/regles.js'
 import { cotesDe } from '../resultats/phrases.js'
 
 export const FILTRES = [
@@ -61,11 +61,16 @@ export function evenements({ groupe, donnees, moiId }) {
         o.atteint_le && { ...base, id: `tenu-${o.id}`, date: o.atteint_le, titre: `Objectif ${o.annee} tenu pour ${nom(joueurId)}` },
       ]
     }),
-    ...donnees.defis.map((d) => ({ id: d.id, genre: 'defi', date: d.cree_le, titre: titreDefi(d, moiId, nom), texte: `${discipline(d.discipline_id)?.nom ?? 'Défi'}. ${libelleDefi(d, moiId, nom)}.`, joueurId: d.auteur_id, vers: ['paris'] })),
+    ...defisAMontrer(donnees.defis, moiId).map(({ defi: d, lot }) => ({ id: d.id, genre: 'defi', date: d.cree_le, titre: lot ? `${d.auteur_id === moiId ? 'Tu défies' : `${nom(d.auteur_id)} défie`} toute la bande` : titreDefi(d, moiId, nom), texte: `${discipline(d.discipline_id)?.nom ?? 'Défi'}. ${lot ? 'Chacun répond pour soi' : libelleDefi(d, moiId, nom)}.`, joueurId: d.auteur_id, vers: ['paris'] })),
     ...donnees.paris.map((p) => ({
       id: p.id, genre: 'defi', date: p.cree_le, titre: p.question, joueurId: joueurDuUser(p.cree_par), vers: ['paris'],
       texte: p.statut === 'resolu' ? `Pari terminé : ${p.options[p.gagnante - 1]}.` : 'Les paris sont ouverts.',
     })),
+    ...donnees.mots.map((m) => {
+      const o = donnees.annuels.find((x) => x.id === m.objectif_id)
+      const [auteur, cible] = [joueurDuUser(m.auteur), o && joueurDuUser(o.user_id)]
+      return cible && { id: `mot-${m.id}`, genre: 'annuel', date: m.cree_le, joueurId: auteur, titre: `Un mot de ${nom(auteur)} pour ${nom(cible)}`, texte: `« ${m.texte} » (${o.nom})`, vers: ['annee', { annee: o.annee }] }
+    }),
     donnees.soiree && { id: donnees.soiree.id, genre: 'vie', date: donnees.soiree.debut, titre: donnees.soiree.nom, texte: donnees.soiree.fin ? 'Soirée terminée.' : 'Soirée en cours.' },
     ...groupe.membres.filter((m) => m.statut === 'actif').map((m) => {
       const id = joueurDuUser(m.user_id)
@@ -74,6 +79,17 @@ export function evenements({ groupe, donnees, moiId }) {
     }),
   ]
   return tous.filter(Boolean).sort((x, y) => (new Date(x.date) < new Date(y.date) ? 1 : -1))
+}
+
+/** Les journaux de plusieurs groupes en un. listes : [{ groupe, liste, app }], app absent pour le groupe courant. Un objectif partagé dans deux groupes n'apparaît qu'une fois. */
+export function reunir(listes) {
+  const vus = new Set()
+  return listes.flatMap(({ groupe, liste, app }) => liste.filter((e) => {
+    if (e.genre !== 'annuel') return true
+    if (vus.has(e.id)) return false
+    vus.add(e.id)
+    return true
+  }).map((e) => ({ ...e, cle: `${groupe.id}-${e.id}`, app, groupe: groupe.nom }))).sort((x, y) => (new Date(x.date) < new Date(y.date) ? 1 : -1))
 }
 
 /** Regroupe par jour, dans l'ordre : [{ jour, liste }]. */

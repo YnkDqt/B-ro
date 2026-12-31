@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { attendus, cotesDe, duelContre, phrasePour, rivalDe, titreDuel } from './phrases.js'
+import { attendus, cotesDe, duelContre, phrasePour, revancheDe, rivalDe, titreDuel } from './phrases.js'
 
 const camp = (numero, rang, score, js) => ({ numero, rang, score, camp_joueurs: js.map((joueur_id) => ({ joueur_id })) })
 const nom = (id) => ({ m: 'toi', a: 'Alex', l: 'Léo', k: 'Karim' })[id]
@@ -31,6 +31,11 @@ describe('confirmation et duels', () => {
   it('choisit le rival', () => {
     expect(rivalDe(duels, 'm', joueurs.slice(1)).id).toBe('l')
     expect(rivalDe([], 'm', joueurs.slice(1))).toBeNull()
+  })
+  it('prépare la revanche, le perdant devant', () => {
+    const c = (rang, ...j) => ({ rang, joueurs: j })
+    expect(revancheDe('d', [c(1, 'a'), c(2, 'm')])).toEqual({ page: 'match', params: { jeu: 'd', a: ['m'], b: ['a'] } })
+    expect(revancheDe('d', [c(2, 'a'), c(1, 'm'), c(3, 'l')])).toEqual({ page: 'compter', params: { jeu: 'd', camps: [['a'], ['l'], ['m']] } })
   })
   it('titre le duel', () => {
     expect(titreDuel(duels[0], 'Alex')).toMatch('Alex mène de 2')

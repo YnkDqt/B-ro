@@ -12,5 +12,5 @@ export function useMoi({ userId, donnees }) {
   }, [userId, donnees.tour])
   return useMemo(() => (!lu || lu.erreur
     ? { pret: false, persos: [], bilan: null, erreur: lu?.erreur ?? null }
-    : { pret: true, persos: recordsPerso({ ...lu, userId }), bilan: chiffres({ ...lu, userId }), erreur: null }), [lu, userId])
+    : { pret: true, persos: recordsPerso({ ...lu, userId }), bilan: chiffres({ ...lu, estSoi: (j) => j.user_id === userId }), erreur: null }), [lu, userId])
 }

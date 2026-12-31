@@ -67,8 +67,17 @@ export function titreDuel({ gagnes, perdus, nb }, nom) {
   return gagnes < perdus ? `${nom} mène de ${perdus - gagnes}. Tu laisses passer ça ?` : `Tu mènes de ${gagnes - perdus}. ${nom} le sait.`
 }
 
-/** Écran de réussite après un match noté ou compté. */
-export function bravoMatch({ camps, jeu, jeuId, groupe, moiId }) {
+/** Les mêmes, le camp suivant commence (au jeu en direct) ou passe devant (à la main). */
+export const inverser = (camps) => [...camps.slice(1), camps[0]]
+
+/** Rejouer un match noté : à deux camps, la même page déjà remplie ; à plus, le compteur avec les mêmes joueurs. */
+export function revancheDe(jeuId, camps) {
+  const [a, b, ...autres] = inverser([...camps].sort((x, y) => x.rang - y.rang).map((c) => c.joueurs))
+  return autres.length ? { page: 'compter', params: { jeu: jeuId, camps: [a, b, ...autres] } } : { page: 'match', params: { jeu: jeuId, a, b } }
+}
+
+/** Écran de réussite après un match noté ou compté. revanche : { partie } à rouvrir, ou { page, params }. */
+export function bravoMatch({ camps, jeu, jeuId, groupe, moiId, revanche }) {
   const gagnants = camps.filter((c) => c.rang === 1).flatMap((c) => c.joueurs)
   const nul = camps.every((c) => c.rang === 1)
   const qui = attendus(camps.map((c) => c.joueurs), groupe.joueurs, moiId)
@@ -78,6 +87,6 @@ export function bravoMatch({ camps, jeu, jeuId, groupe, moiId }) {
     joueurId: gagnants[0], sur: jeu, gros: nul ? 'Égalité' : complet ? `${haut.score}/${bas.score}` : joueurDe(groupe, gagnants[0]).nom,
     titre: nul ? 'Personne ne lâche rien.' : `Victoire de ${enumerer(gagnants.map((id) => joueurDe(groupe, id).nom))}`,
     texte: qui.length ? `${enumerer(qui.map((j) => j.nom))} ${qui.length > 1 ? 'peuvent' : 'peut'} confirmer, et ça compte.` : 'Personne en face n’a de compte : ça compte tout de suite.',
-    mot: 'Voir le classement', vers: 'classement', versParams: { jeu: jeuId },
+    mot: 'Voir le classement', vers: 'classement', versParams: { jeu: jeuId }, revanche,
   }
 }

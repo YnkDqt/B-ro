@@ -28,6 +28,7 @@
 .touche:active { background: var(--text); color: var(--bg); }
 .touche--ok { background: var(--orange); color: var(--encre); }
 .touche--couleur { background: var(--j); color: var(--encre); }
+.touche--double { grid-column: span 2; }
 .touche--large { grid-column: 1 / -1; }
 
 /* Deux camps face à face, séparés par la barre du logo. */

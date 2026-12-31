@@ -6,7 +6,7 @@ import { Regles } from '../jeux/Regles.jsx'
 import { abandonnerPartie, conclurePartie } from '../noyau/base-parties.js'
 import { messageErreur } from '../noyau/erreurs.js'
 import { useAction } from '../noyau/useAction.js'
-import { bravoMatch } from '../resultats/phrases.js'
+import { bravoMatch, inverser } from '../resultats/phrases.js'
 import { Btn, Empty, Erreur, Modal } from '../ui/atomes.jsx'
 import { campsFinaux, rejouer } from './moteurs/index.js'
 import { nomsCamps } from './partie.js'
@@ -31,7 +31,7 @@ export function PagePartie({ app, params }) {
   const etat = useMemo(() => (partie ? rejouer(partie) : null), [partie])
   const { agir, erreur, occupe } = useAction(({ camps, jeuId }) => {
     recharger()
-    allerA('bravo', bravoMatch({ camps, jeu: partie.nom, jeuId, groupe, moiId: moi.id }))
+    allerA('bravo', bravoMatch({ camps, jeu: partie.nom, jeuId, groupe, moiId: moi.id, revanche: { partie: { ...partie, jeu: { ...partie.jeu, id: jeuId, idee: false }, camps: inverser(partie.camps), coups: [] } } }))
   })
   const { agir: abandonner, erreur: erreurAbandon, occupe: abandonEnCours } = useAction(() => { recharger(); allerA('accueil') })
 

@@ -13,14 +13,23 @@ export async function chargerResultats(groupeId) {
   return { resultats: data, variations: v.data ?? [], erreur: v.error }
 }
 
-/** Classements Elo par jeu, général de la saison en cours et face-à-face. */
-export async function chargerClassements(groupeId) {
-  const [elo, saison, duels] = await Promise.all([
+/** Classements Elo par jeu, général de la saison en cours, face-à-face, et points gagnés match par match depuis debut (les 1000 derniers). */
+export async function chargerClassements(groupeId, debut) {
+  const [elo, saison, duels, deltas] = await Promise.all([
     supabase.from('v_classements').select('discipline_id, joueur_id, nom, actif, valeur, nb').eq('groupe_id', groupeId),
     supabase.from('v_saison').select('joueur_id, nom, actif, total, nb, classe, bonus').eq('groupe_id', groupeId),
     supabase.from('v_duels').select('joueur_id, adversaire_id, gagnes, perdus, nb, dernier').eq('groupe_id', groupeId),
+    supabase.from('elo_variations').select('joueur_id, delta, joue_le').eq('groupe_id', groupeId).gte('joue_le', debut).order('joue_le', { ascending: false }).limit(1000),
   ])
-  return { elo: elo.data ?? [], saison: saison.data ?? [], duels: duels.data ?? [], erreur: elo.error ?? saison.error ?? duels.error }
+  return { elo: elo.data ?? [], saison: saison.data ?? [], duels: duels.data ?? [], deltas: deltas.data ?? [], erreur: elo.error ?? saison.error ?? duels.error ?? deltas.error }
+}
+
+/** Matchs confirmés joués cette année-là. */
+export async function chargerMatchsAnnee(groupeId, annee) {
+  const { data, error } = await supabase.from('resultats').select('id, discipline_id, joue_le, camps (numero, rang, score, camp_joueurs (joueur_id))')
+    .eq('groupe_id', groupeId).eq('statut', 'confirme').gte('joue_le', new Date(annee, 0, 1).toISOString()).lt('joue_le', new Date(annee + 1, 0, 1).toISOString())
+    .order('joue_le', { ascending: false }).limit(1000)
+  return { matchs: data ?? [], erreur: error }
 }
 
 export const saisirResultat = (groupeId, disciplineId, camps) =>

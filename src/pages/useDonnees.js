@@ -8,11 +8,21 @@ import { chargerClassements, chargerResultats, chargerSoiree } from '../noyau/ba
 import { debutSaison } from '../noyau/temps.js'
 
 const VIDE = {
-  groupeId: null, tour: 0, resultats: [], variations: [], elo: [], saison: [], duels: [], performances: [], historique: [], champions: [],
-  soiree: null, bilan: [], paris: [], mises: [], defis: [], gages: [], objectifs: [], atteints: [], parties: [], annuels: [], erreur: null,
+  groupeId: null, tour: 0, resultats: [], variations: [], elo: [], saison: [], duels: [], deltas: [], performances: [], historique: [], champions: [],
+  soiree: null, bilan: [], paris: [], mises: [], defis: [], gages: [], objectifs: [], atteints: [], marques: [], parties: [], annuels: [], avancees: [], mots: [], erreur: null,
 }
 
-/** Tout ce qui se passe dans le groupe ; rechargé à la demande et au retour sur l'app. pret : données du bon groupe. */
+/** Tout ce qui se passe dans un groupe, en une fois. */
+export async function chargerDonnees(groupeId) {
+  const debut = debutSaison()
+  const parts = await Promise.all([
+    chargerResultats(groupeId), chargerClassements(groupeId, debut), chargerPerformances(groupeId), chargerSoiree(groupeId),
+    chargerParisDefis(groupeId), chargerObjectifs(groupeId, debut), chargerParties(groupeId), chargerAnnuels(groupeId),
+  ])
+  return { ...Object.assign({}, ...parts), erreur: parts.find((p) => p.erreur)?.erreur ?? null }
+}
+
+/** Les données du groupe courant ; rechargé à la demande et au retour sur l'app. pret : données du bon groupe. */
 export function useDonnees(groupeId) {
   const [etat, setEtat] = useState(VIDE)
   const [tour, setTour] = useState(0)
@@ -21,12 +31,7 @@ export function useDonnees(groupeId) {
   useEffect(() => {
     if (!groupeId) return
     let actif = true
-    Promise.all([
-      chargerResultats(groupeId), chargerClassements(groupeId), chargerPerformances(groupeId), chargerSoiree(groupeId),
-      chargerParisDefis(groupeId), chargerObjectifs(groupeId, debutSaison()), chargerParties(groupeId), chargerAnnuels(),
-    ]).then((parts) => {
-      if (actif) setEtat({ ...Object.assign({}, ...parts), erreur: parts.find((p) => p.erreur)?.erreur ?? null, groupeId, tour })
-    })
+    chargerDonnees(groupeId).then((lu) => { if (actif) setEtat({ ...lu, groupeId, tour }) })
     return () => { actif = false }
   }, [groupeId, tour])
 

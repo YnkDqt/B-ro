@@ -49,6 +49,7 @@ button { border: 0; background: none; padding: 0; text-align: left; cursor: poin
   background: var(--surface-2); color: var(--text);
   display: inline-flex; align-items: center; justify-content: center; text-align: center; gap: var(--e2);
 }
+a.btn { text-decoration: none; }
 .btn--primaire { background: var(--orange); color: var(--encre); min-height: 56px; padding: 0 20px; font-weight: 700; font-size: 18px; }
 .btn--encre { background: var(--encre); color: var(--blanc); min-height: 56px; padding: 0 20px; font-weight: 700; font-size: 18px; }
 .btn--lien { background: none; color: inherit; min-height: var(--cible); padding: 0; text-decoration: underline; text-underline-offset: 3px; }
@@ -222,9 +223,11 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .fiche__tete .gros--long { font-size: 72px; }
 
 /* ---------- Objectifs de l'année ---------- */
-.annuel { width: 100%; gap: var(--e2); }
+.annuel { width: 100%; display: flex; flex-direction: column; gap: var(--e2); }
 .annuel__haut { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); }
 .annuel__haut b { min-width: 0; overflow-wrap: anywhere; }
+.annuel__haut > :last-child { flex: none; }
+.prix { display: flex; flex-direction: column; gap: var(--e4); }
 .annuel .gros { font-size: 30px; }
 .modale .annuel { padding: 0; }
 .jauge { height: 14px; background: var(--surface-2); overflow: hidden; }
@@ -331,3 +334,20 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   .accueil__colonnes { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: 0; align-items: start; }
   .accueil__colonnes > .accueil__section + .accueil__section { padding-left: 0; }
 }
+
+/* ---------- Courbes ---------- */
+.courbe { margin: 0; display: flex; flex-direction: column; gap: var(--e1); }
+.courbe__cadre { touch-action: pan-y; cursor: crosshair; }
+.courbe svg { display: block; }
+.courbe path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.courbe__grille { stroke: var(--surface-2); }
+.courbe__viseur { stroke: var(--trait); }
+.courbe__cible { stroke: var(--text); stroke-width: 2; stroke-dasharray: 2 7; }
+.courbe__bord { stroke: var(--contour); stroke-width: 6; }
+.courbe__ligne { stroke: var(--j); stroke-width: 3; }
+.courbe__point { fill: var(--j); stroke: var(--contour); stroke-width: 2; }
+.courbe__echelle { display: flex; justify-content: space-between; gap: var(--e3); font-size: 14px; }
+.courbe__repere::before { content: '··· '; font-weight: 700; color: var(--text); }
+.courbe__lecture { display: flex; flex-wrap: wrap; gap: var(--e1) var(--e4); align-items: center; min-height: 28px; }
+.courbe__serie { display: inline-flex; align-items: center; gap: 6px; }
+.courbe__serie i { width: 14px; height: 20px; background: var(--j); clip-path: polygon(40% 0, 100% 0, 60% 100%, 0 100%); }

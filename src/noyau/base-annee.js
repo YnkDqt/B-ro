@@ -1,11 +1,21 @@
 // Accès base : objectifs perso de l'année. L'avancement est calculé en base (v_objectifs_perso).
 import { rpc, supabase } from './supabase.js'
 
-/** Les miens, et ceux que mes groupes partagent. groupes : ceux que j'ai le droit de voir. */
-export async function chargerAnnuels() {
-  const { data, error } = await supabase.from('v_objectifs_perso')
-    .select('id, user_id, annee, genre, nom, cible, unite, sens, suffixe, cree_le, depart, actuel, atteint_le, groupes').order('cree_le')
-  return { annuels: data ?? [], erreur: error }
+/** annuels : les miens, et ceux que mes groupes partagent (groupes : ceux que j'ai le droit de voir) ; avancees : mes derniers ajouts ; mots : ceux laissés dans ce groupe. */
+export async function chargerAnnuels(groupeId) {
+  const [annuels, avancees, mots] = await Promise.all([
+    supabase.from('v_objectifs_perso')
+    .select('id, user_id, annee, genre, nom, cible, unite, sens, suffixe, cree_le, depart, actuel, atteint_le, groupes').order('cree_le'),
+    supabase.from('objectifs_perso_avancees').select('objectif_id, le').order('le', { ascending: false }).limit(200),
+    supabase.from('mots').select('id, objectif_id, auteur, texte, cree_le').eq('groupe_id', groupeId).order('cree_le', { ascending: false }).limit(100),
+  ])
+  return { annuels: annuels.data ?? [], avancees: avancees.data ?? [], mots: mots.data ?? [], erreur: annuels.error ?? avancees.error ?? mots.error }
+}
+
+/** Étapes de l'avancement, dans l'ordre : [{ le, valeur }]. */
+export async function chargerCourbe(id) {
+  const { data, erreur } = await rpc('courbe_objectif', { p_objectif: id })
+  return { etapes: data ?? [], erreur }
 }
 
 /** groupeId : le groupe qui le verra, ou null. */
@@ -16,3 +26,5 @@ export const partagerAnnuel = (id, groupeId, partage) => rpc('partager_objectif_
 export const avancerAnnuel = (id, quantite) => rpc('avancer_objectif_perso', { p_objectif: id, p_quantite: quantite })
 export const annulerAvancee = (id) => rpc('annuler_avancee', { p_objectif: id })
 export const supprimerAnnuel = (id) => rpc('supprimer_objectif_perso', { p_objectif: id })
+export const ecrireMot = (id, groupeId, texte) => rpc('ecrire_mot', { p_objectif: id, p_groupe: groupeId, p_texte: texte })
+export const effacerMot = (id) => rpc('effacer_mot', { p_mot: id })

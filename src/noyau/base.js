@@ -43,9 +43,11 @@ export async function chargerActions(groupeId) {
 /** Toutes mes données lisibles, en JSON (droit d'accès). */
 export async function exporterMesDonnees() {
   const { data: { session } } = await supabase.auth.getSession()
-  const [groupes, annuels] = await Promise.all([
+  const [groupes, annuels, seances, mots] = await Promise.all([
     supabase.rpc('exporter_mes_donnees'),
     supabase.from('v_objectifs_perso').select('annee, genre, nom, cible, unite, sens, suffixe, cree_le, actuel, atteint_le').eq('user_id', session?.user.id),
+    supabase.from('entrainements').select('genre, fleches, touches, volee, fini_le').order('fini_le'),
+    supabase.from('mots').select('objectif_id, texte, cree_le').eq('auteur', session?.user.id),
   ])
-  return { donnees: groupes.data && { ...groupes.data, objectifs_perso: annuels.data ?? [] }, erreur: groupes.error ?? annuels.error }
+  return { donnees: groupes.data && { ...groupes.data, objectifs_perso: annuels.data ?? [], entrainements: seances.data ?? [], mots_ecrits: mots.data ?? [] }, erreur: groupes.error ?? annuels.error ?? seances.error ?? mots.error }
 }

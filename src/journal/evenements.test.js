@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evenements, parJour, titreMatch } from './evenements.js'
+import { evenements, parJour, reunir, titreMatch } from './evenements.js'
 
 const match = (id, joue_le, camps) => ({ id, statut: 'confirme', joue_le, camps: camps.map(([joueurs, rang, score = null], i) => ({ numero: i + 1, rang, score, camp_joueurs: joueurs.map((joueur_id) => ({ joueur_id })) })) })
 const nom = (id) => ({ m: 'toi', l: 'Léo', k: 'Karim' })[id]
@@ -28,12 +28,18 @@ describe('journal', () => {
     const donnees = {
       resultats: [duo('m', 'l', 10, 8, '2026-12-05T10:00:00Z')], performances: [{ id: 'p', joueur_id: 'l', saisi_le: '2026-12-05T12:00:00Z' }], historique: [{ id: 'p' }],
       annuels: [{ user_id: 'u1', id: 'a', annee: 2026, genre: 'total', nom: 'Courir', cible: 100, suffixe: 'km', unite: 'points', cree_le: '2026-12-02T10:00:00Z', atteint_le: '2026-12-06T10:00:00Z', groupes: ['g'] }, { user_id: 'u1', id: 'b', groupes: [] }],
-      atteints: [], objectifs: [], paris: [{ id: 'q', question: 'Pluie ?', options: ['Oui', 'Non'], statut: 'resolu', gagnante: 2, cree_par: 'u1', cree_le: '2026-12-04T10:00:00Z' }],
+      mots: [{ id: 'w', objectif_id: 'a', auteur: 'u1', texte: 'Respect.', cree_le: '2026-11-02T10:00:00Z' }], atteints: [], objectifs: [], paris: [{ id: 'q', question: 'Pluie ?', options: ['Oui', 'Non'], statut: 'resolu', gagnante: 2, cree_par: 'u1', cree_le: '2026-12-04T10:00:00Z' }],
       defis: [{ id: 'f', discipline_id: 'd', auteur_id: 'm', cible_id: 'l', etat: 'en_cours', cree_le: '2026-12-03T10:00:00Z' }], soiree: null,
     }
     const liste = evenements({ groupe, donnees, moiId: 'm' })
-    expect(liste.map((e) => e.titre)).toEqual(['Objectif 2026 tenu pour toi', 'Record pour Léo', 'Un de plus pour toi', 'Pluie ?', 'Tu défies Léo', 'Tu t’engages pour 2026', 'Te voilà dans la bande'])
+    expect(liste.map((e) => e.titre)).toEqual(['Objectif 2026 tenu pour toi', 'Record pour Léo', 'Un de plus pour toi', 'Pluie ?', 'Tu défies Léo', 'Tu t’engages pour 2026', 'Te voilà dans la bande', 'Un mot de toi pour toi'])
     expect(liste[3].texte).toBe('Pari terminé : Non.')
-    expect(parJour(liste.slice(1), new Date('2026-12-05T20:00:00Z')).map((j) => j.liste.length)).toEqual([2, 1, 1, 1, 1])
+    expect(parJour(liste.slice(1), new Date('2026-12-05T20:00:00Z')).map((j) => j.liste.length)).toEqual([2, 1, 1, 1, 1, 1])
+  })
+  it('réunit plusieurs groupes sans répéter un objectif', () => {
+    const [a, b] = [{ id: 'g', nom: 'Vacances' }, { id: 'h', nom: 'Bureau' }]
+    const annuel = { id: 'annuel-1', genre: 'annuel', date: '2026-12-03' }
+    const r = reunir([{ groupe: a, liste: [annuel, { id: 'membre-u', genre: 'vie', date: '2026-12-01' }] }, { groupe: b, liste: [annuel, { id: 'membre-u', genre: 'vie', date: '2026-12-02' }], app: 'B' }])
+    expect(r.map((e) => [e.cle, e.groupe, e.app])).toEqual([['g-annuel-1', 'Vacances', undefined], ['h-membre-u', 'Bureau', 'B'], ['g-membre-u', 'Vacances', undefined]])
   })
 })

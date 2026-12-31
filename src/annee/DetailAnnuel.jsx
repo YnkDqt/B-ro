@@ -6,6 +6,8 @@ import { catalogue, cleRecord } from '../records/catalogue.js'
 import { lireNombre } from '../records/valeurs.js'
 import { Btn, Erreur, Field, Modal } from '../ui/atomes.jsx'
 import { CarteAnnuel } from './CarteAnnuel.jsx'
+import { CourbeAnnuel } from './CourbeAnnuel.jsx'
+import { Mots } from './Mots.jsx'
 import { uneFois } from './regles.js'
 
 /** Mon objectif : ajouter ce que j'ai fait, noter une marque, partager, abandonner. */
@@ -28,6 +30,7 @@ export function DetailAnnuel({ objectif: o, app, onFermer }) {
   return (
     <Modal ouvert titre={`Objectif ${o.annee}`} onFermer={onFermer}>
       <CarteAnnuel objectif={o} />
+      <CourbeAnnuel objectif={o} joueur={app.moi} />
       {!commencee && <p className="discret">Le compteur part le 1er janvier {o.annee}.</p>}
       {commencee && o.genre === 'total' && !(uneFois(o) && o.atteint_le) && (
         <>
@@ -37,6 +40,7 @@ export function DetailAnnuel({ objectif: o, app, onFermer }) {
       )}
       {o.genre === 'total' && Number(o.actuel) > 0 && <Btn variante="lien" disabled={occupe} onClick={() => agir(annulerAvancee(o.id))}>Annuler le dernier ajout</Btn>}
       {commencee && record && <Btn variante="primaire" onClick={() => allerA('marque', { record })}>Noter une marque</Btn>}
+      <Mots objectif={o} app={app} />
       <p className="discret">
         {partage ? `${groupe.nom} voit cet objectif et ton avancement.` : `${groupe.nom} ne le voit pas.`}{ailleurs.length > 0 && ` Partagé aussi avec ${enumerer(ailleurs)}.`}
       </p>
