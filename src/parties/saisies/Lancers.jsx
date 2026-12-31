@@ -1,5 +1,5 @@
 import { styleJoueur } from '../../ui/couleurs.js'
-import { bowling, carreaux, debout } from '../moteurs/lancers.js'
+import { bowling, carreaux, debout, signes } from '../moteurs/lancers.js'
 import { Compteurs } from './Compteurs.jsx'
 
 const suite = (n, depart = 0) => Array.from({ length: n - depart + 1 }, (_, i) => i + depart)
@@ -20,11 +20,6 @@ export function SaisieMolkky({ etat, camps, jouer }) {
       )}
     </>
   )
-}
-
-/** Boules d'un carreau comme sur l'écran du bowling : X, /, –. */
-function signes({ boules }) {
-  return boules.map((q, i) => (q === 10 && (i !== 1 || boules[0] === 10) ? 'X' : i > 0 && boules[i - 1] !== 10 && boules[i - 1] + q === 10 && !(i === 2 && boules[0] + boules[1] === 10) ? '/' : q || '–')).join(' ')
 }
 
 export function SaisieBowling({ etat, camps, jouer }) {

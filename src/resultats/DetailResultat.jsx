@@ -1,8 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { texteDelta } from '../classements/elo.js'
 import { enumerer, joueurDe, nommer } from '../groupes/joueurs.js'
+import { partieDuMatch } from '../noyau/base-parties.js'
 import { annulerResultat, confirmerResultat, contesterResultat } from '../noyau/base-resultats.js'
 import { ilYA } from '../noyau/temps.js'
+import { Deroule } from '../parties/Deroule.jsx'
+import { campDe, deroule } from '../parties/deroule.js'
+import { nomsCamps } from '../parties/partie.js'
 import { Btn, Erreur, Modal } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
 import { FormulaireContester } from './FormulaireContester.jsx'
@@ -11,10 +15,18 @@ import { texteRang } from './places.js'
 import { campsDe, droitsSur } from './regles.js'
 import { useAction } from '../noyau/useAction.js'
 
-/** Tout sur un match : places, points gagnés, et ce que la personne peut en faire. */
+/** Tout sur un match : places, points gagnés, déroulé s'il a été compté dans l'app, et ce que la personne peut en faire. */
 export function DetailResultat({ resultat: r, app, onFermer }) {
   const { groupe, moi, userId, donnees, allerA } = app
   const [contester, setContester] = useState(false)
+  const [partie, setPartie] = useState(null)
+  const [ouvert, setOuvert] = useState(false)
+  useEffect(() => {
+    let actif = true
+    partieDuMatch(r.id).then((p) => { if (actif) setPartie(p) })
+    return () => { actif = false }
+  }, [r.id])
+  const suivi = useMemo(() => partie && deroule(partie), [partie])
   const { agir, erreur, occupe } = useAction(() => { onFermer(); app.recharger() })
   const nom = nommer(groupe, moi.id)
   const droits = droitsSur(r, groupe.joueurs, userId)
@@ -29,17 +41,21 @@ export function DetailResultat({ resultat: r, app, onFermer }) {
       <p className="discret">Noté par {auteur ? nom(auteur.id) : 'un ancien membre'}, {ilYA(r.joue_le)}{statut && `, ${statut}`}.{r.motif && ` « ${r.motif} »`}</p>
       {camps.map((c, i) => {
         const points = delta(c.joueurs[0])
+        const resume = suivi?.resumes?.[campDe(partie, c.joueurs)]
         return (
           <div key={i} className="ligne">
             <span className="trait-couleur" style={styleJoueur(joueurDe(groupe, c.joueurs[0]))} />
             <span className="ligne__libelle">
               <b>{enumerer(c.joueurs.map(nommer(groupe, moi.id, 'Toi')))}</b><br />
               <span className="discret petit">{texteRang(c.rang, camps.filter((x) => x.rang === c.rang).length > 1)}{points !== undefined && `, ${texteDelta(points)} point${Math.abs(Math.round(points)) > 1 ? 's' : ''}`}</span>
+              {resume && <><br /><span className="petit">{resume[0].toUpperCase() + resume.slice(1)}</span></>}
             </span>
             {c.score !== null && <span className="gros">{c.score}</span>}
           </div>
         )
       })}
+      {suivi?.lignes.length > 0 && <Btn aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}>{ouvert ? 'Cacher le déroulé' : 'Revoir le match'}</Btn>}
+      {ouvert && suivi && <Deroule titre={suivi.titre} lignes={suivi.lignes} noms={nomsCamps(partie, groupe, moi.id)} />}
       <Erreur>{erreur}</Erreur>
       {contester ? (
         <FormulaireContester occupe={occupe} onRetour={() => setContester(false)} onEnvoyer={(motif) => agir(contesterResultat(r.id, motif))} />

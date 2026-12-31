@@ -84,6 +84,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   padding: 20px var(--e4) calc(var(--e5) + env(safe-area-inset-bottom));
 }
 .modale[open] { display: flex; flex-direction: column; gap: var(--e4); }
+.modale > * { flex-shrink: 0; }
 .modale::backdrop { background: var(--voile); }
 .modale__actions { display: flex; gap: var(--e2); }
 .modale__actions > .btn { flex: 1; min-height: 52px; font-size: 16px; }
