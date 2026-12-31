@@ -47,6 +47,8 @@
 .tableau tr > :first-child { text-align: left; }
 .tableau small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
 .tableau caption { text-align: left; font-weight: 700; padding-bottom: var(--e1); }
+.tableau--deroule td .discret { font-weight: 400; font-size: 15px; }
+.tableau--deroule th { font-size: 15px; }
 .tableau--yams td, .tableau--yams th { padding: 3px var(--e2); height: 50px; }
 .tableau .touche { min-height: 44px; width: 100%; }
 

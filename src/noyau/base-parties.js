@@ -14,6 +14,12 @@ export async function lirePartie(id) {
   return { data, erreur: error }
 }
 
+/** La partie comptée en direct d'où vient un match (son état, avec tous les coups), ou null s'il a été noté à la main. */
+export async function partieDuMatch(resultatId) {
+  const { data } = await supabase.from('parties').select('etat').eq('resultat_id', resultatId).maybeSingle()
+  return data?.etat ?? null
+}
+
 export const ouvrirPartie = (groupeId, etat) => rpc('ouvrir_partie', { p_groupe: groupeId, p_etat: etat })
 export const enregistrerPartie = (id, version, etat) => rpc('enregistrer_partie', { p_partie: id, p_version: version, p_etat: etat })
 export const conclurePartie = (id, disciplineId, camps) => rpc('conclure_partie', { p_partie: id, p_discipline: disciplineId, p_camps: camps })
