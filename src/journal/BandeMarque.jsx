@@ -1,6 +1,7 @@
 import { joueurDe, nommer } from '../groupes/joueurs.js'
 import { ilYA } from '../noyau/temps.js'
-import { afficherValeur } from '../records/valeurs.js'
+import { Valeur } from '../records/Valeur.jsx'
+import { detailTrail } from '../records/valeurs.js'
 import { styleJoueur } from '../ui/couleurs.js'
 
 /** Une marque dans le fil : pleine couleur si elle a pris le record, neutre sinon. */
@@ -11,9 +12,9 @@ export function BandeMarque({ perf, app, onOuvrir }) {
   const mot = { en_attente: ', à confirmer', conteste: ', à revoir' }[perf.statut] ?? (pris ? ', record battu' : '')
   return (
     <button type="button" className="bande" onClick={onOuvrir}>
-      <span className="bande__haut"><span>{record?.nom}{mot}</span><span>{ilYA(perf.saisi_le)}</span></span>
+      <span className="bande__haut"><span>{record?.nom}{detailTrail(perf) && `, ${detailTrail(perf)}`}{mot}</span><span>{ilYA(perf.saisi_le)}</span></span>
       <span className={`bande__record${pris ? '' : ' bande__record--simple'}`} style={styleJoueur(joueurDe(groupe, perf.joueur_id))}>
-        <b>{nommer(groupe, moi.id, 'Toi')(perf.joueur_id)}</b><span className="gros">{afficherValeur(perf.valeur, record)}</span>
+        <b>{nommer(groupe, moi.id, 'Toi')(perf.joueur_id)}</b><Valeur valeur={perf.valeur} record={record} />
       </span>
     </button>
   )

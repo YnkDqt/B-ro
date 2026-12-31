@@ -35,7 +35,7 @@ export function PageFixer({ app, params }) {
   const meilleure = persos.find((p) => p.cle === cle)?.meilleure.valeur
 
   const objectif = genre === 'marque'
-    ? { genre, nom: record?.nom ?? '', cible: record ? valeurSaisie(champs, record.unite) : null, unite: record?.unite, sens: record?.sens, suffixe: record?.suffixe }
+    ? { genre, nom: record?.nom ?? '', cible: record ? valeurSaisie(champs, record) : null, unite: record?.unite, sens: record?.sens, suffixe: record?.suffixe }
     : { genre: 'total', nom: nom.trim(), cible: genre === 'fois' ? 1 : lireNombre(total), unite: 'points', sens: 'max', suffixe: genre === 'fois' ? null : suffixe.trim() }
 
   function creer() {

@@ -640,7 +640,7 @@ set local role authenticated;
 do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
 do $$
 declare
-  g uuid; m uuid; l uuid; k uuid; bf uuid; dix uuid; gain uuid; r uuid; x uuid; o uuid;
+  g uuid; m uuid; l uuid; k uuid; bf uuid; dix uuid; gain uuid; trail uuid; r uuid; x uuid; o uuid;
 begin
   g := public.creer_groupe('La bande');
   if public.ajouter_potes(g, array['Léo', '  léo ', 'Karim', '', repeat('x', 25)]) <> 2 then raise exception 'ÉCHEC potes_ajout'; end if;
@@ -678,6 +678,15 @@ begin
   perform public.saisir_performance(g, gain, m, 60, null, g || '/a.jpg');
   perform public.saisir_performance(g, gain, l, 90, null, g || '/b.jpg');
   if (select valeur from public.v_records_historique where discipline_id = gain and en_cours) <> 90 then raise exception 'ÉCHEC record_le_plus_long'; end if;
+
+  -- Trail : la base calcule le km-effort (la valeur envoyée est ignorée), et refuse une distance sur un autre record.
+  insert into public.disciplines (groupe_id, nom, mode, unite, sens, suffixe) values (g, 'Trail le plus dur', 'performance', 'points', 'max', 'km-effort') returning id into trail;
+  o := public.saisir_performance(g, trail, m, 999, null, null, 41, 1915);
+  if (select (valeur, distance_km, denivele_m)::text from public.performances where id = o) <> '(60.150,41.000,1915)' then raise exception 'ÉCHEC trail_km_effort'; end if;
+  begin perform public.saisir_performance(g, gain, m, 60, null, null, 41, 1915); raise exception 'ÉCHEC trail_autre_record'; exception when raise_exception then
+    if sqlerrm <> 'valeur_invalide' then raise; end if; end;
+  begin perform public.saisir_performance(g, trail, m, 60, null, null, 41, null); raise exception 'ÉCHEC trail_incomplet'; exception when raise_exception then
+    if sqlerrm <> 'valeur_invalide' then raise; end if; end;
 
   -- Objectifs : deux paliers, le meilleur seul compte, une fois ; sans preuve, rien.
   perform public.proposer_objectif(g, dix, 3300, 10);

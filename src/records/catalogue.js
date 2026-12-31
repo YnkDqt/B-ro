@@ -1,21 +1,25 @@
 // Records du groupe et idées pour démarrer. Une idée n'existe en base qu'au premier usage. Pur et testé.
+import { UNITE_TRAIL } from './valeurs.js'
+
 export const CATEGORIE_LIBRE = 'Les nôtres'
 
 const idee = (nom, categorie, unite, sens, suffixe = null) => ({ id: `idee:${nom}`, nom, categorie, unite, sens, suffixe, idee: true })
 export const IDEES = [
   idee('5 km', 'Course à pied', 'temps', 'min'), idee('10 km', 'Course à pied', 'temps', 'min'),
   idee('Semi-marathon', 'Course à pied', 'temps', 'min'), idee('Marathon', 'Course à pied', 'temps', 'min'),
+  idee('Trail le plus dur', 'Course à pied', 'points', 'max', UNITE_TRAIL),
   idee('Pompes d’affilée', 'Muscles', 'points', 'max'), idee('Tractions', 'Muscles', 'points', 'max'), idee('Gainage', 'Muscles', 'temps', 'max'),
   idee('Flipper', 'Jeux', 'points', 'max', 'pts'), idee('Tetris', 'Jeux', 'points', 'max', 'pts'),
   idee('Lancer de tong', 'Bêtises', 'points', 'max', 'm'), idee('Tranches de raclette', 'Bêtises', 'points', 'max'),
 ]
 
-/** Les quatre façons de mesurer un record maison. */
+/** Les façons de mesurer un record maison. */
 export const MESURES = [
   { id: 'court', nom: 'Un temps, le plus court gagne', unite: 'temps', sens: 'min' },
   { id: 'long', nom: 'Un temps, le plus long gagne', unite: 'temps', sens: 'max' },
   { id: 'haut', nom: 'Un nombre, le plus grand gagne', unite: 'points', sens: 'max' },
   { id: 'bas', nom: 'Un nombre, le plus petit gagne', unite: 'points', sens: 'min' },
+  { id: 'trail', nom: 'Distance et dénivelé, le plus dur gagne', unite: 'points', sens: 'max', suffixe: UNITE_TRAIL },
 ]
 
 /** Pour comparer deux noms : sans accents, sans majuscules, sans espaces autour. */

@@ -1,6 +1,7 @@
 import { anneesOuvertes } from '../annee/regles.js'
 import { dateCourte } from '../noyau/temps.js'
-import { afficherValeur } from '../records/valeurs.js'
+import { Valeur } from '../records/Valeur.jsx'
+import { afficherValeur, detailTrail } from '../records/valeurs.js'
 import { Btn, Modal } from '../ui/atomes.jsx'
 import { Courbe } from '../ui/Courbe.jsx'
 import { dansLeGroupe } from './bilan.js'
@@ -22,9 +23,9 @@ export function DetailPerso({ perso, app, joueur = app.moi, onFermer }) {
           <div key={p.id} className="ligne">
             <span className="ligne__libelle">
               <b>{i ? gain(p, progression[i - 1]) : 'Première marque'}</b>{' '}
-              <span className="discret">{[dateCourte(p.realise_le), groupes.find((g) => g.id === p.groupe_id)?.nom, p.statut === 'conteste' && 'refusé par le groupe'].filter(Boolean).join(', ')}</span>
+              <span className="discret">{[detailTrail(p), dateCourte(p.realise_le), groupes.find((g) => g.id === p.groupe_id)?.nom, p.statut === 'conteste' && 'refusé par le groupe'].filter(Boolean).join(', ')}</span>
             </span>
-            <span className="gros">{afficherValeur(p.valeur, record)}</span>
+            <Valeur valeur={p.valeur} record={record} />
           </div>
         )).reverse()}
       </div>

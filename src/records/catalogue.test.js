@@ -14,7 +14,7 @@ describe('catalogue', () => {
     expect(tout[0]).toMatchObject({ id: '1', categorie: 'Les nôtres' })
   })
   it('cherche sans accents, dans le nom et la catégorie', () => {
-    expect(chercher(tout, 'course').map((r) => r.nom)).toEqual(['10 km', 'Semi-marathon'])
+    expect(chercher(tout, 'course').map((r) => r.nom)).toEqual(['10 km', 'Semi-marathon', 'Trail le plus dur'])
     expect(chercher(tout, 'betises')).toHaveLength(2)
   })
   it('liste les catégories une fois', () => expect(categories(tout)).toEqual(['Les nôtres', 'Course à pied', 'Muscles', 'Jeux', 'Bêtises']))

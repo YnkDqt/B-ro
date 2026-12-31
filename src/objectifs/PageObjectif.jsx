@@ -21,7 +21,7 @@ export function PageObjectif({ app, params }) {
   const [erreur, setErreur] = useState(null)
   const [occupe, setOccupe] = useState(false)
   const record = records.find((r) => r.id === recordId)
-  const seuil = record ? valeurSaisie(champs, record.unite) : null
+  const seuil = record ? valeurSaisie(champs, record) : null
   const seul = groupe.membres.filter((m) => m.statut === 'actif').length === 1
 
   async function creer() {

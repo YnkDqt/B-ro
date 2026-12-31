@@ -10,7 +10,7 @@ import { phraseObjectif } from '../objectifs/regles.js'
 import { CarteGages } from '../paris/CarteGages.jsx'
 import { CartePari } from '../paris/CartePari.jsx'
 import { defisAMontrer, gagesDus } from '../paris/regles.js'
-import { afficherValeur } from '../records/valeurs.js'
+import { afficherValeur, detailTrail } from '../records/valeurs.js'
 import { phrasePour } from '../resultats/phrases.js'
 import { Btn, Erreur } from '../ui/atomes.jsx'
 
@@ -43,7 +43,7 @@ export function AToiDeJouer({ app, attente, onOuvrir }) {
         <><b>{compte(r.saisi_par)}</b> a noté : {phrasePour(r, moi.id, nom)} ({discipline(r.discipline_id)?.nom}, {ilYA(r.joue_le)}). C’est vrai ?</>,
         () => agir(confirmerResultat(r.id)), () => onOuvrir({ genre: 'match', id: r.id })))}
       {performances.map((p) => question(p.id,
-        <><b>{compte(p.saisi_par)}</b> a noté : {nom(p.joueur_id)}, {discipline(p.discipline_id)?.nom}, {afficherValeur(p.valeur, discipline(p.discipline_id))}. C’est vrai ?</>,
+        <><b>{compte(p.saisi_par)}</b> a noté : {nom(p.joueur_id)}, {discipline(p.discipline_id)?.nom}, {afficherValeur(p.valeur, discipline(p.discipline_id))}{detailTrail(p) && ` (${detailTrail(p)})`}. C’est vrai ?</>,
         () => agir(confirmerPerformance(p.id)), () => onOuvrir({ genre: 'marque', id: p.id }), p.preuve_chemin ? 'Voir la photo' : undefined))}
       {aRevoir.map((x) => (
         <section key={x.id} className="carte">

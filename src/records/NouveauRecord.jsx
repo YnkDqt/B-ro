@@ -18,7 +18,7 @@ export function NouveauRecord({ nomDepart, categorieDepart = '', categories, dis
     if (msg) return setErreur(msg)
     onCreer({
       id: 'nouveau', idee: true, nom: nom.trim(), categorie: categorie.trim(), unite: m.unite, sens: m.sens,
-      suffixe: m.unite === 'points' ? suffixe.trim() || null : null,
+      suffixe: m.suffixe ?? (m.unite === 'points' ? suffixe.trim() || null : null),
     })
   }
 
@@ -28,7 +28,7 @@ export function NouveauRecord({ nomDepart, categorieDepart = '', categories, dis
       <Field libelle="Son nom" maxLength={30} value={nom} placeholder="Apnée, sieste, tacos…" onChange={(e) => setNom(e.target.value)} />
       <Question titre="Dans quelle catégorie ?"><ChoixCategorie categories={categories} valeur={categorie} onChange={setCategorie} /></Question>
       <Question titre="Ça se compte comment ?"><Choix libelle="Mesure" options={MESURES} valeur={mesure} onChange={setMesure} /></Question>
-      {m?.unite === 'points' && <Field libelle="Unité (facultatif)" maxLength={10} value={suffixe} placeholder="m, kg, parts…" onChange={(e) => setSuffixe(e.target.value)} />}
+      {m?.unite === 'points' && !m.suffixe && <Field libelle="Unité (facultatif)" maxLength={10} value={suffixe} placeholder="m, kg, parts…" onChange={(e) => setSuffixe(e.target.value)} />}
       <Erreur>{erreur}</Erreur>
       <Btn type="submit" variante="primaire" disabled={occupe}>{mot}</Btn>
     </form>

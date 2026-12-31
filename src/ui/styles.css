@@ -120,6 +120,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 /* Bande d'un match : le gagnant occupe sa couleur. */
 .bande { display: flex; flex-direction: column; gap: 6px; width: 100%; }
 .bande__haut { display: flex; justify-content: space-between; gap: var(--e3); font-size: 15px; color: var(--muted); }
+.bande__haut > :last-child { white-space: nowrap; }
 .bande__corps { position: relative; overflow: hidden; height: 76px; background: var(--surface-2); --p: 3%; }
 .bande__barre { position: absolute; inset: 0; background: var(--orange); clip-path: polygon(calc(var(--x) + var(--p) - 1%) 0, calc(var(--x) + var(--p) + 2%) 0, calc(var(--x) - var(--p) + 2%) 100%, calc(var(--x) - var(--p) - 1%) 100%); }
 .bande__couleur { position: absolute; inset: -1px; clip-path: polygon(0 0, calc(var(--x) + var(--p)) 0, calc(var(--x) - var(--p)) 100%, 0 100%); }
@@ -212,6 +213,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .rangee--serree .btn { padding: 0 9px; font-size: 15px; }
 
 /* ---------- Records ---------- */
+.unite { font-size: 0.5em; }
+.bravo .unite { display: block; font-size: 48px; line-height: 1.2; }
 .mur { display: grid; gap: var(--e2); }
 .mur__record { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); min-height: 92px; width: 100%; padding: var(--e3) var(--e4); border-radius: var(--rayon); background: var(--j); color: var(--encre); }
 .mur__record > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -222,7 +225,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .fiche__tete { background: var(--j); color: var(--encre); padding: 20px var(--e4) var(--e5); display: flex; flex-direction: column; gap: var(--e3); font-size: 18px; }
 .fiche__tete--libre { background: var(--surface-2); color: var(--text); }
 .fiche__tete .gros { font-size: 112px; line-height: 0.85; }
-.fiche__tete .gros--long { font-size: 72px; }
+.fiche__longue .gros { font-size: 72px; }
 
 /* ---------- Objectifs de l'année ---------- */
 .annuel { width: 100%; display: flex; flex-direction: column; gap: var(--e2); }

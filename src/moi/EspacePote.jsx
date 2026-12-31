@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { chargerPote } from '../noyau/base-moi.js'
 import { messageErreur } from '../noyau/erreurs.js'
 import { dateCourte } from '../noyau/temps.js'
-import { afficherValeur } from '../records/valeurs.js'
+import { Valeur } from '../records/Valeur.jsx'
+import { detailTrail } from '../records/valeurs.js'
 import { Erreur } from '../ui/atomes.jsx'
 import { chiffres, recordsPerso } from './bilan.js'
 import { Chiffres } from './Chiffres.jsx'
@@ -38,8 +39,8 @@ export function EspacePote({ pote, app }) {
           <div>
             {persos.map((p) => (
               <button key={p.cle} type="button" className="ligne ligne--haute" onClick={() => setOuvert(p)}>
-                <span className="ligne__libelle"><b>{p.record.nom}</b><small className="discret">{dateCourte(p.meilleure.realise_le)}</small></span>
-                <span className="gros">{afficherValeur(p.meilleure.valeur, p.record)}</span>
+                <span className="ligne__libelle"><b>{p.record.nom}</b><small className="discret">{[detailTrail(p.meilleure), dateCourte(p.meilleure.realise_le)].filter(Boolean).join(', ')}</small></span>
+                <Valeur valeur={p.meilleure.valeur} record={p.record} />
               </button>
             ))}
           </div>
