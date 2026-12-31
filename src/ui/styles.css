@@ -94,6 +94,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   font-family: var(--font-titre); font-weight: 800; font-size: 22px; line-height: 1;
   display: flex; align-items: center; justify-content: center;
 }
+.lien-joueur { flex: none; min-height: var(--cible); display: flex; align-items: center; }
 .jeton--grand { width: 58px; height: 48px; font-size: 28px; }
 .puces { display: flex; flex-wrap: wrap; gap: var(--e2) var(--e1); }
 .puce[data-numero]::before { content: attr(data-numero) '. '; }
@@ -250,7 +251,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .ligne__libelle { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .ligne > .btn { margin: 4px 0; }
 .ligne .gros { font-size: 30px; }
-.ligne--haute { min-height: 64px; }
+.ligne--haute { min-height: 64px; padding: var(--e2) 0; }
 .ligne small { display: block; font-size: 15px; }
 .option-pari .gros { font-size: 30px; }
 .chiffres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e2); }
@@ -267,7 +268,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .fil__jour h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--muted); padding-bottom: 6px; border-bottom: 1px solid var(--surface-2); }
 .fil__entree { display: flex; flex-direction: column; gap: 2px; }
 .nouvelle { display: flex; align-items: center; gap: var(--e3); width: 100%; min-height: 48px; }
-.nouvelle > span:last-child { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.nouvelle > span:last-child, .nouvelle__texte { flex: 1; min-height: var(--cible); justify-content: center; display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .jouer__jeux, .jouer__cartes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e2); }
 .jouer__jeu { min-height: 84px; padding: var(--e3); border-radius: var(--rayon); background: var(--j-vert); color: var(--encre); font-family: var(--font-titre); font-size: 28px; font-weight: 800; line-height: 1; overflow-wrap: anywhere; }
 .jouer__jeu--autre { background: none; border: 2px dashed var(--trait); color: var(--text); }

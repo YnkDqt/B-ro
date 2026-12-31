@@ -5,7 +5,8 @@ import { Btn, ConfirmDialog, Erreur, PageTitle } from '../ui/atomes.jsx'
 import { Icone } from '../ui/icones.jsx'
 import { Jeton } from '../ui/joueur.jsx'
 import { AjoutRapide } from './AjoutRapide.jsx'
-import { joueursActifs } from './joueurs.js'
+import { joueursActifs, pageJoueur } from './joueurs.js'
+import { LienJoueur } from './LienJoueur.jsx'
 import { ModaleInviter } from './ModaleInviter.jsx'
 
 /** La bande : écrire des noms, inviter, ouvrir un pote, retirer quelqu'un d'un geste. */
@@ -45,7 +46,7 @@ export function PageBande({ app }) {
       <div>
         {potes.map((p) => (
           <div key={p.id} className="ligne ligne--pote">
-            <button type="button" onClick={() => (p.id === moi.id ? allerA('moi') : allerA('pote', { id: p.id }))}>
+            <button type="button" onClick={() => allerA(...pageJoueur(p.id, moi.id))}>
               <Jeton joueur={p} grand />
               <span><b className="fort">{p.nom}</b><span className="discret petit">{statut(p)}</span></span>
             </button>
@@ -64,7 +65,7 @@ export function PageBande({ app }) {
           <div>
             {anciens.map((p) => (
               <div key={p.id} className="ligne">
-                <Jeton joueur={p} />
+                <LienJoueur joueur={p} app={app} />
                 <span className="ligne__libelle"><b>{p.nom}</b><br /><span className="discret petit">{p.user_id ? (partiSeul(p) ? 'Parti de son plein gré : un lien suffit pour revenir' : 'Retiré du groupe') : 'Sans compte'}</span></span>
                 {(!p.user_id || (proprio && !partiSeul(p))) && <Btn disabled={occupe} onClick={() => agir(p.user_id ? reintegrerMembre(groupe.id, p.user_id) : remettrePote(p.id))}>Remettre</Btn>}
               </div>

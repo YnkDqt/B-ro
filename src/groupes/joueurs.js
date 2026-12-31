@@ -3,6 +3,9 @@
 export const joueurDe = (groupe, id) => groupe.joueurs.find((j) => j.id === id)
 export const joueurDuCompte = (groupe, userId) => groupe.joueurs.find((j) => j.user_id === userId)
 
+/** La page d'une personne : mon espace, ou celui d'un pote. À passer à allerA. */
+export const pageJoueur = (id, moiId) => (id === moiId ? ['moi'] : ['pote', { id }])
+
 /** Joueurs actifs, la personne connectée d'abord, puis par ordre alphabétique. */
 export function joueursActifs(groupe, moiId) {
   return groupe.joueurs.filter((j) => j.actif)

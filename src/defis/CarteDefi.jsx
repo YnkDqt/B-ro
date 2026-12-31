@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { joueurDe, nommer } from '../groupes/joueurs.js'
+import { LienJoueur } from '../groupes/LienJoueur.jsx'
 import { annulerDefi, repondreDefi } from '../noyau/base-paris.js'
 import { dateCourte } from '../noyau/temps.js'
 import { useAction } from '../noyau/useAction.js'
 import { droitsDefi, libelleDefi, lotDe, pageNoter, titreDefi } from '../paris/regles.js'
 import { afficherValeur } from '../records/valeurs.js'
 import { Btn, ConfirmDialog, Erreur } from '../ui/atomes.jsx'
-import { Jeton } from '../ui/joueur.jsx'
 
 export function CarteDefi({ defi, app }) {
   const { groupe, moi, allerA, recharger } = app
@@ -22,7 +22,7 @@ export function CarteDefi({ defi, app }) {
 
   return (
     <section className="carte a-faire">
-      <Jeton joueur={joueurDe(groupe, autre)} />
+      <LienJoueur joueur={joueurDe(groupe, autre)} app={app} />
       <div>
         <span className="carte__titre">{titreDefi(defi, moi.id, nom)} : {quoi}</span>
         <p className="discret">

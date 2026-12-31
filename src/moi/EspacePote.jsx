@@ -20,7 +20,7 @@ export function EspacePote({ pote, app }) {
   }, [groupe.id, pote.id, donnees.tour])
   const { bilan, persos } = useMemo(() => (!lu || lu.erreur ? {} : {
     bilan: chiffres({ joueurs: groupe.joueurs, disciplines: groupe.disciplines, resultats: lu.resultats, estSoi: (j) => j.id === pote.id }),
-    persos: recordsPerso({ disciplines: groupe.disciplines, performances: lu.performances, userId: pote.user_id }),
+    persos: recordsPerso({ disciplines: groupe.disciplines, performances: lu.performances.filter((p) => p.statut !== 'conteste'), userId: pote.user_id }),
   }), [lu, groupe, pote])
   if (lu?.erreur) return <Erreur>{messageErreur(lu.erreur)}</Erreur>
   if (!bilan) return null

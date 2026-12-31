@@ -22,7 +22,7 @@ export function DetailPerso({ perso, app, joueur = app.moi, onFermer }) {
           <div key={p.id} className="ligne">
             <span className="ligne__libelle">
               <b>{i ? gain(p, progression[i - 1]) : 'Première marque'}</b>{' '}
-              <span className="discret">{[dateCourte(p.realise_le), groupes.find((g) => g.id === p.groupe_id)?.nom].filter(Boolean).join(', ')}</span>
+              <span className="discret">{[dateCourte(p.realise_le), groupes.find((g) => g.id === p.groupe_id)?.nom, p.statut === 'conteste' && 'refusé par le groupe'].filter(Boolean).join(', ')}</span>
             </span>
             <span className="gros">{afficherValeur(p.valeur, record)}</span>
           </div>

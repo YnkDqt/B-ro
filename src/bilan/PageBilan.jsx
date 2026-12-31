@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { enumerer, joueurDe, nommer } from '../groupes/joueurs.js'
+import { LienJoueur } from '../groupes/LienJoueur.jsx'
 import { chargerMatchsAnnee } from '../noyau/base-resultats.js'
 import { messageErreur } from '../noyau/erreurs.js'
 import { saisonDe } from '../noyau/temps.js'
 import { Btn, Choix, Erreur, PageTitle } from '../ui/atomes.jsx'
-import { Duel, Jeton } from '../ui/joueur.jsx'
+import { Duel } from '../ui/joueur.jsx'
 import { anneeDuBilan, bilanAnnee } from './regles.js'
 
 /** L'année du groupe, prix à l'appui. params.annee facultatif. */
@@ -51,7 +52,7 @@ export function PageBilan({ app, params }) {
           <div className="prix">
             {prix.map(([titre, ids, texte]) => (
               <div key={titre} className="ligne ligne--haute">
-                <span className="rangee">{ids.slice(0, 3).map((id) => <Jeton key={id} joueur={joueurDe(groupe, id)} />)}</span>
+                <span className="rangee">{ids.slice(0, 3).map((id) => <LienJoueur key={id} joueur={joueurDe(groupe, id)} app={app} />)}</span>
                 <span className="ligne__libelle"><span className="discret">{titre}</span><br /><b>{enumerer(ids.map(nom))}</b><small className="discret">{texte}</small></span>
               </div>
             ))}

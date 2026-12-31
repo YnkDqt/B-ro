@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { joueurDe, nommer } from '../groupes/joueurs.js'
+import { LienJoueur } from '../groupes/LienJoueur.jsx'
 import { annulerDefiBande } from '../noyau/base-paris.js'
 import { dateCourte } from '../noyau/temps.js'
 import { useAction } from '../noyau/useAction.js'
 import { droitsDefi, libelleDefi, pageNoter } from '../paris/regles.js'
 import { afficherValeur } from '../records/valeurs.js'
 import { Btn, ConfirmDialog, Erreur } from '../ui/atomes.jsx'
-import { Jeton } from '../ui/joueur.jsx'
 
 /** Un défi lancé à toute la bande : où en est chacun. lot : les défis lancés ensemble. */
 export function CarteDefiBande({ lot, app }) {
@@ -26,7 +26,7 @@ export function CarteDefiBande({ lot, app }) {
       <div>
         {lot.map((d) => (
           <div key={d.id} className="ligne">
-            <Jeton joueur={joueurDe(groupe, d.cible_id)} />
+            <LienJoueur joueur={joueurDe(groupe, d.cible_id)} app={app} />
             <span className="ligne__libelle"><b>{nommer(groupe, moi.id, 'Toi')(d.cible_id)}</b><br /><span className="discret petit">{libelleDefi(d, moi.id, nom)}</span></span>
             {d.etat === 'en_cours' && discipline && <Btn onClick={() => app.allerA(...pageNoter(d, discipline))}>Noter</Btn>}
           </div>

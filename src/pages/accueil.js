@@ -3,13 +3,15 @@ import { droitsDefi, droitsPari, etatPari, monChoix } from '../paris/regles.js'
 import { droitsSurPerf } from '../records/regles.js'
 import { droitsSur } from '../resultats/regles.js'
 
-/** Ce qui m'attend : confirmations, saisies contestées à corriger, défis où je suis, paris à compléter, objectifs proposés. */
+const JOURS_REFUS = 7
+
+/** Ce qui m'attend : confirmations, saisies contestées à corriger (une marque refusée, une semaine seulement : elle peut rester telle quelle), défis où je suis, paris à compléter, objectifs proposés. */
 export function aFaire({ groupe, donnees, userId, moiId, maintenant = new Date() }) {
   return {
     resultats: donnees.resultats.filter((r) => droitsSur(r, groupe.joueurs, userId).peutConfirmer),
     performances: donnees.performances.filter((p) => droitsSurPerf(p, groupe.joueurs, userId).peutConfirmer),
     aRevoir: [...donnees.resultats.map((r) => ({ genre: 'match', ...r })), ...donnees.performances.map((p) => ({ genre: 'marque', ...p }))]
-      .filter((x) => x.statut === 'conteste' && x.saisi_par === userId),
+      .filter((x) => x.statut === 'conteste' && x.saisi_par === userId && (x.genre === 'match' || maintenant - new Date(x.saisi_le) < JOURS_REFUS * 86400000)),
     defis: donnees.defis.filter((d) => droitsDefi(d, moiId).peutRepondre
       || (['propose', 'en_cours'].includes(d.etat) && [d.auteur_id, d.cible_id].includes(moiId))),
     paris: donnees.paris.filter((p) => droitsPari(p, userId, maintenant).peutConfirmer || etatPari(p, maintenant) === 'clos'

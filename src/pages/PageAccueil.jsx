@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ApercuAnnee } from '../annee/ApercuAnnee.jsx'
 import { anneeDuBilan } from '../bilan/regles.js'
 import { joueursActifs } from '../groupes/joueurs.js'
+import { LienJoueur } from '../groupes/LienJoueur.jsx'
 import { ReprendrePote } from '../groupes/ReprendrePote.jsx'
 import { tousLesJeux } from '../jeux/catalogue.js'
 import { evenements } from '../journal/evenements.js'
@@ -17,7 +18,7 @@ import { DetailResultat } from '../resultats/DetailResultat.jsx'
 import { duelContre, rivalDe, titreDuel } from '../resultats/phrases.js'
 import { Btn, Tuile } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
-import { Duel, Jeton } from '../ui/joueur.jsx'
+import { Duel } from '../ui/joueur.jsx'
 import { aFaire, peutApporter, peutReprendre } from './accueil.js'
 import { AToiDeJouer } from './AToiDeJouer.jsx'
 
@@ -51,7 +52,7 @@ export function PageAccueil({ app }) {
         </div>
       ) : !groupe.archive_le && (
         <div className="accueil__tete">
-          <div className="accueil__potes" aria-hidden="true">{potes.map((p) => <Jeton key={p.id} joueur={p} />)}</div>
+          <div className="accueil__potes">{potes.map((p) => <LienJoueur key={p.id} joueur={p} app={app} />)}</div>
           <h1>On joue à quoi ?</h1>
           <div className="rangee accueil__jeux">
             {jeux.map((j) => <Tuile key={j.id} titre={j.nom} onClick={() => allerA('compter', { jeu: j.id })} />)}

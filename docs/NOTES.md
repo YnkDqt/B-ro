@@ -23,6 +23,7 @@ _Mis à jour : 31/12/2026, le lot « tout d'un coup » (SQL 17)._
 - Essai sur son téléphone, puis inviter le cercle.
 
 ## Points d'attention
+- Une marque perso est une performance notée dans un groupe. Sans photo elle ne prend pas le record du groupe ; refusée par le groupe elle reste un record perso (mais n'avance pas un objectif de l'année, calculé en base) ; effacée du groupe elle disparaît de « Moi » (confirmation demandée). La ligne reste en base (`statut = 'annule'`).
 - Dépôt public ; docs 01 à 04 absents.
 - Inscriptions ouvertes sans captcha : un inconnu ne voit rien sans lien d'invitation. Un membre retiré ne revient que si le propriétaire le remet ; qui est parti seul revient par un lien.
 - Un match, un record ou un pari sans autre inscrit concerné compte d'office (colonne `auto`) ; son auteur peut l'effacer.
