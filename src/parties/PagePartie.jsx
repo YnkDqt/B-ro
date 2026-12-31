@@ -8,6 +8,7 @@ import { messageErreur } from '../noyau/erreurs.js'
 import { useAction } from '../noyau/useAction.js'
 import { bravoMatch, inverser } from '../resultats/phrases.js'
 import { Btn, Empty, Erreur, Modal } from '../ui/atomes.jsx'
+import { BoutonVoix } from './BoutonVoix.jsx'
 import { campsFinaux, rejouer } from './moteurs/index.js'
 import { nomsCamps } from './partie.js'
 import { SaisieBowling, SaisieMolkky } from './saisies/Lancers.jsx'
@@ -17,6 +18,7 @@ import { SaisieManches } from './saisies/Manches.jsx'
 import { SaisieX01 } from './saisies/X01.jsx'
 import { SaisieYams } from './saisies/Yams.jsx'
 import { usePartie } from './usePartie.js'
+import { useVoix } from './useVoix.js'
 
 const SAISIES = {
   x01: SaisieX01, cricket: SaisieCricket, echanges: SaisieEchanges, tennis: SaisieEchanges, manches: SaisieManches,
@@ -27,6 +29,7 @@ const SAISIES = {
 export function PagePartie({ app, params }) {
   const { groupe, moi, allerA, recharger } = app
   const { partie, statut, alerte, erreur: erreurLecture, attente, jouer, annuler } = usePartie(params.id)
+  const voix = useVoix()
   const [modale, setModale] = useState(null)
   const etat = useMemo(() => (partie ? rejouer(partie) : null), [partie])
   const { agir, erreur, occupe } = useAction(({ camps, jeuId }) => {
@@ -48,6 +51,12 @@ export function PagePartie({ app, params }) {
   const finaux = campsFinaux(partie, etat)
   const gagnants = finaux.map((c, i) => (c.rang === 1 ? noms[i] : null)).filter(Boolean)
 
+  const flechettes = partie.moteur === 'x01' || partie.moteur === 'cricket'
+  const lancer = (coup) => {
+    jouer(coup)
+    if (flechettes) voix.annoncer({ moteur: partie.moteur, avant: etat, apres: rejouer({ ...partie, coups: [...partie.coups, coup] }), coup })
+  }
+
   async function conclure() {
     const { id: jeuId, message } = await jeuEnBase(groupe, discipline ?? { ...partie.jeu, idee: true })
     if (message) return { erreur: { message } }
@@ -59,13 +68,14 @@ export function PagePartie({ app, params }) {
     <div className="partie">
       <div className="partie__haut">
         <div><b className="fort">{partie.nom}</b><span className="discret petit">{partie.compteur}</span></div>
+        {flechettes && <BoutonVoix voix={voix} />}
         <Btn onClick={() => setModale('regles')}>Règles</Btn>
         <Btn onClick={() => setModale('fin')}>Fin</Btn>
       </div>
       {alerte && <p role="status">{alerte}</p>}
       {attente && <p className="discret" role="status">Pas de réseau. Les points restent ici et partiront dès qu’il revient : garde l’app ouverte.</p>}
       {etat.note && !etat.fini && <p className="partie__note" role="status">{etat.note}</p>}
-      <Saisie partie={partie} etat={etat} camps={camps} jouer={jouer} />
+      <Saisie partie={partie} etat={etat} camps={camps} jouer={lancer} />
       {etat.fini && (
         <div className="partie__fin">
           <h1>{gagnants.length === camps.length ? 'Égalité.' : gagnants[0] === 'Toi' && gagnants.length === 1 ? 'Tu gagnes !' : `Victoire : ${gagnants.join(', ')}`}</h1>
@@ -73,7 +83,7 @@ export function PagePartie({ app, params }) {
           <Btn variante="primaire" disabled={occupe} onClick={() => agir(conclure())}>Enregistrer le résultat</Btn>
         </div>
       )}
-      {partie.coups.length > 0 && <Btn variante="lien" onClick={annuler}>{partie.moteur === 'x01' || partie.moteur === 'cricket' ? 'Annuler la dernière fléchette' : 'Annuler le dernier coup'}</Btn>}
+      {partie.coups.length > 0 && <Btn variante="lien" onClick={annuler}>{flechettes ? 'Annuler la dernière fléchette' : 'Annuler le dernier coup'}</Btn>}
 
       <Modal ouvert={modale === 'regles'} titre={`Règles : ${partie.nom}`} onFermer={() => setModale(null)} actions={<Btn variante="primaire" onClick={() => setModale(null)}>On reprend</Btn>}>
         <Regles modele={modeleDe(discipline ?? partie.jeu)} maison={discipline?.regles} />

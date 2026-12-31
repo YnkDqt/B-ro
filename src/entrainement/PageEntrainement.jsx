@@ -3,8 +3,10 @@ import { chargerEntrainements, effacerEntrainement, noterEntrainement } from '..
 import { messageErreur } from '../noyau/erreurs.js'
 import { useAction } from '../noyau/useAction.js'
 import { useEcranAllume } from '../noyau/useEcranAllume.js'
+import { BoutonVoix } from '../parties/BoutonVoix.jsx'
 import { Compteurs } from '../parties/saisies/Compteurs.jsx'
 import { SaisieX01 } from '../parties/saisies/X01.jsx'
+import { useVoix } from '../parties/useVoix.js'
 import { Btn, Erreur, PageTitle } from '../ui/atomes.jsx'
 import { Courbe } from '../ui/Courbe.jsx'
 import { derouler, GENRES, nomCible, recordBattu, statistiques } from './regles.js'
@@ -12,10 +14,14 @@ import { derouler, GENRES, nomCible, recordBattu, statistiques } from './regles.
 /** Une séance en cours : la saisie du genre, puis le bilan. */
 function Seance({ genre, app, avant, onFinie, onQuitter }) {
   useEcranAllume()
+  const voix = useVoix()
   const [coups, setCoups] = useState([])
   const { moi } = app
   const s = derouler(genre, coups)
-  const jouer = (coup) => setCoups((c) => [...c, coup])
+  const jouer = (coup) => {
+    setCoups((c) => [...c, coup])
+    if (s.etat) voix.annoncer({ moteur: 'x01', avant: s.etat, apres: derouler(genre, [...coups, coup]).etat, coup })
+  }
   const { agir, erreur, occupe } = useAction(onFinie)
   const seance = { genre, fleches: s.fleches, touches: s.touches, volee: s.volee }
   const { nom, mesure, afficher } = GENRES[genre]
@@ -25,6 +31,7 @@ function Seance({ genre, app, avant, onFinie, onQuitter }) {
     <div className="partie">
       <div className="partie__haut">
         <div><b className="fort">{nom}</b><span className="discret petit">En solo</span></div>
+        {s.etat && <BoutonVoix voix={voix} />}
         <Btn onClick={onQuitter}>Arrêter</Btn>
       </div>
       {!s.fini && s.etat && <SaisieX01 partie={{ options: s.options, coups }} etat={s.etat} camps={[{ nom: 'Toi', joueur: moi, joueurs: [moi] }]} jouer={jouer} />}
