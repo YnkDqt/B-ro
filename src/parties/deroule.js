@@ -13,7 +13,7 @@ const enLignes = (colonnes, titre) => Array.from({ length: Math.max(0, ...colonn
 const vides = (partie) => partie.camps.map(() => [])
 
 /** Tours d'une partie de fléchettes : [{ camp, volee, avant, apres }], avant étant l'état au début du tour. */
-function volees(partie) {
+export function volees(partie) {
   const tours = []
   let debut = null
   for (const { coup, avant, apres } of etapes(partie)) {

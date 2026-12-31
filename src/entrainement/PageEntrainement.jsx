@@ -14,13 +14,13 @@ import { derouler, GENRES, nomCible, recordBattu, statistiques } from './regles.
 /** Une séance en cours : la saisie du genre, puis le bilan. */
 function Seance({ genre, app, avant, onFinie, onQuitter }) {
   useEcranAllume()
-  const voix = useVoix()
   const [coups, setCoups] = useState([])
   const { moi } = app
   const s = derouler(genre, coups)
+  const voix = useVoix(Boolean(s.etat) && coups.length === 0)
   const jouer = (coup) => {
     setCoups((c) => [...c, coup])
-    if (s.etat) voix.annoncer({ moteur: 'x01', avant: s.etat, apres: derouler(genre, [...coups, coup]).etat, coup })
+    if (s.etat) voix.annoncer({ moteur: 'x01', options: s.options, avant: s.etat, apres: derouler(genre, [...coups, coup]).etat, coup })
   }
   const { agir, erreur, occupe } = useAction(onFinie)
   const seance = { genre, fleches: s.fleches, touches: s.touches, volee: s.volee }

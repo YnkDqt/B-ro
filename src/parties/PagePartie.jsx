@@ -29,7 +29,8 @@ const SAISIES = {
 export function PagePartie({ app, params }) {
   const { groupe, moi, allerA, recharger } = app
   const { partie, statut, alerte, erreur: erreurLecture, attente, jouer, annuler } = usePartie(params.id)
-  const voix = useVoix()
+  const flechettes = partie?.moteur === 'x01' || partie?.moteur === 'cricket'
+  const voix = useVoix(flechettes && statut === 'en_cours' && partie.coups.length === 0)
   const [modale, setModale] = useState(null)
   const etat = useMemo(() => (partie ? rejouer(partie) : null), [partie])
   const { agir, erreur, occupe } = useAction(({ camps, jeuId }) => {
@@ -51,10 +52,9 @@ export function PagePartie({ app, params }) {
   const finaux = campsFinaux(partie, etat)
   const gagnants = finaux.map((c, i) => (c.rang === 1 ? noms[i] : null)).filter(Boolean)
 
-  const flechettes = partie.moteur === 'x01' || partie.moteur === 'cricket'
   const lancer = (coup) => {
     jouer(coup)
-    if (flechettes) voix.annoncer({ moteur: partie.moteur, avant: etat, apres: rejouer({ ...partie, coups: [...partie.coups, coup] }), coup })
+    if (flechettes) voix.annoncer({ moteur: partie.moteur, options: partie.options, avant: etat, apres: rejouer({ ...partie, coups: [...partie.coups, coup] }), coup })
   }
 
   async function conclure() {
