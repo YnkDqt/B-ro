@@ -88,9 +88,12 @@ def phrase(tache):
     x, relief = lire(f'{brut}/{voix}/{id_}.wav'), 1.35 if voix == 'homme' else 1.7
     genre, _, n = id_.partition('-')
     n = int(n or 0)
-    if id_ == 's-180':
-        haut = 1.5 if voix == 'homme' else 1.2  # le crieur homme a la voix plus grave que l'arbitre
-        x = np.concatenate([intonation(x, 1.2, haut, 1.2), etirer_180(intonation(lire(f'{brut}/{voix}/s-180b.wav'), 1.2, haut * 1.05))])
+    if id_ == 's-180' and voix == 'homme':
+        eighty = int(len(x) * 0.58)
+        x = intonation(x, 1.2, 1.1)
+        x = np.concatenate([x[:eighty], etirer_180(x[eighty:])])
+    elif id_ == 's-180':
+        x = np.concatenate([intonation(x, 1.2, 1.2, 1.2), etirer_180(intonation(lire(f'{brut}/{voix}/s-180b.wav'), 1.2, 1.26))])
     elif genre == 's':
         niveau = 3 if n >= 140 else 2 if n >= 100 else 1 if n >= 60 else 0
         x = intonation(x, relief, (1.02, 1.07, 1.13, 1.22)[niveau], (1, 1.05, 1.2, 1.45)[niveau])

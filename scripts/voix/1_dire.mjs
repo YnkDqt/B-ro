@@ -13,7 +13,6 @@ const { KokoroTTS } = await importer('kokoro-js')
 env.localModelPath = `${kokoro}/models/`
 env.allowRemoteModels = false
 const VOIX = { homme: 'bm_george', femme: 'bf_emma' }
-const CRIEUR = { homme: 'bm_fable', femme: 'bf_emma' } // le 180 seulement : bm_george étiré n'est plus compréhensible
 const FOULE = { ouais: ['Yeeeah!', 'Woooo!', 'Yes!', 'Yaaay!', 'Come on!', 'Heeey!'], oh: ['Ooooh!', 'Oh no!', 'Awww!', 'Booo!'] }
 
 const tts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'fp32', device: 'cpu' })
@@ -26,10 +25,10 @@ if (voix === 'foule') {
   }
 } else {
   const [n, total] = part.split('/').map(Number)
-  for (const id of [...TOUS, 's-180b'].filter((_, i) => i % total === n - 1)) {
+  for (const id of [...TOUS, ...(voix === 'femme' ? ['s-180b'] : [])].filter((_, i) => i % total === n - 1)) {
     const fichier = `${sortie}/${voix}/${id}.wav`
-    if (id === 's-180b') await dire('Eighty!', CRIEUR[voix], 0.8, fichier)
-    else if (id === 's-180') await dire('One hundred and', CRIEUR[voix], 1, fichier)
+    if (id === 's-180b') await dire('Eighty!', VOIX.femme, 0.8, fichier) // la femme crie son 180 en deux morceaux, l'homme d'une traite : plus clair pour chacun
+    else if (id === 's-180') await dire(...(voix === 'femme' ? ['One hundred and', VOIX.femme, 1] : [texteDe(id), VOIX.homme, 0.8]), fichier)
     else await dire(texteDe(id), VOIX[voix], id.startsWith('r-') ? 1.15 : id.startsWith('s-') ? 1.05 : 1.1, fichier)
   }
 }

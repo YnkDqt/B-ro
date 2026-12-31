@@ -1,5 +1,5 @@
 // Joue les annonces enregistrées (public/voix) l'une après l'autre, avec le public par-dessus. Sons gardés en mémoire tant que l'app est ouverte.
-const VERSION = 1 // à monter quand les sons sont refabriqués : les téléphones gardent les anciens un mois
+const VERSION = 2 // à monter quand les sons sont refabriqués : les téléphones gardent les anciens un mois
 const PAUSE = 0.06
 const VOLUME_PUBLIC = 0.55
 
