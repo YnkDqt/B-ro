@@ -25,6 +25,9 @@ describe('accueil', () => {
     const d = { ...vide, resultats: [match('r3', 'conteste', '3')] }
     const pour = (userId, moiId) => aFaire({ groupe: { joueurs }, donnees: d, userId, moiId }).aRevoir.map((x) => x.id)
     expect([pour('u2', 'a'), pour('u1', 'm')]).toEqual([['r3'], []])
+    const marque = { id: 'p1', statut: 'conteste', saisi_par: 'u2', joueur_id: 'a', saisi_le: '2026-12-01' }
+    const le = (jour) => aFaire({ groupe: { joueurs }, donnees: { ...vide, performances: [marque] }, userId: 'u2', moiId: 'a', maintenant: new Date(jour) }).aRevoir.length
+    expect([le('2026-12-05'), le('2026-12-10')]).toEqual([1, 0])
   })
   it('propose « c’est moi » à un nouveau seulement', () => {
     const groupe = { role: 'membre', joueurs }

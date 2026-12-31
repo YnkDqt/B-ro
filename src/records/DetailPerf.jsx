@@ -4,7 +4,7 @@ import { ajouterPreuve, annulerPerformance, confirmerPerformance, contesterPerfo
 import { dateCourte } from '../noyau/temps.js'
 import { useAction } from '../noyau/useAction.js'
 import { FormulaireContester } from '../resultats/FormulaireContester.jsx'
-import { Btn, Erreur, Modal } from '../ui/atomes.jsx'
+import { Btn, ConfirmDialog, Erreur, Modal } from '../ui/atomes.jsx'
 import { ChoixPhoto } from './ChoixPhoto.jsx'
 import { envoyerPhoto } from './envoiPreuve.js'
 import { droitsSurPerf } from './regles.js'
@@ -15,6 +15,7 @@ import { VoirPreuve } from './VoirPreuve.jsx'
 export function DetailPerf({ perf: p, app, onFermer }) {
   const { groupe, moi, userId } = app
   const [contester, setContester] = useState(false)
+  const [effacer, setEffacer] = useState(false)
   const [voir, setVoir] = useState(false)
   const [photo, setPhoto] = useState(null)
   const { agir, erreur, setErreur, occupe } = useAction(() => { onFermer(); app.recharger() })
@@ -40,6 +41,13 @@ export function DetailPerf({ perf: p, app, onFermer }) {
   }
 
   if (voir) return <VoirPreuve chemin={p.preuve_chemin} onFermer={() => setVoir(false)} />
+  if (effacer) {
+    return (
+      <ConfirmDialog ouvert titre={`Effacer ${afficherValeur(p.valeur, record)} ?`} libelleConfirmer="Effacer"
+        texte={`Cette marque disparaît du groupe et de ${p.joueur_id === moi.id ? 'tes records perso' : `l’espace de ${nommer(groupe, moi.id)(p.joueur_id)}`}.`}
+        onConfirmer={() => { setEffacer(false); agir(annulerPerformance(p.id)) }} onAnnuler={() => setEffacer(false)} />
+    )
+  }
   return (
     <Modal ouvert titre={`${record?.nom} : ${afficherValeur(p.valeur, record)}`} onFermer={onFermer}>
       <p><b>{nommer(groupe, moi.id, 'Toi')(p.joueur_id)}</b>, {dateCourte(p.realise_le)}. Noté par {nomCompte(p.saisi_par)}.</p>
@@ -56,7 +64,7 @@ export function DetailPerf({ perf: p, app, onFermer }) {
           {droits.peutConfirmer && <Btn onClick={() => setContester(true)}>Non, à revoir</Btn>}
           <Btn onClick={onFermer}>Fermer</Btn>
           {droits.peutRetirerPreuve && <Btn variante="danger" disabled={occupe} onClick={() => agir(retirer())}>Retirer ma photo</Btn>}
-          {droits.peutAnnuler && <Btn variante="danger" disabled={occupe} onClick={() => agir(annulerPerformance(p.id))}>Effacer cette marque</Btn>}
+          {droits.peutAnnuler && <Btn variante="danger" disabled={occupe} onClick={() => setEffacer(true)}>Effacer cette marque</Btn>}
         </div>
       )}
     </Modal>

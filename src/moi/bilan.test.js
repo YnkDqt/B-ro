@@ -13,10 +13,13 @@ describe('recordsPerso', () => {
     expect(dix.progression.map((p) => p.id)).toEqual(['a', 'b'])
     expect(dix.connus).toEqual(['g2'])
   })
-  it('ignore une marque contestée, et une photo prise par un autre', () => {
-    const [dix] = persos(perf('a', 'd1', 3000, '2026-01-01', { preuve_chemin: 'x', preuve_par: 'u2' }), perf('b', 'd1', 2000, '2026-02-01', { statut: 'conteste' }))
-    expect([dix.meilleure.id, dix.photo]).toEqual(['a', null])
-    expect(persos(perf('b', 'd1', 2000, '2026-02-01', { statut: 'conteste' }))).toEqual([])
+  it('ignore une photo prise par un autre', () => {
+    expect(persos(perf('a', 'd1', 3000, '2026-01-01', { preuve_chemin: 'x', preuve_par: 'u2' }))[0].photo).toBeNull()
+  })
+  it('garde une marque refusée par le groupe', () => {
+    const [dix] = persos(perf('a', 'd1', 3000, '2026-01-01'), perf('b', 'd1', 2900, '2026-02-01', { statut: 'conteste' }))
+    expect(dix.meilleure.id).toBe('b')
+    expect(situation(dix, { groupe: { id: 'g1', nom: 'Bande', disciplines }, historique: [] })).toBe('Refusé dans Bande, compte pour toi')
   })
 })
 
@@ -44,6 +47,12 @@ describe('situation', () => {
   it('dit où j’en suis face au groupe', () => {
     expect([face(null), face(3000, 'm'), face(2920), face(3100), face(3000)])
       .toEqual(['Pas encore de record dans Bande', 'Record de Bande', 'À 1:20 de Léo', 'Mieux que le record de Bande', 'Même marque que Léo'])
+  })
+  it('dit ce qui manque à une marque déjà notée ici', () => {
+    const ici = (plus, valeur) => situation(persos(perf('a', 'd1', 3000, '2026-01-01', plus))[0], { groupe: { id: 'g1', nom: 'Bande', disciplines }, historique: valeur ? [{ discipline_id: 'd1', valeur, joueur_id: 'l', en_cours: true }] : [], moiId: 'm', nom: () => 'Léo' })
+    expect(ici()).toBe('Il manque ta photo pour prendre le record de Bande')
+    expect(ici({ preuve_chemin: 'x', statut: 'en_attente' }, 3100)).toBe('Un pote doit confirmer pour le record de Bande')
+    expect(ici({}, 2920)).toBe('À 1:20 de Léo')
   })
 })
 

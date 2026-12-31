@@ -76,6 +76,7 @@ Pas de connecteur MCP ni d'IA en V1.
 20. Espace « Moi » (30/12/2026) : records perso, progression et chiffres, tous groupes réunis, ouvert par le profil. En rejoignant un groupe, on y apporte ses records d'un geste (choisis par la personne, à confirmer comme les autres).
 21. Objectifs perso de l'année (31/12/2026) : battre une marque, cumuler un total ou le faire une fois ; chacun choisit s'il le partage avec le groupe, qui suit alors son avancement. Aucun point au classement (les « objectifs à points » de la décision 15 restent à part).
 22. Mots et bilan (31/12/2026) : on encourage ou on chambre sur un objectif partagé, visible du groupe seul, 5 mots par jour au plus ; seul le propriétaire remet un membre retiré ; l'espace d'un pote ne montre que le groupe commun ; les séances de fléchettes en solo restent privées et sans points.
+23. Refus (31/12/2026) : quand un pote refuse une marque, elle ne prend pas le record du groupe, mais reste dans les records perso de la personne.
 
 À intégrer au modèle (phase 1) : table `camps` (rang, score) ; Elo des paires par clé de camp ; règles Elo à écrire pour défi, mêlée à la performance, 3 camps ou plus, ex æquo (départage par date de saisie) ; une performance sans preuve n'est jamais un record ; l'historique des records se calcule depuis les performances avec preuve, sans table de saisie.
 

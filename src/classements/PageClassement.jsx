@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { joueurDe, nommer } from '../groupes/joueurs.js'
+import { joueurDe, nommer, pageJoueur } from '../groupes/joueurs.js'
 import { debutSaison, saisonDe } from '../noyau/temps.js'
 import { ListeObjectifs } from '../objectifs/ListeObjectifs.jsx'
 import { recordsParJoueur } from '../records/regles.js'
@@ -19,7 +19,7 @@ function Rangs({ lignes, app }) {
     <div className="rangs">
       {lignes.map((l) => (
         <button key={l.joueur_id} type="button" className="rang" style={styleJoueur(joueurDe(app.groupe, l.joueur_id))}
-          onClick={() => (l.joueur_id === app.moi.id ? app.allerA('moi') : app.allerA('pote', { id: l.joueur_id }))}>
+          onClick={() => app.allerA(...pageJoueur(l.joueur_id, app.moi.id))}>
           <span className="rang__couleur" style={{ width: `${l.largeur}%` }} />
           <span className="rang__texte"><span className="gros rang__numero">{l.rang}</span><b>{nom(l.joueur_id)}</b><span className="gros rang__points">{l.texte}</span></span>
         </button>

@@ -47,8 +47,8 @@ export function AToiDeJouer({ app, attente, onOuvrir }) {
         () => agir(confirmerPerformance(p.id)), () => onOuvrir({ genre: 'marque', id: p.id }), p.preuve_chemin ? 'Voir la photo' : undefined))}
       {aRevoir.map((x) => (
         <section key={x.id} className="carte">
-          <p><b>À revoir :</b> {discipline(x.discipline_id)?.nom}, noté {ilYA(x.saisi_le)}.{x.motif && ` « ${x.motif} »`}</p>
-          <Btn onClick={() => onOuvrir({ genre: x.genre, id: x.id })}>Corriger ou effacer</Btn>
+          <p><b>{x.genre === 'marque' ? 'Refusé :' : 'À revoir :'}</b> {discipline(x.discipline_id)?.nom}, noté {ilYA(x.saisi_le)}.{x.motif && ` « ${x.motif} »`}{x.joueur_id === moi.id && ' Ça reste dans tes records perso.'}</p>
+          <Btn onClick={() => onOuvrir({ genre: x.genre, id: x.id })}>{x.genre === 'marque' ? 'Voir la marque' : 'Corriger ou effacer'}</Btn>
         </section>
       ))}
       {objectifs.map((o) => (

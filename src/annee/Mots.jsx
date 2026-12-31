@@ -1,9 +1,9 @@
 import { useState } from 'react'
+import { LienJoueur } from '../groupes/LienJoueur.jsx'
 import { ecrireMot, effacerMot } from '../noyau/base-annee.js'
 import { ilYA } from '../noyau/temps.js'
 import { useAction } from '../noyau/useAction.js'
 import { Btn, Erreur, Field, Tuile } from '../ui/atomes.jsx'
-import { Jeton } from '../ui/joueur.jsx'
 import { Icone } from '../ui/icones.jsx'
 
 const TOUT_PRETS = ['Allez !', 'Tu vas le faire.', 'Respect.', 'C’est mal parti.', 'On t’a connu plus motivé.', 'Je paye ma tournée si tu y arrives.']
@@ -23,7 +23,7 @@ export function Mots({ objectif, app }) {
         const auteur = groupe.joueurs.find((j) => j.user_id === m.auteur)
         return (
           <div key={m.id} className="ligne">
-            <Jeton joueur={auteur} />
+            <LienJoueur joueur={auteur} app={app} />
             <span className="ligne__libelle"><b>{m.texte}</b><br /><span className="discret petit">{auteur?.nom ?? 'Quelqu’un'}, {ilYA(m.cree_le)}</span></span>
             {(mien || m.auteur === userId) && <button type="button" className="croix" aria-label="Effacer ce mot" disabled={occupe} onClick={() => agir(effacerMot(m.id))}><Icone nom="fermer" /></button>}
           </div>

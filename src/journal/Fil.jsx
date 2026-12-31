@@ -1,21 +1,23 @@
 import { useState } from 'react'
-import { joueurDe } from '../groupes/joueurs.js'
+import { joueurDe, pageJoueur } from '../groupes/joueurs.js'
+import { LienJoueur } from '../groupes/LienJoueur.jsx'
 import { BandeMarque } from './BandeMarque.jsx'
 import { DetailPerf } from '../records/DetailPerf.jsx'
 import { BandeMatch } from '../resultats/BandeMatch.jsx'
 import { DetailResultat } from '../resultats/DetailResultat.jsx'
-import { Jeton } from '../ui/joueur.jsx'
 import { parJour } from './evenements.js'
 
-/** Une nouvelle sans score : un défi, un pari, une arrivée… */
-function Nouvelle({ evenement, app, onOuvrir }) {
-  const { joueurId, texte, vers } = evenement
-  const Balise = vers ? 'button' : 'div'
+/** Une nouvelle sans score : un défi, un pari, une arrivée… La lettre ouvre la personne, le texte ce qui s'est passé. */
+function Nouvelle({ evenement: e, app, onOuvrir }) {
+  const { groupe, moi } = e.app ?? app
+  const Balise = e.vers ? 'button' : 'div'
   return (
-    <Balise className="nouvelle" {...(vers ? { type: 'button', onClick: onOuvrir } : {})}>
-      {joueurId && <Jeton joueur={joueurDe((evenement.app ?? app).groupe, joueurId)} />}
-      <span><b className="fort">{evenement.titre}</b><span className="discret">{texte}</span>{evenement.groupe && <span className="discret petit">{evenement.groupe}</span>}</span>
-    </Balise>
+    <div className="nouvelle">
+      {e.joueurId && <LienJoueur joueur={joueurDe(groupe, e.joueurId)} app={app} onVoir={() => onOuvrir({ ...e, vers: pageJoueur(e.joueurId, moi.id) })} />}
+      <Balise className="nouvelle__texte" {...(e.vers ? { type: 'button', onClick: () => onOuvrir(e) } : {})}>
+        <b className="fort">{e.titre}</b><span className="discret">{e.texte}</span>{e.groupe && <span className="discret petit">{e.groupe}</span>}
+      </Balise>
+    </div>
   )
 }
 
@@ -46,7 +48,7 @@ export function Fil({ liste, app, ouvrir = null }) {
                 ? <BandeMatch resultat={e.element} groupe={(e.app ?? app).groupe} moiId={(e.app ?? app).moi.id} onOuvrir={() => ouvrirEvenement(e)} />
                 : <BandeMarque perf={e.element} app={e.app ?? app} onOuvrir={() => ouvrirEvenement(e)} />}
             </article>
-          ) : <Nouvelle key={e.cle ?? e.id} evenement={e} app={app} onOuvrir={() => ouvrirEvenement(e)} />))}
+          ) : <Nouvelle key={e.cle ?? e.id} evenement={e} app={app} onOuvrir={ouvrirEvenement} />))}
         </section>
       ))}
       {match && <DetailResultat resultat={match} app={app} onFermer={fermer} />}

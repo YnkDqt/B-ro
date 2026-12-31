@@ -8,7 +8,7 @@ import { campsDe, vainqueur } from '../resultats/regles.js'
  * Ma meilleure marque pour chaque record, la plus récente d'abord :
  * [{ cle, record, meilleure, photo, progression, essais, connus }]. progression : les marques qui ont amélioré la mienne, de la première à la meilleure ; essais : toutes, dans l'ordre.
  * photo : chemin d'une photo que j'ai prise pour la meilleure marque. connus : groupes où cette marque est déjà notée.
- * Une marque contestée ne compte pas.
+ * Une marque refusée par un groupe compte quand même ici : le refus ne vaut que pour le record du groupe.
  */
 export function recordsPerso({ disciplines, performances, userId }) {
   const parCle = new Map()
@@ -19,8 +19,8 @@ export function recordsPerso({ disciplines, performances, userId }) {
     if (!parCle.has(cle)) parCle.set(cle, { cle, record, perfs: [] })
     parCle.get(cle).perfs.push({ ...p, groupe_id: record.groupe_id })
   }
-  return [...parCle.values()].filter(({ perfs }) => perfs.some((p) => p.statut !== 'conteste')).map(({ cle, record, perfs }) => {
-    const essais = perfs.filter((x) => x.statut !== 'conteste').sort((x, y) => new Date(x.realise_le) - new Date(y.realise_le))
+  return [...parCle.values()].map(({ cle, record, perfs }) => {
+    const essais = perfs.sort((x, y) => new Date(x.realise_le) - new Date(y.realise_le))
     const progression = []
     for (const p of essais) {
       if (!progression.length || bat(p.valeur, progression.at(-1).valeur, record.sens)) progression.push(p)
@@ -43,9 +43,15 @@ export function aApporter(persos, groupe) {
     .filter((p) => p.cible)
 }
 
-/** Où j'en suis face au record du groupe : « Record de Vacances », « À 1:20 de Léo »… nom : identifiant → nom. */
+/** Où j'en suis face au record du groupe : « Record de Vacances », « À 1:20 de Léo », ou ce qui manque à ma marque pour prendre le record… nom : identifiant → nom. */
 export function situation(perso, { groupe, historique, moiId, nom }) {
   const actuel = recordActuel(historique, dansLeGroupe(perso, groupe)?.id)
+  const ici = perso.essais.find((p) => p.groupe_id === groupe.id && Number(p.valeur) === Number(perso.meilleure.valeur))
+  if (ici?.statut === 'conteste') return `Refusé dans ${groupe.nom}, compte pour toi`
+  if (ici && (!actuel || bat(ici.valeur, actuel.valeur, perso.record.sens))) {
+    if (!ici.preuve_chemin) return `Il manque ta photo pour prendre le record de ${groupe.nom}`
+    if (ici.statut === 'en_attente') return `Un pote doit confirmer pour le record de ${groupe.nom}`
+  }
   if (!actuel) return `Pas encore de record dans ${groupe.nom}`
   if (actuel.joueur_id === moiId && Number(actuel.valeur) === Number(perso.meilleure.valeur)) return `Record de ${groupe.nom}`
   if (bat(perso.meilleure.valeur, actuel.valeur, perso.record.sens)) return `Mieux que le record de ${groupe.nom}`
