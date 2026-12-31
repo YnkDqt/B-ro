@@ -13,7 +13,7 @@ export function Notice({ ouvert, onFermer }) {
         <p>Chacun démarre à 1000 dans chaque jeu. Ce niveau ne repart jamais à zéro.</p>
         <b>La saison</b>
         <p>Elle additionne tous les points gagnés et perdus, tous jeux confondus, plus vos objectifs réussis. Elle repart à zéro tous les trois mois. Il faut 3 matchs ou objectifs pour y entrer.</p>
-        <b>Vos objectifs</b>
+        <b>Objectifs à points</b>
         <p>Vous décidez ensemble : « 10 km en 50:00 ou moins, 30 points ». Chacun gagne ces points une fois par saison, avec une photo. S’il y a plusieurs paliers sur le même record, seul le meilleur compte.</p>
         <b>Les records</b>
         <p>Battre un record ne rapporte pas de points, juste la gloire et une place sur le mur.</p>

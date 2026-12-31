@@ -21,6 +21,9 @@ export const MESURES = [
 /** Pour comparer deux noms : sans accents, sans majuscules, sans espaces autour. */
 export const cleNom = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, '\'').trim().toLowerCase()
 
+/** Deux groupes parlent du même record s'il porte le même nom et se mesure pareil (même règle que avancement_objectif en base). */
+export const cleRecord = (d) => [cleNom(d.nom), d.unite, d.sens, cleNom(d.suffixe)].join('|')
+
 /** Records du groupe (non rangés), puis les idées ni prises ni cachées. */
 export function catalogue({ disciplines, idees_cachees: cachees = [] }) {
   const pris = new Set([...disciplines.map((d) => d.nom), ...cachees].map(cleNom))

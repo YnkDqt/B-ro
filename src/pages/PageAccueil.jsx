@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ApercuAnnee } from '../annee/ApercuAnnee.jsx'
 import { joueursActifs } from '../groupes/joueurs.js'
 import { ReprendrePote } from '../groupes/ReprendrePote.jsx'
 import { tousLesJeux } from '../jeux/catalogue.js'
@@ -84,6 +85,7 @@ export function PageAccueil({ app }) {
               <p className="fort">{titreDuel(duel, rival.nom)}</p>
             </>
           )}
+          <ApercuAnnee app={app} />
           <h2>{tenus.length ? 'Les derniers records' : 'Records à prendre'}</h2>
           {[...tenus, ...libres].map((r) => <CaseRecord key={r.id} record={r} app={app} />)}
           <Btn onClick={() => allerA('paris')}>Tous les défis et paris</Btn>

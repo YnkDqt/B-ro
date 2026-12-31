@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { CarteAnnuel } from '../annee/CarteAnnuel.jsx'
+import { anneeActive, dansGroupe } from '../annee/regles.js'
 import { ilYA } from '../noyau/temps.js'
 import { recordActuel } from '../records/regles.js'
 import { CaseRecord } from '../records/PageMur.jsx'
@@ -6,6 +8,7 @@ import { DetailResultat } from '../resultats/DetailResultat.jsx'
 import { duelContre, titreDuel } from '../resultats/phrases.js'
 import { campsDe } from '../resultats/regles.js'
 import { Btn, Empty } from '../ui/atomes.jsx'
+import { styleJoueur } from '../ui/couleurs.js'
 import { Duel } from '../ui/joueur.jsx'
 import { joueurDe } from './joueurs.js'
 import { ReglerPote } from './ReglerPote.jsx'
@@ -25,6 +28,8 @@ export function PagePote({ app, params }) {
     const sien = camps.find((c) => c.joueurs.includes(pote.id))
     return mien && sien && mien !== sien ? { r, mien, sien } : null
   }).filter(Boolean)
+  const annee = anneeActive(donnees.annuels)
+  const annuels = pote.user_id ? dansGroupe(donnees.annuels, groupe.id, annee).filter((o) => o.user_id === pote.user_id) : []
   const records = groupe.disciplines.filter((d) => recordActuel(donnees.historique, d.id)?.joueur_id === pote.id)
 
   return (
@@ -38,6 +43,7 @@ export function PagePote({ app, params }) {
             <Btn onClick={() => allerA('defi', { cible: pote.id })}>Lancer un défi</Btn>
           </>
         )}
+        {annuels.length > 0 && <div className="pile" style={styleJoueur(pote)}><h2>Ses objectifs {annee}</h2>{annuels.map((o) => <CarteAnnuel key={o.id} objectif={o} />)}</div>}
         <h2>Vos derniers matchs</h2>
         {matchs.length === 0 && <p className="discret">Aucun match entre vous. Il faut régler ça.</p>}
         <div>

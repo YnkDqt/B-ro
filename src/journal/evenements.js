@@ -1,4 +1,5 @@
 // Le journal du groupe : tout ce qui s'est passé, avec un titre qui chambre. Pur et testé.
+import { phraseAnnuel } from '../annee/regles.js'
 import { enumerer, nommer } from '../groupes/joueurs.js'
 import { titreJour } from '../noyau/temps.js'
 import { phraseObjectif } from '../objectifs/regles.js'
@@ -6,7 +7,7 @@ import { libelleDefi, titreDefi } from '../paris/regles.js'
 import { cotesDe } from '../resultats/phrases.js'
 
 export const FILTRES = [
-  { id: 'tout', nom: 'Tout' }, { id: 'match', nom: 'Matchs' }, { id: 'marque', nom: 'Records' }, { id: 'defi', nom: 'Défis et paris' }, { id: 'vie', nom: 'La vie du groupe' },
+  { id: 'tout', nom: 'Tout' }, { id: 'match', nom: 'Matchs' }, { id: 'marque', nom: 'Records' }, { id: 'annuel', nom: 'Objectifs' }, { id: 'defi', nom: 'Défis et paris' }, { id: 'vie', nom: 'La vie du groupe' },
 ]
 
 const memes = (a, b) => a.length === b.length && a.every((x) => b.includes(x))
@@ -51,6 +52,14 @@ export function evenements({ groupe, donnees, moiId }) {
       const o = donnees.objectifs.find((x) => x.id === a.objectif_id)
       const d = o && discipline(o.discipline_id)
       return d && { id: `${a.objectif_id}-${a.joueur_id}`, genre: 'marque', date: a.realise_le, titre: `Objectif réussi pour ${nom(a.joueur_id)}`, texte: `${phraseObjectif(o, d)}, +${a.points} points`, joueurId: a.joueur_id, vers: ['fiche', { id: d.id }] }
+    }),
+    ...donnees.annuels.filter((o) => o.groupes.includes(groupe.id) && joueurDuUser(o.user_id)).flatMap((o) => {
+      const joueurId = joueurDuUser(o.user_id)
+      const base = { genre: 'annuel', joueurId, texte: phraseAnnuel(o), vers: ['annee', { annee: o.annee }] }
+      return [
+        { ...base, id: `annuel-${o.id}`, date: o.cree_le, titre: joueurId === moiId ? `Tu t’engages pour ${o.annee}` : `${nom(joueurId)} s’engage pour ${o.annee}` },
+        o.atteint_le && { ...base, id: `tenu-${o.id}`, date: o.atteint_le, titre: `Objectif ${o.annee} tenu pour ${nom(joueurId)}` },
+      ]
     }),
     ...donnees.defis.map((d) => ({ id: d.id, genre: 'defi', date: d.cree_le, titre: titreDefi(d, moiId, nom), texte: `${discipline(d.discipline_id)?.nom ?? 'Défi'}. ${libelleDefi(d, moiId, nom)}.`, joueurId: d.auteur_id, vers: ['paris'] })),
     ...donnees.paris.map((p) => ({

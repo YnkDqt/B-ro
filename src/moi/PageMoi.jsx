@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { MesAnnuels } from '../annee/MesAnnuels.jsx'
+import { anneeActive, miens } from '../annee/regles.js'
 import { nommer } from '../groupes/joueurs.js'
 import { messageErreur } from '../noyau/erreurs.js'
 import { dateCourte } from '../noyau/temps.js'
@@ -17,11 +19,13 @@ function Chiffre({ valeur, nom }) {
 
 /** Mon espace : records perso et chiffres, tous groupes réunis. */
 export function PageMoi({ app }) {
-  const { groupe, groupes, moi, donnees, allerA } = app
+  const { groupe, groupes, moi, userId, donnees, allerA } = app
   const { pret, persos, bilan, erreur } = useMoi(app)
   const [ouvert, setOuvert] = useState(null)
   const [apport, setApport] = useState(false)
   const nom = nommer(groupe, moi.id)
+  const annee = anneeActive(donnees.annuels)
+  const annuels = miens(donnees.annuels, userId, annee)
   const liste = groupe.archive_le ? [] : aApporter(persos, groupe)
 
   return (
@@ -55,6 +59,10 @@ export function PageMoi({ app }) {
               </>
             )}
             {!groupe.archive_le && <Btn variante="primaire" onClick={() => allerA('record')}>Noter une marque</Btn>}
+
+            <h2>Tes objectifs {annee}</h2>
+            <MesAnnuels app={app} liste={annuels} />
+            <Btn onClick={() => allerA('annee', { annee })}>{annuels.length ? 'Voir ceux de la bande' : 'Fixer mes objectifs'}</Btn>
 
             <h2>Tes chiffres</h2>
             {bilan.matchs === 0 ? <p className="discret">Aucun match compté pour l’instant.</p> : (

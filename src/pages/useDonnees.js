@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { chargerAnnuels } from '../noyau/base-annee.js'
 import { chargerObjectifs } from '../noyau/base-objectifs.js'
 import { chargerParisDefis } from '../noyau/base-paris.js'
 import { chargerParties } from '../noyau/base-parties.js'
@@ -8,7 +9,7 @@ import { debutSaison } from '../noyau/temps.js'
 
 const VIDE = {
   groupeId: null, tour: 0, resultats: [], variations: [], elo: [], saison: [], duels: [], performances: [], historique: [], champions: [],
-  soiree: null, bilan: [], paris: [], mises: [], defis: [], gages: [], objectifs: [], atteints: [], parties: [], erreur: null,
+  soiree: null, bilan: [], paris: [], mises: [], defis: [], gages: [], objectifs: [], atteints: [], parties: [], annuels: [], erreur: null,
 }
 
 /** Tout ce qui se passe dans le groupe ; rechargé à la demande et au retour sur l'app. pret : données du bon groupe. */
@@ -22,7 +23,7 @@ export function useDonnees(groupeId) {
     let actif = true
     Promise.all([
       chargerResultats(groupeId), chargerClassements(groupeId), chargerPerformances(groupeId), chargerSoiree(groupeId),
-      chargerParisDefis(groupeId), chargerObjectifs(groupeId, debutSaison()), chargerParties(groupeId),
+      chargerParisDefis(groupeId), chargerObjectifs(groupeId, debutSaison()), chargerParties(groupeId), chargerAnnuels(),
     ]).then((parts) => {
       if (actif) setEtat({ ...Object.assign({}, ...parts), erreur: parts.find((p) => p.erreur)?.erreur ?? null, groupeId, tour })
     })

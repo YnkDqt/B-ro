@@ -1,11 +1,8 @@
 // Mes records perso et mes chiffres, tous groupes réunis. Pur et testé.
-import { catalogue, cleNom } from '../records/catalogue.js'
+import { catalogue, cleNom, cleRecord } from '../records/catalogue.js'
 import { recordActuel } from '../records/regles.js'
 import { afficherValeur, bat } from '../records/valeurs.js'
 import { campsDe } from '../resultats/regles.js'
-
-/** Deux groupes parlent du même record s'il porte le même nom et se mesure pareil. */
-const cleRecord = (d) => [cleNom(d.nom), d.unite, d.sens, cleNom(d.suffixe)].join('|')
 
 /**
  * Ma meilleure marque pour chaque record, la plus récente d'abord :

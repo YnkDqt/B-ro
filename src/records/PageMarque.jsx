@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { phraseAnnuel, tenuAvec } from '../annee/regles.js'
 import { joueurDe, joueursActifs, nommer } from '../groupes/joueurs.js'
 import { effacerFichierPreuve, saisirPerformance } from '../noyau/base-records.js'
 import { messageErreur } from '../noyau/erreurs.js'
@@ -49,7 +50,8 @@ export function PageMarque({ app, params }) {
       return echec(messageErreur(err))
     }
     recharger()
-    allerA('bravo', { ...bilan(valeur, chemin), joueurId, sur: record.nom, gros: afficherValeur(valeur, record), mot: 'Voir le record', vers: 'fiche', versParams: { id: disciplineId } })
+    const annuel = joueurId === moi.id && tenuAvec({ annuels: donnees.annuels, userId, record, valeur, jour })
+    allerA('bravo', { ...bilan(valeur, chemin), tenu: annuel && phraseAnnuel(annuel), joueurId, sur: record.nom, gros: afficherValeur(valeur, record), mot: 'Voir le record', vers: 'fiche', versParams: { id: disciplineId } })
   }
 
   /** Ce qu'on dit après : record pris, à compléter d'une photo, ou pas encore. */

@@ -9,12 +9,12 @@ export const ENTREES = [
 export const PAGE_DEPART = 'accueil'
 
 // Pages ouvertes depuis une autre. Les saisies prennent tout l'écran du téléphone, sans barre du bas.
-const DETAILS = ['bande', 'fiche', 'pote', 'moi', 'profil', 'compte', 'groupe', 'paris', 'objectif', 'objectifs', 'jeux', 'jeu', 'reglages', 'reglerJeux', 'reglerRecords']
-const SAISIES = ['jouer', 'match', 'record', 'marque', 'defi', 'pari', 'bravo', 'compter', 'partie']
+const DETAILS = ['bande', 'fiche', 'pote', 'moi', 'annee', 'profil', 'compte', 'groupe', 'paris', 'objectif', 'objectifs', 'jeux', 'jeu', 'reglages', 'reglerJeux', 'reglerRecords']
+const SAISIES = ['jouer', 'match', 'record', 'marque', 'defi', 'pari', 'bravo', 'compter', 'partie', 'fixer']
 export const PAGES = [...new Set([...ENTREES.map((e) => e.id), ...DETAILS, ...SAISIES])]
 
 /** Entrées en plus sur ordinateur, où la place ne manque pas. */
-export const ENTREES_RAIL = [...ENTREES.filter((e) => e.id !== 'jouer'), { id: 'jeux', libelle: 'Jeux et règles' }, { id: 'reglages', libelle: 'Réglages' }]
+export const ENTREES_RAIL = [...ENTREES.filter((e) => e.id !== 'jouer'), { id: 'annee', libelle: 'Objectifs de l’année' }, { id: 'jeux', libelle: 'Jeux et règles' }, { id: 'reglages', libelle: 'Réglages' }]
 
 /** Page valable ou page de départ. */
 export function pageValide(id) {

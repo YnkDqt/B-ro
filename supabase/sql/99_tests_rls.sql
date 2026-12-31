@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
--- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 15).
--- À jouer après 01 à 15. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 16).
+-- À jouer après 01 à 16. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -903,6 +903,78 @@ do $$ begin
   raise exception 'ÉCHEC membre_archive';
 exception when raise_exception then if sqlerrm <> 'pas_proprietaire' then raise; end if; end $$;
 
+-- ===== Objectifs perso de l'année : partage, avancement, droits =====
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true); end $$;
+do $$
+declare
+  g uuid := current_setting('test.g')::uuid; an int := extract(year from now() at time zone 'Europe/Paris');
+  prive uuid; course uuid; total uuid; futur uuid; d uuid; x record;
+begin
+  insert into public.disciplines (groupe_id, nom, mode, unite, sens, categorie) values (g, 'Épreuve Été', 'performance', 'temps', 'min', 'Tests') returning id into d;
+  perform public.saisir_performance(g, d, current_setting('test.jp')::uuid, 3000, public.debut_annee(an) - interval '10 days');
+  course := public.creer_objectif_perso(an, 'marque', 'epreuve ete', 2700, 'temps', 'min', null, g);
+  select * into x from public.v_objectifs_perso where id = course;
+  if x.depart <> 3000 or x.actuel is not null or x.atteint_le is not null then raise exception 'ÉCHEC perso_depart'; end if;
+  perform public.saisir_performance(g, d, current_setting('test.jp')::uuid, 2800, public.debut_annee(an));
+  perform public.saisir_performance(g, d, current_setting('test.jp')::uuid, 2690, now());
+  select * into x from public.v_objectifs_perso where id = course;
+  if x.actuel <> 2690 or x.atteint_le is null or x.groupes <> array[g] then raise exception 'ÉCHEC perso_marque'; end if;
+  total := public.creer_objectif_perso(an, 'total', 'Courir', 100, 'points', 'max', 'km', g);
+  perform public.avancer_objectif_perso(total, 60);
+  perform public.avancer_objectif_perso(total, 50);
+  if (select actuel <> 110 or atteint_le is null from public.v_objectifs_perso where id = total) then raise exception 'ÉCHEC perso_total'; end if;
+  perform public.annuler_avancee(total);
+  if (select actuel <> 60 or atteint_le is not null from public.v_objectifs_perso where id = total) then raise exception 'ÉCHEC perso_annuler'; end if;
+  prive := public.creer_objectif_perso(an, 'total', 'Secret', 1, 'points', 'max');
+  futur := public.creer_objectif_perso(an + 1, 'total', 'Lire', 12, 'points', 'max', 'livres');
+  begin
+    perform public.avancer_objectif_perso(futur, 1);
+    raise exception 'ÉCHEC perso_trop_tot';
+  exception when raise_exception then if sqlerrm <> 'annee_pas_commencee' then raise; end if; end;
+  begin
+    perform public.creer_objectif_perso(an + 2, 'total', 'Loin', 1, 'points', 'max');
+    raise exception 'ÉCHEC perso_annee';
+  exception when raise_exception then if sqlerrm <> 'annee_invalide' then raise; end if; end;
+  begin
+    insert into public.objectifs_perso (user_id, annee, genre, nom, cible, unite, sens) values (auth.uid(), an, 'total', 'Direct', 1, 'points', 'max');
+    raise exception 'ÉCHEC perso_ecriture_directe';
+  exception when insufficient_privilege then null; end;
+  if (select count(*) from public.v_objectifs_perso) <> 4 then raise exception 'ÉCHEC perso_les_miens'; end if;
+  perform set_config('test.op', total::text, true);
+end $$;
+-- Un membre voit ce qui est partagé, avec l'avancement, jamais le reste ; il ne touche à rien.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$
+declare q text; o text := current_setting('test.op'); g text := current_setting('test.g');
+begin
+  if (select array_agg(nom order by nom) from public.v_objectifs_perso) <> array['Courir', 'epreuve ete'] then raise exception 'ÉCHEC perso_partages'; end if;
+  if (select actuel from public.v_objectifs_perso where id = o::uuid) <> 60 then raise exception 'ÉCHEC perso_avancement_partage'; end if;
+  if exists (select 1 from public.objectifs_perso_avancees) then raise exception 'ÉCHEC perso_detail_visible'; end if;
+  foreach q in array array[
+    format('select public.avancer_objectif_perso(%L, 1)', o), format('select public.annuler_avancee(%L)', o),
+    format('select public.supprimer_objectif_perso(%L)', o), format('select public.partager_objectif_perso(%L, %L, false)', o, g)] loop
+    begin
+      execute q;
+      raise exception 'ÉCHEC perso_autrui : %', q;
+    exception when raise_exception then if sqlerrm <> 'objectif_perso_refuse' then raise; end if; end;
+  end loop;
+end $$;
+-- Un étranger et un membre retiré ne voient rien ; on ne partage pas dans un groupe où l'on n'est pas.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000d","role":"authenticated"}', true); end $$;
+do $$ begin if exists (select 1 from public.v_objectifs_perso) then raise exception 'ÉCHEC perso_retire'; end if; end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true); end $$;
+do $$ begin
+  if exists (select 1 from public.v_objectifs_perso) or exists (select 1 from public.objectifs_perso_partages) then raise exception 'ÉCHEC perso_etranger'; end if;
+  if exists (select 1 from public.avancement_objectif(current_setting('test.op')::uuid)) then raise exception 'ÉCHEC perso_avancement_etranger'; end if;
+  perform public.creer_objectif_perso(extract(year from now() at time zone 'Europe/Paris')::int, 'total', 'Intrus', 1, 'points', 'max', null, current_setting('test.g')::uuid);
+  raise exception 'ÉCHEC perso_partage_etranger';
+exception when raise_exception then if sqlerrm <> 'pas_membre' then raise; end if; end $$;
+-- Partage repris : le groupe ne voit plus l'objectif.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true); end $$;
+do $$ begin perform public.partager_objectif_perso(current_setting('test.op')::uuid, current_setting('test.g')::uuid, false); end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$ begin if exists (select 1 from public.v_objectifs_perso where nom = 'Courir') then raise exception 'ÉCHEC perso_partage_repris'; end if; end $$;
+
 -- ===== S7 : suppression de compte =====
 -- P supprime son compte : M devient propriétaire, l'historique reste sous « Ancien membre ».
 reset role;
@@ -930,6 +1002,7 @@ begin
   then raise exception 'ÉCHEC transmission_proprietaire'; end if;
   if (select nom from public.v_joueurs where id = current_setting('test.jp')::uuid) <> 'Ancien membre' then raise exception 'ÉCHEC ancien_membre'; end if;
   if (select count(*) from public.resultats where groupe_id = g and statut = 'confirme') <> 4 then raise exception 'ÉCHEC historique_garde'; end if;
+  if exists (select 1 from public.objectifs_perso) then raise exception 'ÉCHEC perso_supprime'; end if;
   if exists (select 1 from public.groupes where nom = 'Solo') then raise exception 'ÉCHEC groupe_solo_supprime'; end if;
 end $$;
 
