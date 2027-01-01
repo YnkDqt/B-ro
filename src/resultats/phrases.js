@@ -1,5 +1,5 @@
 // Résultats racontés et face-à-face. Pur et testé.
-import { enumerer, joueurDe } from '../groupes/joueurs.js'
+import { enumerer, joueurDe, joueurDuCompte } from '../groupes/joueurs.js'
 import { texteRang } from './places.js'
 import { campsDe } from './regles.js'
 
@@ -52,7 +52,7 @@ export function attendus(camps, joueurs, auteurId) {
 
 /** Statut court d'un résultat pas encore compté, ou null. */
 export function motStatut(resultat, groupe, nom) {
-  if (resultat.statut === 'conteste') return 'à revoir'
+  if (resultat.statut === 'conteste') return `à revoir${resultat.conteste_par ? ` selon ${nom(joueurDuCompte(groupe, resultat.conteste_par)?.id)}` : ''}`
   if (resultat.statut !== 'en_attente') return null
   const auteur = groupe.joueurs.find((j) => j.user_id === resultat.saisi_par)?.id
   const qui = attendus(campsDe(resultat).map((c) => c.joueurs), groupe.joueurs, auteur).map((j) => nom(j.id))

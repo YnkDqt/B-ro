@@ -30,7 +30,7 @@ export async function adressePreuve(chemin) {
 export async function chargerPerformances(groupeId, tout = false) {
   const [perfs, historique, champions] = await Promise.all([
     supabase.from('performances')
-      .select('id, discipline_id, joueur_id, valeur, distance_km, denivele_m, duree_s, realise_le, saisi_par, saisi_le, statut, motif, auto, preuve_chemin, preuve_par, confirme_par')
+      .select('id, discipline_id, joueur_id, valeur, distance_km, denivele_m, duree_s, realise_le, saisi_par, saisi_le, statut, motif, conteste_par, auto, preuve_chemin, preuve_par, confirme_par')
       .eq('groupe_id', groupeId).neq('statut', 'annule').order('saisi_le', { ascending: false }).limit(tout ? 1000 : 50),
     supabase.from('v_records_historique').select('id, discipline_id, joueur_id, nom, valeur, distance_km, denivele_m, duree_s, unite, realise_le, saisi_le, en_cours')
       .eq('groupe_id', groupeId).order('saisi_le', { ascending: false }),
@@ -60,5 +60,6 @@ export const saisirPerformance = (groupeId, disciplineId, joueurId, marque, real
 export const ajouterPreuve = (id, chemin) => rpc('ajouter_preuve', { p_perf: id, p_chemin: chemin })
 export const retirerPreuve = (id) => rpc('retirer_preuve', { p_perf: id })
 export const confirmerPerformance = (id) => rpc('confirmer_performance', { p_perf: id })
+export const daterPerformance = (id, date) => rpc('dater_performance', { p_perf: id, p_realise_le: date })
 export const contesterPerformance = (id, motif) => rpc('contester_performance', { p_perf: id, p_motif: motif })
 export const annulerPerformance = (id) => rpc('annuler_performance', { p_perf: id })

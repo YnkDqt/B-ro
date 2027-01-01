@@ -10,6 +10,9 @@ describe('droitsSurPerf', () => {
     expect(droitsSurPerf(perf({ saisi_par: 'u2' }), joueurs, 'u1').peutConfirmer).toBe(false)
     expect(droitsSurPerf(perf(), joueurs, 'u2').peutConfirmer).toBe(true)
   })
+  it('la date : l’auteur ou le joueur', () => {
+    expect(['u1', 'u2', 'u3'].map((u) => droitsSurPerf(perf({ saisi_par: 'u2', statut: 'confirme' }), joueurs, u).peutDater)).toEqual([true, true, false])
+  })
   it('preuve : ajout par l’auteur ou le joueur, retrait par celui qui l’a envoyée', () => {
     expect(droitsSurPerf(perf({ saisi_par: 'u2' }), joueurs, 'u1').peutAjouterPreuve).toBe(true)
     expect(droitsSurPerf(perf(), joueurs, 'u2').peutAjouterPreuve).toBe(false)

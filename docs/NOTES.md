@@ -1,6 +1,6 @@
 # B/ro : état actuel
 
-_Mis à jour : 01/01/2027, revue globale, lots A, B et C (SQL 21), solo et paris longs (SQL 22), durée de saison (SQL 23)._
+_Mis à jour : 01/01/2027, revue globale, lots A, B et C (SQL 21), solo et paris longs (SQL 22), durée de saison (SQL 23), dates et auteurs (SQL 24)._
 
 ## Fait
 - V1 du 05/12 : comptes, groupes, matchs confirmés, Elo en base, records avec preuve privée, soirées, défis, paris, gages, notifications push (vérifiées sur Android), export et suppression de compte.
@@ -24,11 +24,12 @@ _Mis à jour : 01/01/2027, revue globale, lots A, B et C (SQL 21), solo et paris
 - **Lot C (01/01/2027)**, SQL 21 : bibliothèque de 70 jeux (joueurs, durée, trois étapes, « Affiner », « Choisis pour nous ») ; tournois seul ou en équipes, en tableau, championnat, ou les deux, tirage au hasard ou selon le classement (`src/tournois`) ; longues parties en pause avec mots et photos du plateau ; export JSON complété.
 - **Solo et paris longs (01/01/2027)**, SQL 22 : 17 jeux à travailler seul (`src/entrainement/exercices.js`) ; paris jusqu'à 50 ans, réponses scellées après un mois, rappels annuels ou mensuels (tâche `bro-paris`, 10 h UTC).
 - **Durée de la saison (01/01/2027)**, SQL 23 : `groupes.saison` (un an par défaut, trois mois, sans fin), réglée par qui a créé le groupe ; tout est recompté à chaque changement. Le bilan dit qui a gagné quoi et qui tenait quel record.
-- SQL 01 à 23 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
+- **Dates et auteurs (01/01/2027)**, SQL 24 : la date d'un match se change en le corrigeant (donc à confirmer à nouveau), celle d'une marque depuis sa fiche, sans confirmation ; « à revoir » et « refusé » disent qui (`conteste_par`, posé par un déclencheur).
+- SQL 01 à 24 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
 - Vercel : https://b-ro-psi.vercel.app (`dev` = production tant que `main` n'existe pas).
 
 ## En attente côté Ynk
-- SQL 01 à 23 et 99 collés, « tout est vert », tout est en ligne jusqu'à la PR 17.
+- SQL 01 à 23 et 99 collés, « tout est vert », tout est en ligne jusqu'à la PR 17. SQL 24 puis 99 à coller AVANT la mise en ligne (l'app lit `conteste_par`).
 - À essayer en vrai : l'envoi de l'image sur WhatsApp depuis un téléphone, et la photo prise avec l'appareil.
 
 ## Points d'attention
