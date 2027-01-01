@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
--- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 26).
--- À jouer après 01 à 26. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 27).
+-- À jouer après 01 à 27. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -1707,6 +1707,151 @@ reset role;
 do $$ begin
   if exists (select 1 from public.notifications where user_id = '00000000-0000-0000-0000-0000000000e3' and texte = 'Entre nous ?')
      or not exists (select 1 from public.notifications where user_id = '00000000-0000-0000-0000-0000000000e2' and titre = 'Nouveau pari' and texte = 'Entre nous ?') then raise exception 'ÉCHEC pari_entre_notifie'; end if;
+end $$;
+
+-- ===== 27 : olympiades =====
+-- M monte une olympiade avec Léo et Ana, sans compte ; E rejoint le groupe ; P reste dehors.
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid; d uuid; m uuid; l uuid; a uuid; o uuid; e1 uuid; e2 uuid; e3 uuid; r uuid; r2 uuid; pa uuid; q text; eq jsonb; duo jsonb; j date := current_date;
+begin
+  g := public.creer_groupe('Olympiades');
+  perform public.ajouter_potes(g, array['Léo', 'Ana']);
+  select id into m from public.joueurs where groupe_id = g and user_id = auth.uid();
+  select id into l from public.joueurs where groupe_id = g and nom = 'Léo'; select id into a from public.joueurs where groupe_id = g and nom = 'Ana';
+  insert into public.disciplines (groupe_id, nom) values (g, 'Kubb') returning id into d;
+  eq := jsonb_build_array(jsonb_build_object('nom', 'Rouges', 'joueurs', jsonb_build_array(m, a)), jsonb_build_object('nom', 'Bleus', 'joueurs', jsonb_build_array(l)));
+  foreach q in array array[
+    format('select public.enregistrer_olympiade(%L, null, ''Narbonne'', %L, %L, %L, ''[]'')', g, j, j - 1, array[m, l]),
+    format('select public.enregistrer_olympiade(%L, null, ''Narbonne'', %L, %L, %L, ''[]'')', g, j, j, array[m]),
+    format('select public.enregistrer_olympiade(%L, null, ''Narbonne'', %L, %L, %L, ''[]'')', g, j, j, array[m, m]),
+    format('select public.enregistrer_olympiade(%L, null, ''Narbonne'', %L, %L, %L, ''[]'')', g, j, j, array[m, gen_random_uuid()]),
+    format('select public.enregistrer_olympiade(%L, null, ''Narbonne'', %L, %L, %L, %L)', g, j, j, array[m, l], eq),
+    format('select public.enregistrer_olympiade(%L, null, ''Narbonne'', %L, %L, %L, %L)', g, j, j, array[m, l], jsonb_build_array(eq -> 0, eq -> 0))] loop
+    begin
+      execute q;
+      raise exception 'ÉCHEC olympiade_invalide : %', q;
+    exception when raise_exception then if sqlerrm not in ('olympiade_invalide', 'olympiade_dates') then raise; end if; end;
+  end loop;
+  o := public.enregistrer_olympiade(g, null, ' Narbonne ', j, j + 2, array[m, l], '[]');
+  begin
+    perform public.enregistrer_epreuve(o, null, 'Kubb', null, d, 'equipes', false);
+    raise exception 'ÉCHEC epreuve_sans_equipes';
+  exception when raise_exception then if sqlerrm <> 'epreuve_invalide' then raise; end if; end;
+  perform public.enregistrer_olympiade(g, o, 'Narbonne', j, j + 2, array[m, l, a], eq);
+
+  -- Le programme change à tout moment : ajouter, déplacer, enlever.
+  e1 := public.enregistrer_epreuve(o, null, 'Kubb', null, d, 'equipes', false);
+  e2 := public.enregistrer_epreuve(o, null, ' Goûts ', '  les yeux bandés ', null, 'seul', true);
+  e3 := public.enregistrer_epreuve(o, null, 'En trop', null, null, 'melange', false);
+  perform public.deplacer_epreuve(e2, -1);
+  perform public.deplacer_epreuve(e2, -1);
+  if (select array_agg(id order by ordre) from public.epreuves where olympiade_id = o) <> array[e2, e1, e3] then raise exception 'ÉCHEC epreuve_deplacee'; end if;
+  perform public.retirer_epreuve(e3);
+  if (select note from public.epreuves where id = e2) <> 'les yeux bandés' then raise exception 'ÉCHEC epreuve_note'; end if;
+
+  -- Épreuve inventée : le classement se refait et s'efface ; aucun match.
+  duo := jsonb_build_array(jsonb_build_object('joueurs', jsonb_build_array(m), 'rang', 2), jsonb_build_object('joueurs', jsonb_build_array(l), 'rang', 1));
+  foreach q in array array[
+    format('select public.noter_epreuve(%L, %L)', e2, jsonb_build_array(duo -> 0)), format('select public.noter_epreuve(%L, %L)', e2, jsonb_build_array(duo -> 1, duo -> 1)),
+    format('select public.noter_epreuve(%L, %L)', e2, jsonb_build_array(duo -> 0, duo -> 0)),
+    format('select public.noter_epreuve(%L, %L)', e2, jsonb_build_array(duo -> 1, jsonb_build_object('joueurs', jsonb_build_array(gen_random_uuid()), 'rang', 2)))] loop
+    begin
+      execute q;
+      raise exception 'ÉCHEC epreuve_classement : %', q;
+    exception when raise_exception then if sqlerrm not in ('nombre_de_camps', 'joueur_en_double', 'rang_invalide', 'joueur_hors_groupe') then raise; end if; end;
+  end loop;
+  perform public.noter_epreuve(e2, duo);
+  if (select jsonb_array_length(classement) from public.epreuves where id = e2) <> 2 or exists (select 1 from public.resultats where groupe_id = g) then raise exception 'ÉCHEC epreuve_inventee'; end if;
+  begin
+    perform public.enregistrer_epreuve(o, e2, 'Goûts', null, d, 'seul', true);
+    raise exception 'ÉCHEC epreuve_change_de_jeu';
+  exception when raise_exception then if sqlerrm <> 'epreuve_notee' then raise; end if; end;
+
+  -- Épreuve sur un jeu : un vrai match, une seule fois, sauf s'il est effacé ; comptée en direct, elle prend sa place.
+  r := public.noter_epreuve(e1, duo);
+  if (select resultat_id from public.epreuves where id = e1) is distinct from r or not exists (select 1 from public.elo_variations where resultat_id = r) then raise exception 'ÉCHEC epreuve_match'; end if;
+  begin
+    perform public.noter_epreuve(e1, duo);
+    raise exception 'ÉCHEC epreuve_deux_fois';
+  exception when raise_exception then if sqlerrm <> 'epreuve_notee' then raise; end if; end;
+  pa := public.ouvrir_partie(g, jsonb_build_object('coups', jsonb_build_array(), 'epreuve', jsonb_build_object('id', e1)));
+  r2 := public.conclure_partie(pa, d, duo);
+  if r2 is null or (select resultat_id from public.epreuves where id = e1) <> r then raise exception 'ÉCHEC epreuve_deja_prise'; end if;
+  perform public.annuler_resultat(r);
+  pa := public.ouvrir_partie(g, jsonb_build_object('coups', jsonb_build_array(), 'epreuve', jsonb_build_object('id', e1)));
+  r2 := public.conclure_partie(pa, d, duo);
+  if (select resultat_id from public.epreuves where id = e1) <> r2 then raise exception 'ÉCHEC epreuve_en_direct'; end if;
+  begin
+    update public.olympiades set nom = 'Pirate' where id = o;
+    raise exception 'ÉCHEC olympiade_directe';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.lier_epreuve(r2, e1);
+    raise exception 'ÉCHEC lier_direct';
+  exception when insufficient_privilege then null; end;
+  if jsonb_array_length(jsonb_path_query_first(public.exporter_mes_donnees(), '$.groupes[*] ? (@.groupe.nom == "Olympiades").olympiades[0].epreuves')) <> 2 then raise exception 'ÉCHEC export_olympiade'; end if;
+
+  -- Neuf camps : accepté depuis ce fichier.
+  perform public.ajouter_potes(g, array['P1', 'P2', 'P3', 'P4', 'P5', 'P6']);
+  perform public.saisir_resultat(g, d, (select jsonb_agg(jsonb_build_object('joueurs', jsonb_build_array(x.id), 'rang', x.n)) from (select id, row_number() over (order by nom) as n from public.joueurs where groupe_id = g) x));
+  perform set_config('test.og', g::text, true); perform set_config('test.oo', o::text, true); perform set_config('test.oe', e2::text, true); perform set_config('test.om', m::text, true);
+  perform set_config('test.oc', public.creer_invitation(g), true);
+end $$;
+-- E, membre : il note et change le programme, mais n'efface pas l'olympiade d'un autre ; inscrit, il ne change plus de profil.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid := current_setting('test.og')::uuid; o uuid := current_setting('test.oo')::uuid; e uuid;
+begin
+  perform public.rejoindre_groupe(current_setting('test.oc'));
+  e := public.mon_joueur(g);
+  perform public.noter_epreuve(current_setting('test.oe')::uuid, null);
+  if (select classement from public.epreuves where id = current_setting('test.oe')::uuid) is not null then raise exception 'ÉCHEC epreuve_effacee'; end if;
+  perform public.clore_olympiade(o, true);
+  if (select close_le from public.olympiades where id = o) is null then raise exception 'ÉCHEC olympiade_close'; end if;
+  perform public.clore_olympiade(o, false);
+  begin
+    perform public.supprimer_olympiade(o);
+    raise exception 'ÉCHEC olympiade_d_un_autre';
+  exception when raise_exception then if sqlerrm <> 'olympiade_refusee' then raise; end if; end;
+  o := public.enregistrer_olympiade(g, null, 'Dimanche', current_date, current_date, array[e, current_setting('test.om')::uuid], '[]');
+  begin
+    perform public.reprendre_pote((select id from public.joueurs where groupe_id = g and nom = 'P1'));
+    raise exception 'ÉCHEC profil_en_olympiade';
+  exception when raise_exception then if sqlerrm <> 'deja_joue' then raise; end if; end;
+  perform public.supprimer_olympiade(o);
+end $$;
+-- P, étranger : rien.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true); end $$;
+do $$
+declare q text; g text := current_setting('test.og'); o text := current_setting('test.oo'); e text := current_setting('test.oe');
+begin
+  if exists (select 1 from public.olympiades where groupe_id = g::uuid) or exists (select 1 from public.epreuves where groupe_id = g::uuid) then raise exception 'ÉCHEC etranger_olympiade'; end if;
+  foreach q in array array[
+    format('select public.enregistrer_olympiade(%L, null, ''Pirate'', current_date, current_date, ''{}'', ''[]'')', g), format('select public.enregistrer_olympiade(%L, %L, ''Pirate'', current_date, current_date, ''{}'', ''[]'')', g, o),
+    format('select public.clore_olympiade(%L, true)', o), format('select public.supprimer_olympiade(%L)', o), format('select public.enregistrer_epreuve(%L, null, ''Pirate'', null, null, ''seul'', false)', o),
+    format('select public.deplacer_epreuve(%L, 1)', e), format('select public.retirer_epreuve(%L)', e), format('select public.noter_epreuve(%L, null)', e)] loop
+    begin
+      execute q;
+      raise exception 'ÉCHEC etranger_olympiade : %', q;
+    exception when raise_exception then if sqlerrm not in ('pas_membre', 'olympiade_refusee', 'epreuve_disparue') then raise; end if; end;
+  end loop;
+end $$;
+-- Groupe archivé : on lit, on ne change plus rien ; l'auteur peut quand même supprimer son compte.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$
+begin
+  perform public.archiver_groupe(current_setting('test.og')::uuid, true);
+  begin
+    perform public.noter_epreuve(current_setting('test.oe')::uuid, null);
+    raise exception 'ÉCHEC olympiade_archivee';
+  exception when raise_exception then if sqlerrm <> 'groupe_archive' then raise; end if; end;
+end $$;
+reset role;
+do $$ begin
+  update public.olympiades set cree_par = null where id = current_setting('test.oo')::uuid;
 end $$;
 
 -- ===== Anonyme =====

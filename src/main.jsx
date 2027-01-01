@@ -5,6 +5,7 @@ import '@fontsource/barlow/600.css'
 import '@fontsource/barlow/700.css'
 import './ui/styles.css'
 import './ui/tournois.css'
+import './ui/olympiades.css'
 
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'

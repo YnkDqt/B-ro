@@ -16,7 +16,7 @@ export function campsDepuisPlaces(places) {
 
 export function erreurPlaces(places) {
   if (places.length < 2) return 'Il faut au moins 2 joueurs.'
-  if (places.length > 8) return '8 joueurs au plus.'
+  if (places.length > 20) return '20 joueurs au plus.'
   if (places.some((p) => !p.joueur)) return 'Choisis chaque joueur.'
   if (new Set(places.map((p) => p.joueur)).size !== places.length) return 'Un joueur est en double.'
   return null

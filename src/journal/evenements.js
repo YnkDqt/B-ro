@@ -3,6 +3,7 @@ import { phraseAnnuel } from '../annee/regles.js'
 import { enumerer, majuscule, nommer } from '../groupes/joueurs.js'
 import { enTemps } from '../jeux/catalogue.js'
 import { dateCourte, titreJour } from '../noyau/temps.js'
+import { etatOlympiade, periode, premiers } from '../olympiades/calcul.js'
 import { phraseObjectif } from '../objectifs/regles.js'
 import { defisAMontrer, libelleDefi, titreDefi } from '../paris/regles.js'
 import { phraseAnnonce } from '../records/annonces.js'
@@ -77,6 +78,14 @@ export function evenements({ groupe, donnees, moiId }) {
       return [
         { ...base, id: `tournoi-${t.id}`, date: t.cree_le, joueurId: joueurDuUser(t.cree_par), titre: `Tournoi lancé : ${jeu}`, texte: `${t.camps.length} ${t.camps.some((c) => c.length > 1) ? 'équipes' : 'joueurs'}, ${etat.total} matchs.` },
         gagnants && { ...base, id: `tournoi-fini-${t.id}`, date: etat.dernier, joueurId: gagnants[0], titre: `Tournoi gagné pour ${enumerer(gagnants.map(nom))}`, texte: `${jeu}, ${etat.total} matchs.` },
+      ]
+    }),
+    ...donnees.olympiades.flatMap((o) => {
+      const tete = premiers(etatOlympiade(o).individuel).map((l) => l.joueur)
+      const base = { genre: 'vie', mots: [o.nom, 'olympiades', ...o.participants.map(nommer(groupe))].join(' '), vers: ['programme', { id: o.id }] }
+      return [
+        { ...base, id: `olympiade-${o.id}`, date: o.cree_le, joueurId: joueurDuUser(o.cree_par), titre: `Olympiades : ${o.nom}`, texte: `${periode(o)}, ${o.participants.length} participants.` },
+        o.close_le && tete.length > 0 && { ...base, id: `olympiade-finie-${o.id}`, date: o.close_le, joueurId: tete[0], titre: `${o.nom} : ${enumerer(tete.map(nom))} en haut du podium`, texte: `${o.epreuves.length} épreuves.` },
       ]
     }),
     ...donnees.annonces.flatMap((a) => {

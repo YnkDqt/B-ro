@@ -6,6 +6,9 @@ import { BandeMarque } from '../journal/BandeMarque.jsx'
 import { choisirSouvenir } from '../journal/souvenir.js'
 import { Fil } from '../journal/Fil.jsx'
 import { ProposerRecords } from '../moi/ProposerRecords.jsx'
+import { jourLocal } from '../noyau/temps.js'
+import { aVenir } from '../olympiades/calcul.js'
+import { CarteOlympiade } from '../olympiades/CarteOlympiade.jsx'
 import { CartePartie } from '../parties/CartePartie.jsx'
 import { DetailPerf } from '../records/DetailPerf.jsx'
 import { CarteSoiree } from '../resultats/CarteSoiree.jsx'
@@ -38,6 +41,7 @@ export function PageAccueil({ app }) {
   const souvenir = choisirSouvenir(donnees.anniversaire)
   const detail = ouvert && (ouvert.genre === 'match' ? donnees.resultats : donnees.performances).find((x) => x.id === ouvert.id)
   const tournois = tournoisEnCours(donnees.tournois)
+  const olympiades = aVenir(donnees.olympiades, { aujourdhui: jourLocal(), bientot: true })
   const reprendre = peutReprendre({ groupe, donnees, moiId: moi.id })
 
   return (
@@ -49,8 +53,9 @@ export function PageAccueil({ app }) {
           <Btn variante="encre" onClick={() => allerA('bande')}>Ajouter mes potes</Btn>
         </div>
       )}
-      {(donnees.parties.length > 0 || tournois.length > 0 || reprendre || soireeAffichee(donnees.soiree)) && (
+      {(donnees.parties.length > 0 || tournois.length > 0 || olympiades.length > 0 || reprendre || soireeAffichee(donnees.soiree)) && (
         <div className="accueil__section">
+          {olympiades.map((o) => <CarteOlympiade key={o.id} olympiade={o} app={app} />)}
           {donnees.parties.slice(0, NB_PARTIES).map((p) => <CartePartie key={p.id} partie={p} app={app} />)}
           {donnees.parties.length > NB_PARTIES && <Btn variante="lien" onClick={() => allerA('jeux')}>Voir les {donnees.parties.length} parties en cours</Btn>}
           {tournois.slice(0, NB_PARTIES).map((t) => <CarteTournoi key={t.id} tournoi={t} app={app} />)}

@@ -39,7 +39,7 @@ export function PagePartie({ app, params }) {
   const etat = useMemo(() => (partie ? rejouer(partie) : null), [partie])
   const { agir, erreur, occupe } = useAction(({ camps, jeuId, resultatId }) => {
     recharger()
-    const suite = partie.tournoi ? { mot: 'Voir le tournoi', vers: 'tableau', versParams: { id: partie.tournoi.id }, revanche: undefined } : {}
+    const suite = partie.epreuve ? { mot: 'Voir l’olympiade', vers: 'programme', versParams: { id: partie.epreuve.olympiade }, revanche: undefined } : partie.tournoi ? { mot: 'Voir le tournoi', vers: 'tableau', versParams: { id: partie.tournoi.id }, revanche: undefined } : {}
     allerA('bravo', { ...bravoMatch({ resultatId, camps, temps: course, jeu: partie.nom, jeuId, groupe, moiId: moi.id, revanche: { partie: { ...partie, jeu: { ...partie.jeu, id: jeuId, idee: false }, camps: inverser(partie.camps), coups: [] } } }), ...suite })
   })
   const { agir: abandonner, erreur: erreurAbandon, occupe: abandonEnCours } = useAction(() => { recharger(); allerA('accueil') })

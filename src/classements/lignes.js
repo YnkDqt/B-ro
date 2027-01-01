@@ -1,18 +1,23 @@
 // Lignes de classement prêtes à afficher : rang (ex æquo permis), valeur, largeur de la barre. Pur et testé.
 import { texteDelta } from './elo.js'
 
-/** lignes : [{ joueur_id, valeur }]. Barres de 46 % (dernier) à 74 % (premier). */
-function classer(lignes, texte) {
-  const tri = lignes.map((l) => ({ ...l, valeur: Math.round(Number(l.valeur)) })).sort((a, b) => b.valeur - a.valeur)
+/** Barres de 46 % (dernier) à 74 % (premier). tri : lignes triées, avec valeur. */
+function barres(tri) {
   const haut = tri[0]?.valeur
   const bas = tri[tri.length - 1]?.valeur
-  return tri.map((l) => ({
-    ...l,
-    rang: 1 + tri.filter((x) => x.valeur > l.valeur).length,
-    texte: texte(l.valeur),
-    largeur: haut === bas ? 74 : 46 + 28 * (l.valeur - bas) / (haut - bas),
-  }))
+  return tri.map((l) => ({ ...l, largeur: haut === bas ? 74 : 46 + 28 * (l.valeur - bas) / (haut - bas) }))
 }
+
+/** lignes : [{ joueur_id, valeur }]. */
+function classer(lignes, texte) {
+  const tri = lignes.map((l) => ({ ...l, valeur: Math.round(Number(l.valeur)) })).sort((a, b) => b.valeur - a.valeur)
+  return barres(tri.map((l) => ({ ...l, rang: 1 + tri.filter((x) => x.valeur > l.valeur).length, texte: texte(l.valeur) })))
+}
+
+/** Classement d'une olympiade ou de la Coupe, déjà trié (src/olympiades/calcul.js) ; une équipe garde son nom et prend la couleur de son premier membre. */
+export const lignesPoints = (lignes) => barres(lignes.map((l) => ({
+  joueur_id: l.joueur ?? l.joueurs[0], nom: l.nom, rang: l.rang, valeur: l.points, texte: l.points.toLocaleString('fr-FR'),
+})))
 
 export const lignesElo = (elo, disciplineId) => classer(
   elo.filter((e) => e.discipline_id === disciplineId).map((e) => ({ joueur_id: e.joueur_id, valeur: e.valeur })), String)

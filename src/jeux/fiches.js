@@ -49,10 +49,10 @@ export const FICHES = {
   airhockey: f(2, 2, 5, ['Chacun son camp, on ne passe pas la ligne du milieu.', 'Qui encaisse récupère le palet.', 'On joue souvent en 7.'], 'Mettre le palet dans le but d’en face.'),
   brasdefer: f(2, 2, 2, ['Coudes sur la table, mains serrées, épaules droites.', 'Au signal, on pousse. Le coude ne décolle pas.', 'En deux manches gagnantes, puis l’autre bras pour la revanche.'], 'Coucher la main de l’autre.'),
   // Dehors
-  course: f(2, 8, null, ['Choisissez un parcours, et vérifiez que tout le monde le connaît.', 'Tout le monde part en même temps, ou chacun note sa montre.', 'Le temps le plus court gagne.'], 'Arriver avant les autres.'),
+  course: f(2, 20, null, ['Choisissez un parcours, et vérifiez que tout le monde le connaît.', 'Tout le monde part en même temps, ou chacun note sa montre.', 'Le temps le plus court gagne.'], 'Arriver avant les autres.'),
   relais: f(4, 12, null, ['Deux équipes, et un ordre de passage dans chacune.', 'Le suivant part quand il a le témoin, ou qu’on lui tape dans la main.', 'Le temps s’arrête au dernier relayeur.'], 'Faire passer le témoin jusqu’au bout avant l’autre équipe.'),
-  velo: f(2, 8, null, ['Choisissez un parcours, et respectez le code de la route.', 'Partez ensemble, ou l’un après l’autre avec sa montre.', 'Le temps le plus court gagne. Le casque est obligatoire entre nous.'], 'Boucler le parcours avant les autres.'),
-  natation: f(2, 8, null, ['Fixez la distance et la nage.', 'Départ au même signal. On touche le bord à chaque longueur.', 'Le temps le plus court gagne. Jamais seul en eau libre.'], 'Nager la distance le plus vite.'),
+  velo: f(2, 20, null, ['Choisissez un parcours, et respectez le code de la route.', 'Partez ensemble, ou l’un après l’autre avec sa montre.', 'Le temps le plus court gagne. Le casque est obligatoire entre nous.'], 'Boucler le parcours avant les autres.'),
+  natation: f(2, 20, null, ['Fixez la distance et la nage.', 'Départ au même signal. On touche le bord à chaque longueur.', 'Le temps le plus court gagne. Jamais seul en eau libre.'], 'Nager la distance le plus vite.'),
   orientation: f(2, 16, null, ['Cachez des balises et donnez la même carte à tous.', 'Retrouve-les dans l’ordre, et garde une preuve de chacune : une photo suffit.', 'Une balise oubliée : ton temps ne compte pas.'], 'Trouver toutes les balises et revenir le premier.'),
   petanque: f(2, 6, 45, ['Lance le cochonnet entre 6 et 10 m.', 'L’équipe la plus loin rejoue.', 'Un point par boule mieux placée. Premier à 13.']),
   molkky: f(2, 8, 30, ['Une seule quille tombée : son numéro. Plusieurs : leur nombre.', 'Il faut 50 pile. Au-dessus, tu redescends à 25.', 'Trois lancers ratés de suite : tu sors.']),

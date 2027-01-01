@@ -4,6 +4,7 @@ import { enumerer, joueurDe, nommer } from '../groupes/joueurs.js'
 import { LienJoueur } from '../groupes/LienJoueur.jsx'
 import { chargerMatchsAnnee } from '../noyau/base-resultats.js'
 import { messageErreur } from '../noyau/erreurs.js'
+import { coupe, premiers } from '../olympiades/calcul.js'
 import { afficherValeur } from '../records/valeurs.js'
 import { Btn, Choix, Erreur, PageTitle } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
@@ -26,8 +27,10 @@ export function PageBilan({ app, params }) {
   const pret = lu?.annee === annee && !lu.erreur
   const b = pret && bilanAnnee({ ...donnees, resultats: lu.matchs, groupeId: groupe.id, annee })
   const s = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`
+  const vainqueurs = premiers(coupe(donnees.olympiades, annee))
   const prix = b ? [
     ...b.champions.map((c) => [groupe.saison === 'annee' ? `Le classement ${annee}` : `Saison ${nomSaison(groupe.saison, c.saison)}`, [c.joueur_id], 'En tête à la fin']),
+    vainqueurs.length > 0 && ['La Coupe des olympiades', vainqueurs.map((l) => l.joueur), s(vainqueurs[0].points, 'point')],
     b.vainqueur && ['Le plus de victoires', b.vainqueur.ids, s(b.vainqueur.nb, 'victoire')],
     b.serie && ['La plus belle série', b.serie.ids, `${b.serie.nb} victoires d’affilée`],
     b.regulier && ['Le meilleur ratio', b.regulier.ids, `${b.regulier.nb}\u00a0% de victoires, 5 matchs au moins`],

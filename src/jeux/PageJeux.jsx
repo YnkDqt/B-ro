@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { CartePartie } from '../parties/CartePartie.jsx'
 import { melanger } from '../parties/tirage.js'
 import { useAction } from '../noyau/useAction.js'
+import { aVenir } from '../olympiades/calcul.js'
+import { CarteOlympiade } from '../olympiades/CarteOlympiade.jsx'
+import { jourLocal } from '../noyau/temps.js'
 import { CarteTournoi } from '../tournois/CarteTournoi.jsx'
 import { tournoisEnCours } from '../tournois/tableau.js'
 import { Btn, Choix, Erreur, Field, PageTitle, Question, Tuile } from '../ui/atomes.jsx'
@@ -46,6 +49,7 @@ export function PageJeux({ app }) {
     <div className="page">
       <PageTitle>On joue à quoi ?</PageTitle>
       {donnees.parties.map((p) => <CartePartie key={p.id} partie={p} app={app} />)}
+      {aVenir(donnees.olympiades, { aujourdhui: jourLocal() }).map((o) => <CarteOlympiade key={o.id} olympiade={o} app={app} />)}
       {tournoisEnCours(donnees.tournois).map((t) => <CarteTournoi key={t.id} tournoi={t} app={app} />)}
       <Field libelle="Cherche, ou écris le tien" maxLength={30} value={texte} placeholder="Fléchettes, tarot, perudo…" autoComplete="off" onChange={(e) => setTexte(e.target.value)} />
       {nouveau.length > 1 && jeux.length === 0 && <Btn variante="primaire" disabled={occupe} onClick={() => agir(creer())}>Ajouter « {nouveau} »</Btn>}

@@ -3,6 +3,7 @@ import { debutSaison } from '../classements/saison.js'
 import { chargerAmbiance } from '../noyau/base-ambiance.js'
 import { chargerAnnuels } from '../noyau/base-annee.js'
 import { chargerObjectifs } from '../noyau/base-objectifs.js'
+import { chargerOlympiades } from '../noyau/base-olympiades.js'
 import { chargerParisDefis } from '../noyau/base-paris.js'
 import { chargerParties } from '../noyau/base-parties.js'
 import { chargerPerformances } from '../noyau/base-records.js'
@@ -12,7 +13,7 @@ import { chargerTournois } from '../noyau/base-tournois.js'
 const VIDE = {
   groupeId: null, tour: 0, resultats: [], variations: [], elo: [], saison: [], duels: [], deltas: [], performances: [], historique: [], champions: [],
   soiree: null, bilan: [], paris: [], mises: [], defis: [], gages: [], objectifs: [], atteints: [], marques: [], parties: [], annuels: [], avancees: [], mots: [],
-  tournois: [], annonces: [], ideesGages: [], titres: [], anniversaire: { matchs: [], marques: [] }, erreur: null,
+  tournois: [], olympiades: [], annonces: [], ideesGages: [], titres: [], anniversaire: { matchs: [], marques: [] }, erreur: null,
 }
 
 /** Tout ce qui se passe dans un groupe, en une fois. */
@@ -20,7 +21,7 @@ export async function chargerDonnees(groupeId, saison) {
   const debut = debutSaison(saison)
   const parts = await Promise.all([
     chargerResultats(groupeId), chargerClassements(groupeId, debut), chargerPerformances(groupeId), chargerSoiree(groupeId),
-    chargerParisDefis(groupeId), chargerObjectifs(groupeId, debut), chargerParties(groupeId), chargerAnnuels(groupeId), chargerAmbiance(groupeId), chargerTournois(groupeId),
+    chargerParisDefis(groupeId), chargerObjectifs(groupeId, debut), chargerParties(groupeId), chargerAnnuels(groupeId), chargerAmbiance(groupeId), chargerTournois(groupeId), chargerOlympiades(groupeId),
   ])
   return { ...Object.assign({}, ...parts), erreur: parts.find((p) => p.erreur)?.erreur ?? null }
 }

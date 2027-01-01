@@ -1,0 +1,8 @@
+/* Olympiades : le programme, une épreuve après l'autre. */
+.epreuves { display: flex; flex-direction: column; gap: var(--e2); counter-reset: epreuve; list-style: none; margin: 0; padding: 0; }
+.epreuve { background: var(--surface); border-radius: var(--rayon); padding: var(--e3) var(--e4); display: flex; flex-direction: column; gap: var(--e1); }
+.epreuve__haut { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--e3); }
+.epreuve__haut b { font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; }
+.epreuve--notee { border-left: 8px solid var(--j, var(--trait)); }
+.epreuve .rangee { margin-top: var(--e1); }
+.equipe { border-left: 8px solid var(--j, var(--trait)); padding-left: var(--e3); display: flex; flex-direction: column; gap: var(--e2); }

@@ -5,7 +5,7 @@ import { tempsTape } from '../records/valeurs.js'
 import { rangsDeCompetition } from './places.js'
 
 /** Chacun pour soi : on touche les joueurs du premier au dernier ; « Ex æquo » colle un joueur au précédent. temps : une course, chaque place peut avoir le sien (champ temps, en texte). */
-export function OrdreArrivee({ joueurs, places, temps, onChange }) {
+export function OrdreArrivee({ joueurs, places, temps, titre = 'Touche les joueurs, du premier au dernier', onChange }) {
   const rangs = rangsDeCompetition(places)
   const exaequo = (i) => i > 0 && places[i].place === places[i - 1].place
   // Les places se relisent toujours depuis la liste : chaque joueur suit le précédent ou partage sa place.
@@ -13,7 +13,7 @@ export function OrdreArrivee({ joueurs, places, temps, onChange }) {
   const avecColle = places.map((p, i) => [p, exaequo(i)])
 
   return (
-    <Question titre="Touche les joueurs, du premier au dernier">
+    <Question titre={titre}>
       <Puces joueurs={joueurs.filter((j) => !places.some((p) => p.joueur === j.id))} libelle="Joueurs"
         onChoix={(id) => onChange(numeroter([...avecColle, [{ joueur: id, score: null }, false]]))} />
       {places.map((p, i) => {

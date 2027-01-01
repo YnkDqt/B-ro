@@ -18,14 +18,14 @@ import { faireEquipes, melanger } from './tirage.js'
 
 const EQUIPES = [{ id: 'choix', nom: 'On choisit' }, { id: 'hasard', nom: 'Au hasard' }, { id: 'niveau', nom: 'Équilibrées' }]
 
-/** Avant de compter : quelle façon, qui joue, qui commence, pour quoi. params.jeu : discipline ou idée ; params.camps : les mêmes joueurs qu'avant, pour une revanche ; params.tournoi : { id, match }, les camps sont alors fixés. */
+/** Avant de compter : quelle façon, qui joue, qui commence, pour quoi. params.jeu : discipline ou idée ; params.camps : les mêmes joueurs qu'avant, pour une revanche ; params.tournoi : { id, match }, les camps sont alors fixés ; params.epreuve : { id, olympiade }, le résultat y prendra place. */
 export function PageCompter({ app, params }) {
   const { groupe, moi, donnees, allerA, retour, recharger } = app
   const jeu = tousLesJeux(groupe.disciplines, donnees.resultats).find((j) => j.id === params.jeu)
   const { tournoi } = params
   const modele = jeu && modeleDe(jeu)
   const compteurs = compteursDe(modele).filter((c) => !tournoi || (!(c.min > 2) && (c.camps !== 'solo' || params.camps.every((x) => x.length === 1))))
-  const [compteurId, setCompteurId] = useState(compteurs[0].id)
+  const [compteurId, setCompteurId] = useState(((params.camps?.length > 2 && compteurs.find((c) => c.camps !== 'deux')) || compteurs[0]).id)
   const [choisies, setChoisies] = useState({})
   const [enEquipes, setEnEquipes] = useState(Boolean(params.camps?.some((c) => c.length > 1)))
   const [solo, setSolo] = useState(params.camps?.flat() ?? [moi.id])
@@ -72,7 +72,7 @@ export function PageCompter({ app, params }) {
     const trace = options.allure ? parcoursSaisi(parcours, options.allure) : {}
     if (trace.erreur) return setErreur(trace.erreur)
     agir(ouvrirPartie(groupe.id, {
-      jeu: { id: jeu.id, nom: jeu.nom, idee: Boolean(jeu.idee), modele: jeu.modele ?? null }, nom: jeu.nom, compteur: compteur.nom, moteur: compteur.moteur, options, camps, coups: [], enjeu, ...(trace.parcours && { parcours: trace.parcours }), ...(tournoi && { tournoi }),
+      jeu: { id: jeu.id, nom: jeu.nom, idee: Boolean(jeu.idee), modele: jeu.modele ?? null }, nom: jeu.nom, compteur: compteur.nom, moteur: compteur.moteur, options, camps, coups: [], enjeu, ...(trace.parcours && { parcours: trace.parcours }), ...(tournoi && { tournoi }), ...(params.epreuve && { epreuve: params.epreuve }),
     }))
   }
 

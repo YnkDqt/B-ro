@@ -22,7 +22,7 @@ export const enAvance = (miens, serveur) => serveur.length <= miens.length && se
 
 /** Message si la partie ne peut pas commencer, sinon null. */
 export function erreurDepart(compteur, camps) {
-  const { min = 2, max = 8 } = compteur
+  const { min = 2, max = 20 } = compteur
   if (camps.some((c) => c.length === 0) || camps.length < 2) return compteur.camps === 'deux' || camps.length === 2 ? 'Choisis au moins une personne de chaque côté.' : 'Choisis au moins 2 personnes.'
   if (camps.length < min || camps.length > max) return `Ce compteur se joue de ${min} à ${max}.`
   if (camps.some((c) => c.length > 6)) return '6 personnes par équipe au plus.'
