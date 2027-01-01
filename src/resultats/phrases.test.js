@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { attendus, cotesDe, duelContre, ordreArrivee, phrasePour, revancheDe, rivalDe, titreDuel } from './phrases.js'
+import { motStatut, attendus, cotesDe, duelContre, ordreArrivee, phrasePour, revancheDe, rivalDe, titreDuel } from './phrases.js'
 
 const camp = (numero, rang, score, js) => ({ numero, rang, score, camp_joueurs: js.map((joueur_id) => ({ joueur_id })) })
 const nom = (id) => ({ m: 'toi', a: 'Alex', l: 'Léo', k: 'Karim' })[id]
@@ -44,5 +44,13 @@ describe('confirmation et duels', () => {
   it('titre le duel', () => {
     expect(titreDuel(duels[0], 'Alex')).toMatch('Alex mène de 2')
     expect(titreDuel(duelContre(duels, 'm', 'x'), 'Alex')).toBe('Tout reste à faire.')
+  })
+})
+
+describe('motStatut', () => {
+  it('dit qui demande à revoir, quand on le sait', () => {
+    const groupe = { joueurs: [{ id: 'j1', user_id: 'u1', nom: 'Léa' }] }
+    const mot = (par) => motStatut({ statut: 'conteste', conteste_par: par }, groupe, (id) => (id ? 'Léa' : 'Quelqu’un'))
+    expect([mot('u1'), mot(null), mot('u9')]).toEqual(['à revoir selon Léa', 'à revoir', 'à revoir selon Quelqu’un'])
   })
 })

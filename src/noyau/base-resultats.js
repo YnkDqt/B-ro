@@ -3,7 +3,7 @@ import { rpc, supabase } from './supabase.js'
 
 export const RECENTS = 50
 const TOUT = 1000
-export const CHAMPS_RESULTAT = 'id, discipline_id, statut, saisi_par, saisi_le, joue_le, motif, auto, photo_chemin, photo_par, enjeu, camps (numero, rang, score, camp_joueurs (joueur_id))'
+export const CHAMPS_RESULTAT = 'id, discipline_id, statut, saisi_par, saisi_le, joue_le, motif, conteste_par, auto, photo_chemin, photo_par, enjeu, camps (numero, rang, score, camp_joueurs (joueur_id))'
 
 /** Derniers résultats non annulés du groupe, avec camps et variations Elo. tout : les 1000 derniers, pour chercher dans le journal. */
 export async function chargerResultats(groupeId, tout = false) {
@@ -42,8 +42,9 @@ export const saisirResultat = (groupeId, disciplineId, camps, joueLe = null) =>
   rpc('saisir_resultat', { p_groupe: groupeId, p_discipline: disciplineId, p_camps: camps, p_joue_le: joueLe })
 export const confirmerResultat = (id) => rpc('confirmer_resultat', { p_resultat: id })
 export const contesterResultat = (id, motif) => rpc('contester_resultat', { p_resultat: id, p_motif: motif })
-export const corrigerResultat = (id, camps, disciplineId) =>
-  rpc('corriger_resultat', { p_resultat: id, p_camps: camps, p_discipline: disciplineId })
+/** joueLe : nouvelle date, ou null pour la garder. */
+export const corrigerResultat = (id, camps, disciplineId, joueLe) =>
+  rpc('corriger_resultat', { p_resultat: id, p_camps: camps, p_discipline: disciplineId, p_joue_le: joueLe })
 export const annulerResultat = (id) => rpc('annuler_resultat', { p_resultat: id })
 
 /** Soirée ouverte (ou dernière terminée) et son bilan. */

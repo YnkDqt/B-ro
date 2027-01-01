@@ -20,6 +20,9 @@ export function jourLocal(date = new Date()) {
 /** Jour choisi dans un champ date → date à enregistrer : midi ce jour-là, ou null pour aujourd'hui. */
 export const dateChoisie = (jour) => (jour === jourLocal() ? null : new Date(`${jour}T12:00:00`).toISOString())
 
+/** Jour corrigé → date à enregistrer, ou null si c'est toujours le même jour (l'heure connue est gardée). */
+export const dateCorrigee = (jour, avant) => (jour === jourLocal(new Date(avant)) ? null : dateChoisie(jour) ?? new Date().toISOString())
+
 /** Message si ce jour ne va pas (vide ou à venir), sinon null. */
 export const erreurJour = (jour) => (!jour || jour > jourLocal() ? 'Choisis une date passée ou aujourd’hui.' : null)
 

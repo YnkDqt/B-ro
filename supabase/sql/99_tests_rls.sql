@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
--- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 23).
--- À jouer après 01 à 23. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 24).
+-- À jouer après 01 à 24. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -254,7 +254,7 @@ do $$
 declare r2 uuid := current_setting('test.r2')::uuid;
 begin
   perform public.contester_resultat(r2, 'Pas joué ce soir');
-  if (select statut from public.resultats where id = r2) <> 'conteste' then raise exception 'ÉCHEC contestation'; end if;
+  if (select statut from public.resultats where id = r2 and conteste_par = auth.uid()) is distinct from 'conteste' then raise exception 'ÉCHEC contestation'; end if;
   begin
     perform public.annuler_resultat(r2);
     raise exception 'ÉCHEC annulation_par_autrui';
@@ -1548,6 +1548,69 @@ do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000
 do $$ begin
   update public.groupes set saison = 'annee' where id = current_setting('test.sg')::uuid;
   if found then raise exception 'ÉCHEC saison_etranger'; end if;
+end $$;
+
+-- ===== 24 : dates et auteurs =====
+-- P et M dans un groupe neuf. P note un match et une marque datés d'aujourd'hui, M conteste, puis P corrige les dates.
+reset role;
+insert into auth.users (id, email, aud, role) values ('00000000-0000-0000-0000-0000000000e1', 'd1@test.invalid', 'authenticated', 'authenticated'),
+  ('00000000-0000-0000-0000-0000000000e2', 'd2@test.invalid', 'authenticated', 'authenticated');
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid;
+begin
+  g := public.creer_groupe('Dates');
+  perform set_config('test.dg', g::text, true);
+  insert into public.disciplines (groupe_id, nom, mode) values (g, 'Kubb', 'match');
+  insert into public.disciplines (groupe_id, nom, mode, unite, sens) values (g, 'Gainage', 'performance', 'temps', 'max');
+end $$;
+reset role;
+do $$
+declare g uuid := current_setting('test.dg')::uuid;
+begin
+  insert into public.membres (groupe_id, user_id, role, statut) values (g, '00000000-0000-0000-0000-0000000000e2', 'membre', 'actif') on conflict do nothing;
+  insert into public.joueurs (groupe_id, user_id, nom) select g, '00000000-0000-0000-0000-0000000000e2', 'Dédé'
+    where not exists (select 1 from public.joueurs where groupe_id = g and user_id = '00000000-0000-0000-0000-0000000000e2');
+end $$;
+set local role authenticated;
+do $$
+declare g uuid := current_setting('test.dg')::uuid; a uuid := public.mon_joueur(g); b uuid;
+begin
+  select id into b from public.joueurs where groupe_id = g and user_id = '00000000-0000-0000-0000-0000000000e2';
+  perform set_config('test.dc', jsonb_build_array(jsonb_build_object('joueurs', jsonb_build_array(a), 'rang', 1), jsonb_build_object('joueurs', jsonb_build_array(b), 'rang', 2))::text, true);
+  perform set_config('test.dr', public.saisir_resultat(g, (select id from public.disciplines where groupe_id = g and nom = 'Kubb'), current_setting('test.dc')::jsonb)::text, true);
+  perform set_config('test.dp', public.saisir_performance(g, (select id from public.disciplines where groupe_id = g and nom = 'Gainage'), a, 90)::text, true);
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e2","role":"authenticated"}', true); end $$;
+do $$
+declare r uuid := current_setting('test.dr')::uuid; p uuid := current_setting('test.dp')::uuid;
+begin
+  perform public.contester_resultat(r, 'Hier plutôt');
+  perform public.contester_performance(p, 'Pas la photo');
+  if (select conteste_par from public.resultats where id = r) is distinct from auth.uid() or (select conteste_par from public.performances where id = p) is distinct from auth.uid()
+  then raise exception 'ÉCHEC conteste_par'; end if;
+  begin perform public.dater_performance(p, now() - interval '3 days'); raise exception 'ÉCHEC date_par_autrui'; exception when raise_exception then
+    if sqlerrm <> 'date_refusee' then raise; end if; end;
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true); end $$;
+do $$ begin
+  begin perform public.dater_performance(current_setting('test.dp')::uuid, now()); raise exception 'ÉCHEC date_etranger'; exception when raise_exception then
+    if sqlerrm <> 'date_refusee' then raise; end if; end;
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated"}', true); end $$;
+do $$
+declare r uuid := current_setting('test.dr')::uuid; p uuid := current_setting('test.dp')::uuid; c jsonb := current_setting('test.dc')::jsonb;
+begin
+  perform public.corriger_resultat(r, c, null, now() - interval '3 days');
+  if not exists (select 1 from public.resultats where id = r and joue_le = now() - interval '3 days' and statut = 'en_attente' and conteste_par is null) then raise exception 'ÉCHEC date_match'; end if;
+  perform public.corriger_resultat(r, c);
+  if (select joue_le from public.resultats where id = r) <> now() - interval '3 days' then raise exception 'ÉCHEC date_match_gardee'; end if;
+  perform public.corriger_resultat(r, c, null, now() + interval '3 days');
+  if (select joue_le from public.resultats where id = r) > now() then raise exception 'ÉCHEC date_match_future'; end if;
+  perform public.dater_performance(p, now() - interval '5 days');
+  if not exists (select 1 from public.performances where id = p and realise_le = now() - interval '5 days' and statut = 'conteste' and conteste_par is not null) then raise exception 'ÉCHEC date_marque'; end if;
+  if not exists (select 1 from public.change_log where apres ->> 'performance_id' = p::text and par = auth.uid()) then raise exception 'ÉCHEC date_journal'; end if;
 end $$;
 
 -- ===== Anonyme =====

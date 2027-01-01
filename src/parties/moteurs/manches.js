@@ -56,7 +56,8 @@ export function pointsTarot({ preneur, appele = null, contrat, bouts, points, pe
 
 /**
  * Options : sens ('max' ou 'min' gagne), cible (0 = on s'arrête quand on veut), strict (il faut dépasser la cible),
- * tours (nombre de manches), calcul ('skyjo', 'uno', 'belote', 'tarot', ou rien : les points saisis tels quels).
+ * tours (nombre de manches), calcul ('skyjo', 'uno', 'belote', 'tarot', ou rien : les points saisis tels quels),
+ * lignes (le nom de chaque manche, pour un décompte de fin de partie).
  */
 export const manches = {
   creer: (_, nb) => ({ totaux: Array(nb).fill(0), lignes: [], enJeu: 0, tour: null, fini: false }),

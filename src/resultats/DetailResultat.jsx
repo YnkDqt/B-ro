@@ -53,7 +53,7 @@ export function DetailResultat({ resultat: r, app, onFermer }) {
 
   return (
     <Modal ouvert titre={groupe.disciplines.find((d) => d.id === r.discipline_id)?.nom} onFermer={onFermer}>
-      <p className="discret">Noté par {auteur ? nom(auteur.id) : 'un ancien membre'}, {ilYA(r.joue_le)}{statut && `, ${statut}`}.{r.motif && ` « ${r.motif} »`}</p>
+      <p className="discret">Noté par {auteur ? nom(auteur.id) : 'un ancien membre'}, {ilYA(r.joue_le)}{statut && `, ${statut}`}.{r.motif && ` «\u00a0${r.motif}\u00a0»`}</p>
       {camps.map((c, i) => {
         const points = delta(c.joueurs[0])
         const resume = suivi?.resumes?.[campDe(partie, c.joueurs)]
@@ -82,7 +82,7 @@ export function DetailResultat({ resultat: r, app, onFermer }) {
           {droits.peutConfirmer && <Btn onClick={() => setContester(true)}>Non, à revoir</Btn>}
           {rejouable && <Btn onClick={() => { const v = revancheDe(r.discipline_id, camps); allerA('compter', v.page === 'compter' ? v.params : { jeu: r.discipline_id, camps: [v.params.a, v.params.b] }) }}>Revanche</Btn>}
           <Btn onClick={onFermer}>Fermer</Btn>
-          {droits.peutCorriger && <Btn variante="lien" onClick={() => allerA('match', { corriger: r.id })}>Corriger ce match</Btn>}
+          {droits.peutCorriger && <Btn variante="lien" onClick={() => allerA('match', { corriger: r })}>Corriger ce match</Btn>}
           {droits.peutAnnuler && <Btn variante="danger" disabled={occupe} onClick={() => agir(effacer())}>Effacer ce match</Btn>}
         </div>
       )}

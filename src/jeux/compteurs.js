@@ -9,6 +9,8 @@ const x01 = (depart) => ({
 })
 /** Points notés à chaque manche. sens 'min' : le plus petit total gagne. */
 const manches = (nom, fixe, options = [], camps = 'solo') => ({ id: fixe.calcul ?? 'manches', nom, moteur: 'manches', camps, fixe: { sens: 'max', ...fixe }, options })
+/** Décompte de fin de partie, ligne par ligne : chaque manche porte un nom. */
+const decompte = (...lignes) => manches('Le décompte final', { lignes, tours: lignes.length })
 const echanges = (nom, fixe, options) => ({ id: 'points', nom, moteur: 'echanges', camps: 'deux', fixe, options })
 const raquette = { id: 'tennis', nom: 'Sets et jeux', moteur: 'tennis', camps: 'deux', fixe: {}, options: [o('manches', 'Sets gagnants', [[2, '2'], [1, '1'], [3, '3']]), o('egalite', 'À 40 partout', [['avantage', 'Avantage'], ['or', 'Point décisif']])] }
 
@@ -39,6 +41,10 @@ export const COMPTEURS = {
   uno: [manches('Partie en points', { calcul: 'uno' }, [cible('On gagne à', 500, 200, 300)])],
   skyjo: [manches('Doublage automatique', { calcul: 'skyjo', sens: 'min' }, [cible('On s’arrête à', 100, 50)])],
   sixquiprend: [manches('Têtes de bœuf', { sens: 'min', cible: 66, strict: true })],
+  septwonders: [decompte('Conflits militaires', 'Trésor', 'Merveille', 'Cartes bleues', 'Cartes jaunes', 'Cartes vertes', 'Cartes violettes')],
+  citadelles: [decompte('Prix des quartiers', 'Bonus')],
+  pilipili: [manches('Pilis par manche', { sens: 'min' }, [cible('On s’arrête à', 7, 5, 10)])],
+  hit: [decompte('Total des cartes')],
   yams: [{ id: 'yams', nom: 'La feuille complète', moteur: 'yams', camps: 'solo', fixe: {}, options: [] }],
   mariokart: [manches('Points par course', {}, [o('tours', 'Nombre de courses', [[4, '4'], [8, '8'], [12, '12'], [0, 'Sans limite']])])],
   palet: [{ ...echanges('Mène par mène', { pas: 6 }, [cible('On gagne à', 12, 15, 11)]), id: 'menes' }],

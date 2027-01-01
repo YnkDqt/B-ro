@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import { nommer } from '../groupes/joueurs.js'
-import { ajouterPreuve, annulerPerformance, confirmerPerformance, contesterPerformance, effacerFichierPreuve, retirerPreuve } from '../noyau/base-records.js'
+import { ajouterPreuve, annulerPerformance, confirmerPerformance, contesterPerformance, daterPerformance, effacerFichierPreuve, retirerPreuve } from '../noyau/base-records.js'
 import { dateCourte } from '../noyau/temps.js'
 import { useAction } from '../noyau/useAction.js'
 import { carteMarque } from '../partage/cartes.js'
 import { ModalePartager } from '../partage/ModalePartager.jsx'
 import { FormulaireContester } from '../resultats/FormulaireContester.jsx'
 import { Btn, ConfirmDialog, Erreur, Modal } from '../ui/atomes.jsx'
+import { ChangerDate } from './ChangerDate.jsx'
 import { ChoixPhoto } from './ChoixPhoto.jsx'
 import { envoyerPhoto } from './envoiPreuve.js'
 import { droitsSurPerf } from './regles.js'
@@ -17,6 +18,7 @@ import { VoirPreuve } from './VoirPreuve.jsx'
 export function DetailPerf({ perf: p, app, onFermer }) {
   const { groupe, moi, userId } = app
   const [contester, setContester] = useState(false)
+  const [dater, setDater] = useState(false)
   const [effacer, setEffacer] = useState(false)
   const [voir, setVoir] = useState(false)
   const [partage, setPartage] = useState(false)
@@ -29,7 +31,7 @@ export function DetailPerf({ perf: p, app, onFermer }) {
   const nomCompte = (uid) => nommer(groupe, moi.id)(groupe.joueurs.find((j) => j.user_id === uid)?.id)
   const statut = {
     en_attente: 'Record du groupe : en attente d’un pote.',
-    conteste: `À revoir${p.motif ? ` : « ${p.motif} »` : ''}.`,
+    conteste: `Refusé${p.conteste_par ? ` par ${nomCompte(p.conteste_par)}` : ''}${p.motif ? ` : «\u00a0${p.motif}\u00a0»` : ''}.`,
     confirme: p.auto ? 'Compté tout de suite : personne d’autre n’a de compte.' : `Confirmé par ${nomCompte(p.confirme_par)}.`,
   }[p.statut]
 
@@ -56,14 +58,16 @@ export function DetailPerf({ perf: p, app, onFermer }) {
   }
   return (
     <Modal ouvert titre={`${record?.nom} : ${afficherValeur(p.valeur, record)}`} onFermer={onFermer}>
-      <p><b>{nommer(groupe, moi.id, 'Toi')(p.joueur_id)}</b>, {dateCourte(p.realise_le)}. Noté par {nomCompte(p.saisi_par)}.</p>
+      <p><b>{nommer(groupe, moi.id, 'Toi')(p.joueur_id)}</b>, {dateCourte(p.realise_le)}, noté par {nomCompte(p.saisi_par)}.</p>
       {detailTrail(p) && <p>{detailTrail(p)}</p>}
       {p.joueur_id === moi.id && <b>Dans tes records ✓</b>}
       <p className="discret">{statut}{!p.preuve_chemin && ' Sans photo, ça ne prend pas le record.'}</p>
-      {droits.peutAjouterPreuve && !contester && <ChoixPhoto fichier={photo} onChange={(f) => { setErreur(null); setPhoto(f) }} />}
+      {droits.peutAjouterPreuve && !contester && !dater && <ChoixPhoto fichier={photo} onChange={(f) => { setErreur(null); setPhoto(f) }} />}
       <Erreur>{erreur}</Erreur>
       {contester ? (
         <FormulaireContester occupe={occupe} onRetour={() => setContester(false)} onEnvoyer={(motif) => agir(contesterPerformance(p.id, motif))} />
+      ) : dater ? (
+        <ChangerDate date={p.realise_le} occupe={occupe} onRetour={() => setDater(false)} onEnvoyer={(date) => agir(daterPerformance(p.id, date))} />
       ) : (
         <div className="pile">
           {photo && <Btn variante="primaire" disabled={occupe} onClick={() => agir(envoyer())}>{occupe ? 'Envoi…' : 'Envoyer la photo'}</Btn>}
@@ -72,6 +76,7 @@ export function DetailPerf({ perf: p, app, onFermer }) {
           {droits.peutConfirmer && <Btn onClick={() => setContester(true)}>Non, à revoir</Btn>}
           {carte && <Btn onClick={() => setPartage(true)}>Partager en image</Btn>}
           <Btn onClick={onFermer}>Fermer</Btn>
+          {droits.peutDater && !groupe.archive_le && <Btn variante="lien" onClick={() => setDater(true)}>Changer la date</Btn>}
           {droits.peutRetirerPreuve && <Btn variante="danger" disabled={occupe} onClick={() => agir(retirer())}>Retirer ma photo</Btn>}
           {droits.peutAnnuler && <Btn variante="danger" disabled={occupe} onClick={() => setEffacer(true)}>Effacer cette marque</Btn>}
         </div>

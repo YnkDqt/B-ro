@@ -1,11 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { dateCourte, ilYA, jourLocal, titreJour } from './temps.js'
+import { dateCorrigee, dateCourte, ilYA, jourLocal, titreJour } from './temps.js'
 
 const m = new Date(2026, 11, 5, 15, 0)
 describe('titreJour', () => {
   it('aujourd’hui, hier, puis le jour', () => {
     const t = (...d) => titreJour(new Date(...d), m)
     expect([t(2026, 11, 5, 1), t(2026, 11, 4, 23), t(2026, 10, 28, 12), t(2025, 11, 28)]).toEqual(['Aujourd’hui', 'Hier', 'Samedi 28 novembre', 'Dimanche 28 décembre 2025'])
+  })
+})
+
+describe('dateCorrigee', () => {
+  it('ne change rien le même jour, sinon midi ce jour-là, ou maintenant pour aujourd’hui', () => {
+    const avant = new Date(2026, 11, 5, 15, 0).toISOString()
+    expect(dateCorrigee('2026-12-05', avant)).toBeNull()
+    expect(dateCorrigee('2026-12-04', avant)).toBe(new Date(2026, 11, 4, 12).toISOString())
+    expect(jourLocal(new Date(dateCorrigee(jourLocal(), '2020-01-01T12:00:00Z')))).toBe(jourLocal())
   })
 })
 
