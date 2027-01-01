@@ -18,7 +18,7 @@ export function ListeObjectifs({ app, disciplineId, titre = 'Objectifs à points
   return (
     <div className="pile">
       {titre && <h2>{titre}</h2>}
-      {objectifs.length === 0 && <p className="discret">Aucun pour l’instant. Exemple : 10 km en 50:00 ou moins, 30 points dans la saison.</p>}
+      {objectifs.length === 0 && <p className="discret">Aucun pour l’instant. Exemple : 10 km en 50:00 ou moins, 30 points au classement.</p>}
       {objectifs.map((o) => {
         const discipline = groupe.disciplines.find((d) => d.id === o.discipline_id)
         const droits = droitsObjectif(o, userId, groupe.role === 'proprietaire')
@@ -28,7 +28,7 @@ export function ListeObjectifs({ app, disciplineId, titre = 'Objectifs à points
           <div key={o.id} className="carte">
             <div className="ligne">
               <span className="ligne__libelle"><b>{phraseObjectif(o, discipline)}</b><br /><span className="discret petit">
-                {!o.accepte_le ? `Proposé par ${compte(o.propose_par)}, un autre inscrit doit accepter` : reussis.length ? `Réussi cette saison par ${reussis.length} joueur${reussis.length > 1 ? 's' : ''}` : 'Personne cette saison'}
+                {!o.accepte_le ? `Proposé par ${compte(o.propose_par)}, un autre inscrit doit accepter` : reussis.length ? `Réussi par ${reussis.length} joueur${reussis.length > 1 ? 's' : ''}` : 'Personne cette saison'}
               </span></span>
               <span className="gros">+{o.points}</span>
             </div>

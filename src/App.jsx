@@ -119,7 +119,7 @@ function Application({ session, profil, setProfil, themeDepart }) {
   const { page, params, n, allerA, retour } = usePage()
   const [invitation, setInvitation] = useState(CODE_INVITATION)
   const { groupes, groupe, erreur, recharger: rechargerGroupes } = useGroupes(userId, profil?.groupe_courant)
-  const { donnees, recharger: rechargerDonnees } = useDonnees(groupe?.id)
+  const { donnees, recharger: rechargerDonnees } = useDonnees(groupe?.id, groupe?.saison)
   const nbActions = useActions(groupe?.id, `${page}-${donnees.tour}`)
   const moi = groupe ? joueurDuCompte(groupe, userId) : null
   const recharger = useCallback(() => { rechargerGroupes(); rechargerDonnees() }, [rechargerGroupes, rechargerDonnees])

@@ -1,6 +1,7 @@
 import { anneeActive, aRappeler, miens } from '../annee/regles.js'
 import { anneeDuBilan } from '../bilan/regles.js'
 import { lignesSaison } from '../classements/lignes.js'
+import { dureeDe } from '../classements/saison.js'
 import { joueursActifs } from '../groupes/joueurs.js'
 import { recordsParJoueur } from '../records/regles.js'
 import { duelContre, rivalDe } from '../resultats/phrases.js'
@@ -35,8 +36,8 @@ export function DansLeGroupe({ app }) {
     <section className="accueil__section">
       <h2>Toi dans le groupe</h2>
       <div>
-        {place ? ligne(`${texteRang(place.rang, partage)} sur ${saison.length} cette saison`, `${place.texte} points`, 'classement')
-          : ligne('Pas encore classé', `Encore ${pluriel(Math.max(1, MATCHS_POUR_CLASSER - joues), 'match')} cette saison`, 'classement')}
+        {place ? ligne(`${texteRang(place.rang, partage)} sur ${saison.length} ${dureeDe(groupe.saison).quand}`, `${place.texte} points`, 'classement')
+          : ligne('Pas encore classé', `Encore ${pluriel(Math.max(1, MATCHS_POUR_CLASSER - joues), 'match')} pour entrer au classement`, 'classement')}
         {ligne(tenus ? `${pluriel(tenus, 'record')} à ton nom` : 'Aucun record à ton nom', 'Tes records perso et tes chiffres', 'moi')}
         {titres.length > 0 && ligne(titres.length > 1 ? `${titres.length} titres de champion du monde` : nomTitre(titres[0]), titres.map((t) => groupe.disciplines.find((d) => d.id === t.discipline_id)?.nom).join(', '), ...(titres.length > 1 ? ['classement'] : ['jeu', { id: titres[0].discipline_id }]))}
         {rival && ligne(`Ton duel avec ${rival.nom}`, `${duel.gagnes} à ${duel.perdus}`, 'pote', { id: rival.id })}

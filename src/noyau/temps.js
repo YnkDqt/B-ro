@@ -12,17 +12,6 @@ export function ilYA(date, maintenant = new Date()) {
   return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 }
 
-/** Saison = trimestre civil : « T4 2026 ». */
-export function saisonDe(date = new Date()) {
-  const d = new Date(date)
-  return `T${Math.floor(d.getMonth() / 3) + 1} ${d.getFullYear()}`
-}
-
-/** Premier jour du trimestre en cours, « 2026-10-01 » (heure locale). */
-export function debutSaison(date = new Date()) {
-  return `${date.getFullYear()}-${String(Math.floor(date.getMonth() / 3) * 3 + 1).padStart(2, '0')}-01`
-}
-
 /** Jour local au format des champs date : « 2026-12-30 ». */
 export function jourLocal(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`

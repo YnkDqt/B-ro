@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { debutSaison } from '../classements/saison.js'
 import { chargerAmbiance } from '../noyau/base-ambiance.js'
 import { chargerAnnuels } from '../noyau/base-annee.js'
 import { chargerObjectifs } from '../noyau/base-objectifs.js'
@@ -7,7 +8,6 @@ import { chargerParties } from '../noyau/base-parties.js'
 import { chargerPerformances } from '../noyau/base-records.js'
 import { chargerClassements, chargerResultats, chargerSoiree } from '../noyau/base-resultats.js'
 import { chargerTournois } from '../noyau/base-tournois.js'
-import { debutSaison } from '../noyau/temps.js'
 
 const VIDE = {
   groupeId: null, tour: 0, resultats: [], variations: [], elo: [], saison: [], duels: [], deltas: [], performances: [], historique: [], champions: [],
@@ -16,8 +16,8 @@ const VIDE = {
 }
 
 /** Tout ce qui se passe dans un groupe, en une fois. */
-export async function chargerDonnees(groupeId) {
-  const debut = debutSaison()
+export async function chargerDonnees(groupeId, saison) {
+  const debut = debutSaison(saison)
   const parts = await Promise.all([
     chargerResultats(groupeId), chargerClassements(groupeId, debut), chargerPerformances(groupeId), chargerSoiree(groupeId),
     chargerParisDefis(groupeId), chargerObjectifs(groupeId, debut), chargerParties(groupeId), chargerAnnuels(groupeId), chargerAmbiance(groupeId), chargerTournois(groupeId),
@@ -26,7 +26,7 @@ export async function chargerDonnees(groupeId) {
 }
 
 /** Les données du groupe courant ; rechargé à la demande et au retour sur l'app. pret : données du bon groupe. */
-export function useDonnees(groupeId) {
+export function useDonnees(groupeId, saison) {
   const [etat, setEtat] = useState(VIDE)
   const [tour, setTour] = useState(0)
   const recharger = useCallback(() => setTour((t) => t + 1), [])
@@ -34,9 +34,9 @@ export function useDonnees(groupeId) {
   useEffect(() => {
     if (!groupeId) return
     let actif = true
-    chargerDonnees(groupeId).then((lu) => { if (actif) setEtat({ ...lu, groupeId, tour }) })
+    chargerDonnees(groupeId, saison).then((lu) => { if (actif) setEtat({ ...lu, groupeId, tour }) })
     return () => { actif = false }
-  }, [groupeId, tour])
+  }, [groupeId, saison, tour])
 
   useEffect(() => {
     const auRetour = () => { if (document.visibilityState === 'visible') recharger() }

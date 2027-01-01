@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
--- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 22).
--- À jouer après 01 à 22. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 23).
+-- À jouer après 01 à 23. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -1509,6 +1509,45 @@ begin
   if exists (select 1 from public.objectifs_perso where user_id = '00000000-0000-0000-0000-00000000000a') then raise exception 'ÉCHEC perso_supprime'; end if;
   if exists (select 1 from public.mots where groupe_id = g) then raise exception 'ÉCHEC mots_supprimes'; end if;
   if exists (select 1 from public.groupes where id = current_setting('test.solo')::uuid) then raise exception 'ÉCHEC groupe_solo_supprime'; end if;
+end $$;
+
+-- ===== 23 : durée de la saison =====
+reset role;
+do $$
+begin
+  if public.debut_saison('annee', '2027-05-10') <> '2027-01-01' or public.debut_saison('trimestre', '2027-05-10') <> '2027-04-01'
+     or public.debut_saison('annee', '2026-12-31 23:30+00') <> '2027-01-01' or public.debut_saison('jamais', now()) <> '2000-01-01' then raise exception 'ÉCHEC debut_saison'; end if;
+end $$;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid; d uuid; a uuid; b uuid; i int;
+begin
+  g := public.creer_groupe('Saisons');
+  perform set_config('test.sg', g::text, true);
+  perform public.ajouter_potes(g, array['Zoé']);
+  insert into public.disciplines (groupe_id, nom, mode) values (g, 'Kubb', 'match') returning id into d;
+  a := public.mon_joueur(g);
+  select id into b from public.v_joueurs where groupe_id = g and nom = 'Zoé';
+  for i in 1..3 loop
+    perform public.saisir_resultat(g, d, jsonb_build_array(jsonb_build_object('joueurs', jsonb_build_array(a), 'rang', 1), jsonb_build_object('joueurs', jsonb_build_array(b), 'rang', 2)),
+      date_trunc('year', now()) - make_interval(days => 200 + i));
+  end loop;
+  if (select saison from public.groupes where id = g) <> 'annee' then raise exception 'ÉCHEC saison_defaut'; end if;
+  if exists (select 1 from public.v_saison where groupe_id = g) then raise exception 'ÉCHEC saison_passee'; end if;
+  if (select count(*) from public.v_champions where groupe_id = g and joueur_id = a and extract(month from saison) = 1) <> 1 then raise exception 'ÉCHEC champion_annee'; end if;
+  update public.groupes set saison = 'jamais' where id = g;
+  if (select nb from public.v_saison where groupe_id = g and joueur_id = a) <> 3 or exists (select 1 from public.v_champions where groupe_id = g) then raise exception 'ÉCHEC saison_jamais'; end if;
+  begin
+    update public.groupes set saison = 'siecle' where id = g;
+    raise exception 'ÉCHEC saison_invalide';
+  exception when check_violation then null; end;
+  if (select saison from public.groupes where id = public.refaire_groupe(g, 'Saisons 2', false)) <> 'jamais' then raise exception 'ÉCHEC saison_edition'; end if;
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true); end $$;
+do $$ begin
+  update public.groupes set saison = 'annee' where id = current_setting('test.sg')::uuid;
+  if found then raise exception 'ÉCHEC saison_etranger'; end if;
 end $$;
 
 -- ===== Anonyme =====

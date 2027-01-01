@@ -62,7 +62,7 @@ Pas de connecteur MCP ni d'IA en V1.
 5. Domaine : `b-ro.fr` (disponible au 30/11/2026, à acheter par Ynk).
 6. Connexion (révisée le 05/12/2026) : e-mail + mot de passe, sans SMTP. Chacun crée son compte dans l'app (inscriptions ouvertes, « Confirm email » désactivé dans Supabase) ; les données restent protégées par l'appartenance au groupe. Mot de passe oublié : Ynk le remet avec `supabase/admin/reinitialiser_mot_de_passe.sql`, la personne le change dans Profil. Code par e-mail et SMTP abandonnés.
 7. Babyfoot : score des perdants facultatif, sans effet sur l'Elo.
-8. Général de saison : somme des variations Elo + objectifs réussis, classé à partir de 3 matchs ou objectifs. Saison = un trimestre.
+8. Général de saison : somme des variations Elo + objectifs réussis, classé à partir de 3 matchs ou objectifs. Saison = un an par défaut (révisé le 01/01/2027, c'était un trimestre) ; le groupe peut choisir trois mois ou sans fin.
 9. Corriger un résultat confirmé : un participant propose, retour en attente, nouvelle confirmation.
 10. `localStorage` : session Supabase = 2e exception.
 11. Clé : `VITE_SUPABASE_PUBLISHABLE_KEY` (les clés anon / service_role sont dépréciées d'ici fin 2026).

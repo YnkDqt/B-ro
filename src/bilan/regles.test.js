@@ -26,6 +26,12 @@ describe('bilan de l’année', () => {
     expect(b.roi.ids).toEqual(['a', 'b'])
     expect(b.objectifs).toEqual({ nb: 2, tenus: 1 })
     expect(b.champions).toHaveLength(1)
+    expect(b.parJeu).toEqual([{ discipline_id: 'baby', nb: 5, premier: { ids: ['a'], nb: 2 } }])
+  })
+  it('dit qui tenait chaque record à la fin de l’année', () => {
+    const h = (discipline_id, joueur_id, realise_le) => ({ discipline_id, joueur_id, realise_le })
+    const historique = [h('10km', 'c', '2027-02-01'), h('10km', 'b', '2026-06-01'), h('pompes', 'a', '2025-03-01'), h('10km', 'a', '2025-01-01')]
+    expect(bilanAnnee({ ...vide, historique }).tenus.map((x) => [x.discipline_id, x.joueur_id])).toEqual([['10km', 'b'], ['pompes', 'a']])
   })
   it('ne décerne rien quand il ne s’est rien passé', () => {
     const b = bilanAnnee(vide)

@@ -6,7 +6,7 @@ export function PageObjectifs({ app }) {
   return (
     <div className="page">
       <PageTitle action={<Btn onClick={app.retour}>Retour</Btn>}>Objectifs à points</PageTitle>
-      <p className="discret">Réussir un objectif ajoute ses points à la saison, une fois par personne, avec une photo.</p>
+      <p className="discret">Réussir un objectif ajoute ses points au classement, une fois par personne, avec une photo.</p>
       <ListeObjectifs app={app} titre={null} />
     </div>
   )

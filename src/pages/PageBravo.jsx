@@ -19,7 +19,7 @@ export function PageBravo({ app, params: p }) {
       <div className="pile">
         <span className={`gros${String(p.gros ?? '').length > 6 ? ' gros--long' : ''}`}>{p.gros}{p.unite && <small className="unite">{p.unite}</small>}</span>
         <h1>{p.titre}</h1>
-        {p.bonus > 0 && <p><b>Objectif atteint : +{p.bonus} points dans la saison.</b></p>}
+        {p.bonus > 0 && <p><b>Objectif atteint : +{p.bonus} points au classement.</b></p>}
         {p.tenu && <p><b>Objectif de l’année tenu : {p.tenu}.</b></p>}
         {p.notes?.map((n) => <b key={n}>{n}</b>)}
         <p>{p.texte}</p>
