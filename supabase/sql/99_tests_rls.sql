@@ -1624,6 +1624,10 @@ do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000
 do $$
 declare p uuid;
 begin
+  insert into storage.objects (bucket_id, name, owner_id) values ('preuves', current_setting('test.dg') || '/garde.jpg', '00000000-0000-0000-0000-0000000000e1');
+  reset role;
+  update public.performances set preuve_chemin = current_setting('test.dg') || '/garde.jpg' where id = current_setting('test.dp')::uuid;
+  set local role authenticated;
   perform public.garder_pour_moi(current_setting('test.dp')::uuid);
   if not exists (select 1 from public.performances where id = current_setting('test.dp')::uuid and perso) then raise exception 'ÉCHEC garder_perso'; end if;
   select public.saisir_performance(groupe_id, discipline_id, joueur_id, 95) into p from public.performances where id = current_setting('test.dp')::uuid;
@@ -1633,6 +1637,7 @@ end $$;
 do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e2","role":"authenticated"}', true); end $$;
 do $$ begin
   if exists (select 1 from public.performances where id = current_setting('test.dp')::uuid) then raise exception 'ÉCHEC garder_cachee'; end if;
+  if exists (select 1 from storage.objects where name = current_setting('test.dg') || '/garde.jpg') then raise exception 'ÉCHEC garder_photo'; end if;
 end $$;
 
 -- ===== Anonyme =====
