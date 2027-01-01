@@ -46,7 +46,7 @@ export function PageFiche({ app, params }) {
     const perf = perfs.find((x) => x.id === p.id)
     return perf ? <button key={p.id} type="button" className="ligne" onClick={() => setOuverte(perf)}>{contenu}</button> : <div key={p.id} className="ligne">{contenu}</div>
   }
-  const mot = (p) => (p.statut === 'conteste' ? 'à revoir' : p.statut === 'en_attente' ? 'à confirmer' : p.preuve_chemin ? null : 'sans photo')
+  const mot = (p) => (p.perso ? 'gardée pour toi' : p.statut === 'conteste' ? 'à revoir' : p.statut === 'en_attente' ? 'à confirmer' : p.preuve_chemin ? null : 'sans photo')
 
   return (
     <>

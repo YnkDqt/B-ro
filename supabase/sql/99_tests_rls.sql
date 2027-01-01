@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
--- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 24).
--- À jouer après 01 à 24. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 25).
+-- À jouer après 01 à 25. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -1611,6 +1611,33 @@ begin
   perform public.dater_performance(p, now() - interval '5 days');
   if not exists (select 1 from public.performances where id = p and realise_le = now() - interval '5 days' and statut = 'conteste' and conteste_par is not null) then raise exception 'ÉCHEC date_marque'; end if;
   if not exists (select 1 from public.change_log where apres ->> 'performance_id' = p::text and par = auth.uid()) then raise exception 'ÉCHEC date_journal'; end if;
+end $$;
+
+-- ===== 25 : garder pour soi une marque refusée (celle du bloc 24, refusée par d2) =====
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e2","role":"authenticated"}', true); end $$;
+do $$ begin
+  if not exists (select 1 from public.performances where id = current_setting('test.dp')::uuid) then raise exception 'ÉCHEC refus_visible'; end if;
+  begin perform public.garder_pour_moi(current_setting('test.dp')::uuid); raise exception 'ÉCHEC garder_autrui'; exception when raise_exception then
+    if sqlerrm <> 'garder_refuse' then raise; end if; end;
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated"}', true); end $$;
+do $$
+declare p uuid;
+begin
+  insert into storage.objects (bucket_id, name, owner_id) values ('preuves', current_setting('test.dg') || '/garde.jpg', '00000000-0000-0000-0000-0000000000e1');
+  reset role;
+  update public.performances set preuve_chemin = current_setting('test.dg') || '/garde.jpg' where id = current_setting('test.dp')::uuid;
+  set local role authenticated;
+  perform public.garder_pour_moi(current_setting('test.dp')::uuid);
+  if not exists (select 1 from public.performances where id = current_setting('test.dp')::uuid and perso) then raise exception 'ÉCHEC garder_perso'; end if;
+  select public.saisir_performance(groupe_id, discipline_id, joueur_id, 95) into p from public.performances where id = current_setting('test.dp')::uuid;
+  begin perform public.garder_pour_moi(p); raise exception 'ÉCHEC garder_pas_refusee'; exception when raise_exception then
+    if sqlerrm <> 'garder_refuse' then raise; end if; end;
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e2","role":"authenticated"}', true); end $$;
+do $$ begin
+  if exists (select 1 from public.performances where id = current_setting('test.dp')::uuid) then raise exception 'ÉCHEC garder_cachee'; end if;
+  if exists (select 1 from storage.objects where name = current_setting('test.dg') || '/garde.jpg') then raise exception 'ÉCHEC garder_photo'; end if;
 end $$;
 
 -- ===== Anonyme =====

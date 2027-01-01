@@ -76,7 +76,7 @@ Pas de connecteur MCP ni d'IA en V1.
 20. Espace « Moi » (30/12/2026) : records perso, progression et chiffres, tous groupes réunis, ouvert par le profil. En rejoignant un groupe, on y apporte ses records d'un geste (choisis par la personne, à confirmer comme les autres).
 21. Objectifs perso de l'année (31/12/2026) : battre une marque, cumuler un total ou le faire une fois ; chacun choisit s'il le partage avec le groupe, qui suit alors son avancement. Aucun point au classement (les « objectifs à points » de la décision 15 restent à part).
 22. Mots et bilan (31/12/2026) : on encourage ou on chambre sur un objectif partagé, visible du groupe seul, 5 mots par jour au plus ; seul le propriétaire remet un membre retiré ; l'espace d'un pote ne montre que le groupe commun ; les séances de fléchettes en solo restent privées et sans points.
-23. Refus (31/12/2026) : quand un pote refuse une marque, elle ne prend pas le record du groupe, mais reste dans les records perso de la personne.
+23. Refus (31/12/2026) : quand un pote refuse une marque, elle ne prend pas le record du groupe, mais reste dans les records perso de la personne. Elle peut la garder pour elle (01/01/2027) : le groupe ne la voit plus.
 24. Profils (01/01/2027) : avant de dire « c'est moi », on voit ce que le profil contient ; un seul profil repris par compte et par groupe ; seul qui a créé le groupe peut séparer un compte d'un profil pris par erreur.
 25. Un record perso n'attend personne ; seul le record du groupe se valide. On coche les groupes où il va (01/01/2027).
 26. Jeux (01/01/2027) : une grande bibliothèque par thèmes (Cartes et société en premier, puis Au bar, Dehors, Raquettes, Console), beaucoup de jeux visibles à la fois pour se laisser tenter.
