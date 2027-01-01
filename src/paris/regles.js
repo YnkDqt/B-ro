@@ -6,12 +6,16 @@ export function etatPari(pari, maintenant = new Date()) {
   return pari.statut
 }
 
-export function droitsPari(pari, userId, maintenant = new Date()) {
+/** Le pari me concerne : il est ouvert à tout le groupe (entre vide), ou j'y suis. */
+export const estDuPari = (pari, monJoueurId) => !pari.entre || pari.entre.includes(monJoueurId)
+
+export function droitsPari(pari, userId, monJoueurId, maintenant = new Date()) {
   const etat = etatPari(pari, maintenant)
+  const dedans = estDuPari(pari, monJoueurId)
   return {
-    peutMiser: etat === 'ouvert',
-    peutProposer: ['ouvert', 'scelle', 'clos'].includes(etat),
-    peutConfirmer: etat === 'a_confirmer' && pari.resolu_par !== userId,
+    peutMiser: dedans && etat === 'ouvert',
+    peutProposer: dedans && ['ouvert', 'scelle', 'clos'].includes(etat),
+    peutConfirmer: dedans && etat === 'a_confirmer' && pari.resolu_par !== userId,
     peutAnnuler: pari.cree_par === userId && ['ouvert', 'scelle', 'clos', 'a_confirmer'].includes(etat),
   }
 }
@@ -117,6 +121,22 @@ export function phraseLongue(fin, maintenant = new Date()) {
   const dans = (ans, mois) => { const d = new Date(maintenant); d.setFullYear(d.getFullYear() + ans, d.getMonth() + mois); d.setHours(23, 59, 59); return d }
   const rythme = fin > dans(1, 0) ? 'Un rappel chaque année, puis' : fin > dans(0, 2) ? 'Un rappel chaque mois, puis' : 'Un rappel'
   return `On répond pendant un mois, puis plus personne ne change d’avis. ${rythme} une semaine avant et le jour J.`
+}
+
+const ecart = (n, mot) => `Encore ${n} ${mot}${n > 1 && mot !== 'mois' ? 's' : ''}`
+/** « Encore 4 ans », « Encore 7 mois », « Encore 12 jours » : le temps qui reste, arrondi. */
+function reste(fin, maintenant) {
+  const mois = (fin.getFullYear() - maintenant.getFullYear()) * 12 + fin.getMonth() - maintenant.getMonth() - Number(fin.getDate() < maintenant.getDate())
+  if (mois >= 12) return ecart(Math.round(mois / 12), 'an')
+  return mois >= 2 ? ecart(mois, 'mois') : ecart(Math.ceil((fin - maintenant) / 86400000), 'jour')
+}
+
+/** Où en est un pari long, ou commencé avant d'être noté ici : { debut, part (0 à 1), reste }. null s'il est court ou fini. */
+export function avancement(pari, maintenant = new Date()) {
+  const debut = new Date(pari.debut ? `${pari.debut}T12:00:00` : pari.cree_le)
+  const fin = new Date(pari.verdict_le)
+  if (pari.statut !== 'ouvert' || fin <= maintenant || (!pari.debut && fin - debut <= 31 * 86400000)) return null
+  return { debut, part: Math.max(0, (maintenant - debut) / (fin - debut)), reste: reste(fin, maintenant) }
 }
 
 /** Réponses d'un pari : nettoyées, sans doublon (casse ignorée), vides retirées. */

@@ -4,7 +4,8 @@ import { annulerPari, confirmerPari, contesterPari, miser, resoudrePari } from '
 import { dateCourte } from '../noyau/temps.js'
 import { useAction } from '../noyau/useAction.js'
 import { Btn, ConfirmDialog, Erreur } from '../ui/atomes.jsx'
-import { droitsPari, etatPari, monChoix, repartition } from './regles.js'
+import { styleJoueur } from '../ui/couleurs.js'
+import { avancement, droitsPari, estDuPari, etatPari, monChoix, repartition } from './regles.js'
 
 export function CartePari({ pari, app }) {
   const { groupe, moi, userId, donnees, recharger } = app
@@ -12,17 +13,19 @@ export function CartePari({ pari, app }) {
   const [annuler, setAnnuler] = useState(false)
   const { agir, erreur, occupe } = useAction(() => { setTrancher(false); setAnnuler(false); recharger() })
   const etat = etatPari(pari)
-  const droits = droitsPari(pari, userId)
+  const droits = droitsPari(pari, userId, moi.id)
   const mien = monChoix(pari, donnees.mises, moi.id)
   const nom = nommer(groupe, moi.id, 'Toi')
   const compte = (uid) => nommer(groupe, moi.id)(groupe.joueurs.find((j) => j.user_id === uid)?.id)
   const reponse = pari.options[pari.gagnante - 1]
   const plusTard = pari.verdict_le > pari.ferme_le ? ` Verdict le ${dateCourte(pari.verdict_le)}.` : ''
+  const chemin = avancement(pari)
+  const dedans = estDuPari(pari, moi.id)
   const info = {
-    ouvert: mien ? `Tu peux changer d’avis jusqu’au ${dateCourte(pari.ferme_le)}.${plusTard}` : `Touche ta réponse, jusqu’au ${dateCourte(pari.ferme_le)}.${plusTard}`,
+    ouvert: !dedans ? `Ils répondent jusqu’au ${dateCourte(pari.ferme_le)}.${plusTard}` : mien ? `Tu peux changer d’avis jusqu’au ${dateCourte(pari.ferme_le)}.${plusTard}` : `Touche ta réponse, jusqu’au ${dateCourte(pari.ferme_le)}.${plusTard}`,
     scelle: `Les réponses sont scellées. Verdict le ${dateCourte(pari.verdict_le)}.`,
     clos: 'C’est fermé. Alors, qui avait raison ?',
-    a_confirmer: `${pari.resolu_par === userId ? 'Tu dis' : `D’après ${compte(pari.resolu_par)}`} : « ${reponse} ».${droits.peutConfirmer ? ' C’est vrai ?' : ' Un autre inscrit doit confirmer.'}`,
+    a_confirmer: `${pari.resolu_par === userId ? 'Tu dis' : `D’après ${compte(pari.resolu_par)}`} : « ${reponse} ».${droits.peutConfirmer ? ' C’est vrai ?' : pari.entre ? ' Un de ceux qui ont parié doit confirmer.' : ' Un autre inscrit doit confirmer.'}`,
     resolu: `Bonne réponse : « ${reponse} ».`,
   }[etat]
 
@@ -35,6 +38,13 @@ export function CartePari({ pari, app }) {
   return (
     <section className="carte">
       <span className="carte__titre">Pari : {pari.question}</span>
+      {pari.entre && <p className="fort">Entre {enumerer(pari.entre.map(nommer(groupe, moi.id)))}</p>}
+      {chemin && (
+        <div className="pile" style={styleJoueur(groupe.joueurs.find((j) => j.user_id === pari.cree_par))}>
+          <span className="jauge" aria-hidden="true"><span style={{ width: `${chemin.part * 100}%` }} /></span>
+          <span className="discret petit">Commencé le {dateCourte(chemin.debut)}. {chemin.reste}.</span>
+        </div>
+      )}
       <p className="discret">{trancher ? 'Touche la bonne réponse.' : info}</p>
       {repartition(pari, donnees.mises).map((o) => {
         const contenu = <span className="ligne__libelle">{o.libelle}{o.joueurs.length > 0 && <small>{enumerer(o.joueurs.map(nom))}</small>}</span>

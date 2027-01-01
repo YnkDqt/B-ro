@@ -3,7 +3,7 @@ import { exercicesDe } from '../entrainement/exercices.js'
 import { CarteTitre } from '../titres/CarteTitre.jsx'
 import { titreDuJeu } from '../titres/titres.js'
 import { Btn, Empty, PageTitle } from '../ui/atomes.jsx'
-import { modeleDe, tousLesJeux } from './catalogue.js'
+import { modeleDe, surUneSaison, tousLesJeux } from './catalogue.js'
 import { enBref } from './fiches.js'
 import { Regles } from './Regles.jsx'
 import { ReglesMaison } from './ReglesMaison.jsx'
@@ -16,6 +16,7 @@ export function PageJeu({ app, params }) {
   const jeu = tousLesJeux(groupe.disciplines, donnees.resultats).find((j) => j.id === id)
   if (!jeu) return <div className="page"><Empty titre="Ce jeu n’est plus là." action={<Btn onClick={() => allerA('jeux')}>Voir les jeux</Btn>} /></div>
   const modele = modeleDe(jeu)
+  const saison = surUneSaison(jeu)
   const titre = titreDuJeu(donnees.titres, jeu.id)
   const joue = donnees.elo.some((e) => e.discipline_id === jeu.id)
 
@@ -25,10 +26,15 @@ export function PageJeu({ app, params }) {
       {modele && <p className="discret">{enBref(modele)}</p>}
       {titre && <CarteTitre titre={titre} app={app} />}
       <div className="pile">
-        <Btn variante="primaire" onClick={() => allerA('compter', { jeu: jeu.id })}>Compter les points</Btn>
+        {saison ? (
+          <>
+            <Btn variante="primaire" onClick={() => allerA('match', { jeu: jeu.id })}>Noter le classement final</Btn>
+            <p className="discret">Vous jouez là-bas, le résultat reste ici : à la fin, touche les joueurs du premier au dernier. Ça compte comme un match.</p>
+          </>
+        ) : <Btn variante="primaire" onClick={() => allerA('compter', { jeu: jeu.id })}>Compter les points</Btn>}
         <div className="rangee">
-          <Btn className="plein" onClick={() => allerA('match', { jeu: jeu.id })}>Noter un résultat</Btn>
-          <Btn className="plein" onClick={() => allerA('tournoi', { jeu: jeu.id })}>Faire un tournoi</Btn>
+          {!saison && <Btn className="plein" onClick={() => allerA('match', { jeu: jeu.id })}>Noter un résultat</Btn>}
+          {!saison && <Btn className="plein" onClick={() => allerA('tournoi', { jeu: jeu.id })}>Faire un tournoi</Btn>}
           {exercicesDe(modele?.cle).length > 0 && <Btn className="plein" onClick={() => allerA('entrainement', { jeu: modele.cle })}>M’entraîner en solo</Btn>}
           {joue && <Btn className="plein" onClick={() => allerA('classement', { jeu: jeu.id })}>Le classement</Btn>}
         </div>

@@ -6,7 +6,7 @@ import { CarteTournoi } from '../tournois/CarteTournoi.jsx'
 import { tournoisEnCours } from '../tournois/tableau.js'
 import { Btn, Choix, Erreur, Field, PageTitle, Question, Tuile } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
-import { chercherJeux, modeleDe, parTheme, quiConviennent, tousLesJeux } from './catalogue.js'
+import { chercherJeux, modeleDe, parTheme, quiConviennent, surUneSaison, tousLesJeux } from './catalogue.js'
 import { DUREES_CHOIX, enBref } from './fiches.js'
 import { jeuEnBase } from './jeuEnBase.js'
 
@@ -29,12 +29,12 @@ export function PageJeux({ app }) {
   const affine = filtre.nombre !== null || filtre.duree !== null
   const changer = (fn) => (v) => { setTire(null); fn(v) }
 
-  /** Un jeu au hasard parmi ceux qui sont affichés, jamais deux fois le même de suite. */
+  /** Un jeu au hasard parmi ceux qui sont affichés et qu'on peut lancer tout de suite, jamais deux fois le même de suite. */
   function choisir() {
-    const possibles = rayons.flatMap((t) => t.jeux.map((j) => ({ ...j, couleur: t.couleur })))
+    const possibles = rayons.flatMap((t) => t.jeux.filter((j) => !surUneSaison(j)).map((j) => ({ ...j, couleur: t.couleur })))
     const autres = possibles.filter((j) => j.id !== tire?.id)
     const liste = autres.length ? autres : possibles
-    setTire(melanger(liste)[0])
+    setTire(melanger(liste)[0] ?? null)
   }
 
   async function creer() {

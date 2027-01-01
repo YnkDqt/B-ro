@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
--- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 25).
--- À jouer après 01 à 25. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 26).
+-- À jouer après 01 à 26. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -1638,6 +1638,75 @@ do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000
 do $$ begin
   if exists (select 1 from public.performances where id = current_setting('test.dp')::uuid) then raise exception 'ÉCHEC garder_cachee'; end if;
   if exists (select 1 from storage.objects where name = current_setting('test.dg') || '/garde.jpg') then raise exception 'ÉCHEC garder_photo'; end if;
+end $$;
+
+-- ===== 26 : un pari entre quelques personnes =====
+reset role;
+do $$
+declare g uuid := current_setting('test.dg')::uuid; c uuid; i uuid;
+begin
+  insert into auth.users (id, email, aud, role) values ('00000000-0000-0000-0000-0000000000e3', 'd3@test.invalid', 'authenticated', 'authenticated');
+  insert into public.membres (groupe_id, user_id, role, statut) values (g, '00000000-0000-0000-0000-0000000000e3', 'membre', 'actif') on conflict do nothing;
+  insert into public.joueurs (groupe_id, user_id, nom) select g, '00000000-0000-0000-0000-0000000000e3', 'Témoin'
+    where not exists (select 1 from public.joueurs where groupe_id = g and user_id = '00000000-0000-0000-0000-0000000000e3');
+  insert into public.joueurs (groupe_id, nom, invite) values (g, 'Sans compte', true) returning id into i;
+  perform set_config('test.di', i::text, true);
+  insert into public.abonnements_push (endpoint, user_id, p256dh, auth) select 'https://push.exemple.invalid/' || u, u, 'x', 'x' from unnest(array['00000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-0000000000e3']::uuid[]) u;
+  perform set_config('test.d2', (select id::text from public.joueurs where groupe_id = g and user_id = '00000000-0000-0000-0000-0000000000e2'), true);
+end $$;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid := current_setting('test.dg')::uuid; d2 uuid := current_setting('test.d2')::uuid; i uuid := current_setting('test.di')::uuid; x uuid;
+begin
+  x := public.creer_pari(g, 'Entre nous ?', array['Oui', 'Non'], now() + interval '1 day', null, array[d2], jsonb_build_object(public.mon_joueur(g), 1));
+  perform set_config('test.dx', x::text, true);
+  if (select cardinality(entre) from public.paris where id = x) <> 2 or (select count(*) from public.mises where pari_id = x) <> 1 then raise exception 'ÉCHEC pari_entre'; end if;
+  begin perform public.creer_pari(g, 'Forcé ?', array['Oui', 'Non'], now() + interval '1 day', null, array[d2], jsonb_build_object(d2, 1)); raise exception 'ÉCHEC mise_autrui'; exception when raise_exception then
+    if sqlerrm <> 'mise_refusee' then raise; end if; end;
+  begin perform public.creer_pari(g, 'Sans compte hors pari ?', array['Oui', 'Non'], now() + interval '1 day', null, array[d2], jsonb_build_object(i, 1)); raise exception 'ÉCHEC mise_hors_pari'; exception when raise_exception then
+    if sqlerrm <> 'mise_refusee' then raise; end if; end;
+  begin perform public.creer_pari(g, 'Tout seul ?', array['Oui', 'Non'], now() + interval '1 day', null, array[public.mon_joueur(g)]); raise exception 'ÉCHEC pari_solo'; exception when raise_exception then
+    if sqlerrm <> 'pari_avec_qui' then raise; end if; end;
+  begin perform public.creer_pari(g, 'Un inconnu ?', array['Oui', 'Non'], now() + interval '1 day', null, array[gen_random_uuid()]); raise exception 'ÉCHEC pari_inconnu'; exception when raise_exception then
+    if sqlerrm <> 'pari_avec_qui' then raise; end if; end;
+  x := public.creer_pari(p_groupe => g, p_question => 'Depuis 2021 ?', p_options => array['Oui', 'Non'], p_ferme_le => now() + interval '5 years', p_debut => current_date - 2000);
+  if (select debut from public.paris where id = x) is distinct from current_date - 2000 then raise exception 'ÉCHEC pari_debut'; end if;
+  perform public.annuler_pari(x);
+  begin perform public.creer_pari(p_groupe => g, p_question => 'Pas encore ?', p_options => array['Oui', 'Non'], p_ferme_le => now() + interval '5 years', p_debut => current_date + 3); raise exception 'ÉCHEC pari_debut_futur'; exception when raise_exception then
+    if sqlerrm <> 'debut_invalide' then raise; end if; end;
+  -- Contre un pote sans compte : sa réponse est notée, le résultat compte tout de suite, et il doit le gage.
+  x := public.creer_pari(g, 'Contre lui ?', array['Oui', 'Non'], now() + interval '1 day', 'Un maillot', array[i], jsonb_build_object(public.mon_joueur(g), 1, i, 2));
+  perform public.resoudre_pari(x, 1);
+  if (select statut from public.paris where id = x) <> 'resolu' or not exists (select 1 from public.v_gages where source_id = x and joueur_id = i) then raise exception 'ÉCHEC pari_sans_compte'; end if;
+  begin perform public.comptes_pari(g, null); raise exception 'ÉCHEC comptes_pari_appelable'; exception when insufficient_privilege then null; end;
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e3","role":"authenticated"}', true); end $$;
+do $$
+declare x uuid := current_setting('test.dx')::uuid;
+begin
+  if not exists (select 1 from public.paris where id = x) then raise exception 'ÉCHEC pari_entre_visible'; end if;
+  if (public.mes_actions(current_setting('test.dg')::uuid) ->> 'paris')::int <> 0 then raise exception 'ÉCHEC pari_entre_pastille'; end if;
+  begin perform public.miser(x, 1); raise exception 'ÉCHEC temoin_mise'; exception when raise_exception then if sqlerrm <> 'pari_entre_eux' then raise; end if; end;
+  begin perform public.resoudre_pari(x, 1); raise exception 'ÉCHEC temoin_tranche'; exception when raise_exception then if sqlerrm <> 'pari_entre_eux' then raise; end if; end;
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e2","role":"authenticated"}', true); end $$;
+do $$ begin
+  if (public.mes_actions(current_setting('test.dg')::uuid) ->> 'paris')::int <> 1 then raise exception 'ÉCHEC pari_entre_attendu'; end if;
+  perform public.miser(current_setting('test.dx')::uuid, 2);
+  perform public.resoudre_pari(current_setting('test.dx')::uuid, 2);
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e3","role":"authenticated"}', true); end $$;
+do $$ begin
+  begin perform public.confirmer_pari(current_setting('test.dx')::uuid); raise exception 'ÉCHEC temoin_confirme'; exception when raise_exception then if sqlerrm <> 'confirmation_pari_refusee' then raise; end if; end;
+  begin perform public.contester_pari(current_setting('test.dx')::uuid); raise exception 'ÉCHEC temoin_conteste'; exception when raise_exception then if sqlerrm <> 'confirmation_pari_refusee' then raise; end if; end;
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated"}', true); end $$;
+do $$ begin perform public.confirmer_pari(current_setting('test.dx')::uuid); end $$;
+reset role;
+do $$ begin
+  if exists (select 1 from public.notifications where user_id = '00000000-0000-0000-0000-0000000000e3' and texte = 'Entre nous ?')
+     or not exists (select 1 from public.notifications where user_id = '00000000-0000-0000-0000-0000000000e2' and titre = 'Nouveau pari' and texte = 'Entre nous ?') then raise exception 'ÉCHEC pari_entre_notifie'; end if;
 end $$;
 
 -- ===== Anonyme =====
