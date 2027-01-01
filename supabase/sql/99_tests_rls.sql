@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
--- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 20).
--- À jouer après 01 à 20. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 21).
+-- À jouer après 01 à 21. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -1305,6 +1305,137 @@ begin
   if (select count(*) from public.idees_gages where groupe_id = n) <> 1 then raise exception 'ÉCHEC edition_gages'; end if;
   perform public.retirer_photo(current_setting('test.am1')::uuid);
   if (select photo_chemin from public.resultats where id = current_setting('test.am1')::uuid) is not null then raise exception 'ÉCHEC photo_retiree'; end if;
+end $$;
+
+-- ===== 21 : tournois, notes et photos d'une longue partie =====
+-- M crée un groupe avec Léo, Ana et Bob sans compte ; E le rejoint ; P reste dehors.
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid; d uuid; d2 uuid; m uuid; a uuid; b uuid; l uuid; t uuid; r uuid; r2 uuid; pa uuid; q text;
+begin
+  g := public.creer_groupe('Tournois');
+  perform public.ajouter_potes(g, array['Léo', 'Ana', 'Bob']);
+  select id into m from public.joueurs where groupe_id = g and user_id = auth.uid();
+  select id into l from public.joueurs where groupe_id = g and nom = 'Léo'; select id into a from public.joueurs where groupe_id = g and nom = 'Ana'; select id into b from public.joueurs where groupe_id = g and nom = 'Bob';
+  insert into public.disciplines (groupe_id, nom) values (g, 'Kubb') returning id into d;
+  insert into public.disciplines (groupe_id, nom) values (g, 'Palet') returning id into d2;
+  foreach q in array array[
+    format('select public.creer_tournoi(%L, %L, ''arbre'', %L)', g, d, jsonb_build_array(jsonb_build_array(m), jsonb_build_array(l))),
+    format('select public.creer_tournoi(%L, %L, ''arbre'', %L)', g, d, jsonb_build_array(jsonb_build_array(m), jsonb_build_array(l), jsonb_build_array(m))),
+    format('select public.creer_tournoi(%L, %L, ''poule'', %L)', g, d, jsonb_build_array(jsonb_build_array(m), jsonb_build_array(l), jsonb_build_array(a))),
+    format('select public.creer_tournoi(%L, %L, ''arbre'', %L)', g, d, jsonb_build_array(jsonb_build_array(m), jsonb_build_array(l), jsonb_build_array(gen_random_uuid()))),
+    format('select public.creer_tournoi(%L, %L, ''arbre'', %L)', g, d, jsonb_build_array(jsonb_build_array(m), jsonb_build_array(l), jsonb_build_array()))] loop
+    begin
+      execute q;
+      raise exception 'ÉCHEC tournoi_invalide : %', q;
+    exception when raise_exception then if sqlerrm not in ('tournoi_invalide', 'tournoi_taille') then raise; end if; end;
+  end loop;
+  t := public.creer_tournoi(g, d, 'arbre', jsonb_build_array(jsonb_build_array(m), jsonb_build_array(l), jsonb_build_array(a), jsonb_build_array(b)));
+
+  -- Un match noté à la main prend sa place ; un match d'un autre jeu, ou de gens hors du tournoi, non ; une place ne sert qu'une fois.
+  r := public.saisir_resultat(g, d, jsonb_build_array(jsonb_build_object('joueurs', jsonb_build_array(m), 'rang', 1), jsonb_build_object('joueurs', jsonb_build_array(b), 'rang', 1)));
+  perform public.lier_tournoi(r, t, 'a-0-0');
+  r2 := public.saisir_resultat(g, d2, jsonb_build_array(jsonb_build_object('joueurs', jsonb_build_array(m), 'rang', 1), jsonb_build_object('joueurs', jsonb_build_array(b), 'rang', 2)));
+  begin
+    perform public.lier_tournoi(r2, t, 'a-0-1');
+    raise exception 'ÉCHEC tournoi_autre_jeu';
+  exception when raise_exception then if sqlerrm <> 'tournoi_invalide' then raise; end if; end;
+  r2 := public.saisir_resultat(g, d, jsonb_build_array(jsonb_build_object('joueurs', jsonb_build_array(m, l), 'rang', 1), jsonb_build_object('joueurs', jsonb_build_array(b), 'rang', 2)));
+  begin
+    perform public.lier_tournoi(r2, t, 'a-0-1');
+    raise exception 'ÉCHEC tournoi_autres_camps';
+  exception when raise_exception then if sqlerrm <> 'tournoi_invalide' then raise; end if; end;
+  -- L'égalité du tableau se rejoue, comptée dans l'app : la nouvelle partie prend la place.
+  pa := public.ouvrir_partie(g, jsonb_build_object('coups', jsonb_build_array(), 'tournoi', jsonb_build_object('id', t, 'match', 'a-0-0')));
+  r2 := public.conclure_partie(pa, d, jsonb_build_array(jsonb_build_object('joueurs', jsonb_build_array(m), 'rang', 1), jsonb_build_object('joueurs', jsonb_build_array(b), 'rang', 2)));
+  if (select id from public.resultats where tournoi_id = t and tournoi_match = 'a-0-0') is distinct from r2 then raise exception 'ÉCHEC tournoi_rejoue'; end if;
+  r := public.saisir_resultat(g, d, jsonb_build_array(jsonb_build_object('joueurs', jsonb_build_array(m), 'rang', 2), jsonb_build_object('joueurs', jsonb_build_array(b), 'rang', 1)));
+  begin
+    perform public.lier_tournoi(r, t, 'a-0-0');
+    raise exception 'ÉCHEC tournoi_place_prise';
+  exception when raise_exception then if sqlerrm <> 'match_deja_joue' then raise; end if; end;
+  -- Même place, comptée sur un autre téléphone : le match compte, hors tournoi.
+  pa := public.ouvrir_partie(g, jsonb_build_object('coups', jsonb_build_array(), 'tournoi', jsonb_build_object('id', t, 'match', 'a-0-0')));
+  r := public.conclure_partie(pa, d, jsonb_build_array(jsonb_build_object('joueurs', jsonb_build_array(m), 'rang', 2), jsonb_build_object('joueurs', jsonb_build_array(b), 'rang', 1)));
+  if r is null or (select tournoi_id from public.resultats where id = r) is not null then raise exception 'ÉCHEC tournoi_en_double'; end if;
+  begin
+    insert into public.tournois (groupe_id, discipline_id, formule, camps) values (g, d, 'arbre', '[]');
+    raise exception 'ÉCHEC tournoi_direct';
+  exception when insufficient_privilege then null; end;
+
+  -- Longue partie : un mot, une photo, pas de note vide.
+  insert into storage.objects (bucket_id, name, owner, owner_id) values ('preuves', g || '/p1.jpg', auth.uid(), auth.uid()::text);
+  pa := public.ouvrir_partie(g, '{"coups":[]}');
+  perform public.noter_partie(pa, '  C’est à Bob de jouer. ', g || '/p1.jpg');
+  if (select texte from public.notes_partie where partie_id = pa) <> 'C’est à Bob de jouer.' then raise exception 'ÉCHEC note_texte'; end if;
+  begin
+    perform public.noter_partie(pa, '   ');
+    raise exception 'ÉCHEC note_vide';
+  exception when raise_exception then if sqlerrm <> 'note_vide' then raise; end if; end;
+  begin
+    perform public.noter_partie(pa, null, g || '/inconnue.jpg');
+    raise exception 'ÉCHEC note_photo';
+  exception when raise_exception then if sqlerrm <> 'preuve_invalide' then raise; end if; end;
+  perform set_config('test.tg', g::text, true); perform set_config('test.tt', t::text, true); perform set_config('test.tp', pa::text, true); perform set_config('test.td', d::text, true);
+  perform set_config('test.tm', m::text, true); perform set_config('test.tl', l::text, true); perform set_config('test.tr', r::text, true);
+  perform set_config('test.tc', public.creer_invitation(g), true);
+end $$;
+-- Une partie avec note tient plus de 7 jours ; sans note, elle est abandonnée.
+reset role;
+insert into public.parties (groupe_id, etat, maj_le) values (current_setting('test.tg')::uuid, '{"coups":[]}', now() - interval '8 days');
+update public.parties set maj_le = now() - interval '8 days' where id = current_setting('test.tp')::uuid;
+set local role authenticated;
+-- E, membre : il voit tout, n'efface ni la note ni le tournoi des autres ; inscrit dans un tournoi, il ne change plus de profil.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid := current_setting('test.tg')::uuid; e uuid; t uuid;
+begin
+  perform public.rejoindre_groupe(current_setting('test.tc'));
+  e := public.mon_joueur(g);
+  perform public.ouvrir_partie(g, '{"coups":[]}');
+  if (select count(*) from public.parties where groupe_id = g and statut = 'en_cours') <> 2 or (select statut from public.parties where id = current_setting('test.tp')::uuid) <> 'en_cours' then raise exception 'ÉCHEC longue_partie'; end if;
+  begin
+    perform public.retirer_note((select id from public.notes_partie where groupe_id = g));
+    raise exception 'ÉCHEC note_d_un_autre';
+  exception when raise_exception then if sqlerrm <> 'note_refusee' then raise; end if; end;
+  begin
+    perform public.supprimer_tournoi(current_setting('test.tt')::uuid);
+    raise exception 'ÉCHEC tournoi_d_un_autre';
+  exception when raise_exception then if sqlerrm <> 'tournoi_refuse' then raise; end if; end;
+  t := public.creer_tournoi(g, current_setting('test.td')::uuid, 'championnat', jsonb_build_array(jsonb_build_array(e), jsonb_build_array(current_setting('test.tm')), jsonb_build_array(current_setting('test.tl'))));
+  begin
+    perform public.reprendre_pote((select id from public.joueurs where groupe_id = g and nom = 'Ana'));
+    raise exception 'ÉCHEC profil_en_tournoi';
+  exception when raise_exception then if sqlerrm <> 'deja_joue' then raise; end if; end;
+  perform public.supprimer_tournoi(t);
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true); end $$;
+do $$
+declare q text; g text := current_setting('test.tg');
+begin
+  if exists (select 1 from public.tournois where groupe_id = g::uuid) or exists (select 1 from public.notes_partie where groupe_id = g::uuid) then raise exception 'ÉCHEC etranger_tournoi'; end if;
+  foreach q in array array[
+    format('select public.creer_tournoi(%L, %L, ''arbre'', ''[]'')', g, current_setting('test.td')), format('select public.supprimer_tournoi(%L)', current_setting('test.tt')),
+    format('select public.lier_tournoi(%L, %L, ''a-0-1'')', current_setting('test.tr'), current_setting('test.tt')), format('select public.noter_partie(%L, ''Coucou'')', current_setting('test.tp'))] loop
+    begin
+      execute q;
+      raise exception 'ÉCHEC etranger_tournoi : %', q;
+    exception when raise_exception then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
+  end loop;
+end $$;
+-- M exporte ses données, puis supprime son tournoi : ses matchs restent. Il retire sa note.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$
+declare n int;
+begin
+  if not exists (select 1 from jsonb_array_elements(public.exporter_mes_donnees() -> 'groupes') x where x #>> '{groupe,id}' = current_setting('test.tg')
+      and jsonb_array_length(x -> 'tournois') = 1 and jsonb_array_length(x -> 'mes_notes') = 1) then raise exception 'ÉCHEC export_tournoi'; end if;
+  select count(*) into n from public.resultats where groupe_id = current_setting('test.tg')::uuid;
+  perform public.supprimer_tournoi(current_setting('test.tt')::uuid);
+  if (select count(*) from public.resultats where groupe_id = current_setting('test.tg')::uuid) <> n then raise exception 'ÉCHEC tournoi_matchs_restent'; end if;
+  perform public.retirer_note((select id from public.notes_partie where partie_id = current_setting('test.tp')::uuid));
 end $$;
 
 -- ===== S7 : suppression de compte =====

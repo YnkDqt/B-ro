@@ -21,7 +21,7 @@ Application web pour se défier entre amis (sport, jeux, babyfoot, arcade, paris
 ## Stack
 React 18 (hooks) + Vite. Supabase (Auth, Postgres + RLS, Storage, Edge Functions Deno/TS, pg_cron). GitHub puis Vercel. PWA installable.
 Interdits : Tailwind, Bootstrap, MUI, React Router (navigation par état). Pas de `localStorage` pour les données ; exceptions : préférence de thème et session Supabase.
-Dossiers : `src/annee`, `src/bilan`, `src/entrainement`, `src/noyau` (client Supabase, auth, accès base centralisé), `src/ui` (atomes, palette, styles globaux), `src/defis`, `src/resultats`, `src/classements`, `src/records`, `src/paris`, `src/objectifs`, `src/jeux`, `src/parties`, `src/reglages`, `src/groupes`, `src/compte`, `src/journal`, `src/moi`, `src/titres`, `src/partage`, `src/pages`, chacun avec un `LISEZMOI.md`.
+Dossiers : `src/annee`, `src/bilan`, `src/entrainement`, `src/noyau` (client Supabase, auth, accès base centralisé), `src/ui` (atomes, palette, styles globaux), `src/defis`, `src/resultats`, `src/classements`, `src/records`, `src/paris`, `src/objectifs`, `src/jeux`, `src/parties`, `src/reglages`, `src/groupes`, `src/compte`, `src/journal`, `src/moi`, `src/titres`, `src/partage`, `src/tournois`, `src/pages`, chacun avec un `LISEZMOI.md`.
 Atomes : Btn, Card, PageTitle, Field, Empty, Tuile, Choix, Question, Erreur, Modal, ConfirmDialog ; personnes : Jeton, Puces, Duel. CRUD = Empty + Modal + ConfirmDialog.
 GitHub Actions à chaque push : `npm run lint`, `npm test`, `npm run build`. Un test en échec sort avec un code d'erreur.
 
@@ -82,6 +82,8 @@ Pas de connecteur MCP ni d'IA en V1.
 26. Jeux (01/01/2027) : une grande bibliothèque par thèmes (Cartes et société en premier, puis Au bar, Dehors, Raquettes, Console), beaucoup de jeux visibles à la fois pour se laisser tenter.
 27. Ambiance (01/01/2027) : on annonce « Je vais le battre » avec une date limite ; l'enjeu d'une partie se choisit avant (chambres, addition, gage surprise dans la liste du groupe), sans argent géré par l'app ; une image à partager part du téléphone de la personne, sans la photo par défaut, jamais de lien public.
 28. Titres (01/01/2027) : champion du monde par jeu, façon ceinture (il passe à qui bat le tenant), co-champions à égalité, sans effet sur les points.
+29. Tournois (01/01/2027) : seul ou en équipes ; tableau, championnat, ou championnat puis tableau ; tirage au hasard ou selon le classement. Ses matchs comptent comme les autres.
+30. Longues parties (01/01/2027) : on met en pause avec un mot et des photos du plateau, visibles du groupe seul, et on reprend plus tard.
 
 À intégrer au modèle (phase 1) : table `camps` (rang, score) ; Elo des paires par clé de camp ; règles Elo à écrire pour défi, mêlée à la performance, 3 camps ou plus, ex æquo (départage par date de saisie) ; une performance sans preuve n'est jamais un record ; l'historique des records se calcule depuis les performances avec preuve, sans table de saisie.
 

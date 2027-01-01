@@ -300,7 +300,13 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .themes { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--e4)); padding: 0 var(--e4); }
 .themes .tuile { flex: none; }
 .jeux { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.jeux__jeu { min-height: 76px; padding: 10px; border-radius: var(--rayon); background: var(--j); color: var(--encre); font-family: var(--font-titre); font-size: 23px; font-weight: 800; line-height: 1; overflow-wrap: anywhere; display: flex; align-items: flex-start; }
+.jeux__jeu { min-height: 76px; padding: 10px; border-radius: var(--rayon); background: var(--j); color: var(--encre); font-family: var(--font-titre); font-size: 23px; font-weight: 800; line-height: 1; overflow-wrap: break-word; hyphens: auto; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; text-align: left; }
+.jeux__jeu small { font-family: var(--font-texte); font-size: 13px; font-weight: 500; line-height: 1.15; }
+.tire { display: flex; flex-direction: column; gap: 6px; padding: var(--e4); border-radius: var(--rayon); background: var(--j); color: var(--encre); text-align: left; }
+.tire__nom { font-family: var(--font-titre); font-size: 52px; font-weight: 800; line-height: 0.95; }
+.etapes { margin: 0; padding: 0; list-style: none; counter-reset: etape; display: flex; flex-direction: column; gap: 10px; }
+.etapes li { counter-increment: etape; display: flex; gap: 12px; align-items: baseline; }
+.etapes li::before { content: counter(etape); font-family: var(--font-titre); font-size: 26px; font-weight: 800; line-height: 1; width: 16px; flex: none; }
 
 /* ---------- Paris ---------- */
 .option-pari { display: flex; align-items: center; gap: var(--e3); min-height: 48px; padding: var(--e2) var(--e3); border-radius: var(--rayon); background: var(--surface-2); width: 100%; font-weight: 600; }
@@ -315,6 +321,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .porte .logo { font-size: 96px; }
 
 /* ---------- Ordinateur ---------- */
+
 @media (min-width: 768px) {
   .barre, .entete { display: none; }
   .coquille--cadre .coquille__contenu { padding-bottom: 0; }

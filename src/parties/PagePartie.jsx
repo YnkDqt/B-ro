@@ -4,6 +4,7 @@ import { modeleDe } from '../jeux/catalogue.js'
 import { jeuEnBase } from '../jeux/jeuEnBase.js'
 import { Regles } from '../jeux/Regles.jsx'
 import { abandonnerPartie, conclurePartie } from '../noyau/base-parties.js'
+import { chargerNotes, retirerNote } from '../noyau/base-tournois.js'
 import { messageErreur } from '../noyau/erreurs.js'
 import { useAction } from '../noyau/useAction.js'
 import { enjeuDe } from '../paris/enjeux.js'
@@ -36,7 +37,8 @@ export function PagePartie({ app, params }) {
   const etat = useMemo(() => (partie ? rejouer(partie) : null), [partie])
   const { agir, erreur, occupe } = useAction(({ camps, jeuId, resultatId }) => {
     recharger()
-    allerA('bravo', bravoMatch({ resultatId, camps, jeu: partie.nom, jeuId, groupe, moiId: moi.id, revanche: { partie: { ...partie, jeu: { ...partie.jeu, id: jeuId, idee: false }, camps: inverser(partie.camps), coups: [] } } }))
+    const suite = partie.tournoi ? { mot: 'Voir le tournoi', vers: 'tableau', versParams: { id: partie.tournoi.id }, revanche: undefined } : {}
+    allerA('bravo', { ...bravoMatch({ resultatId, camps, jeu: partie.nom, jeuId, groupe, moiId: moi.id, revanche: { partie: { ...partie, jeu: { ...partie.jeu, id: jeuId, idee: false }, camps: inverser(partie.camps), coups: [] } } }), ...suite })
   })
   const { agir: abandonner, erreur: erreurAbandon, occupe: abandonEnCours } = useAction(() => { recharger(); allerA('accueil') })
 
@@ -65,6 +67,16 @@ export function PagePartie({ app, params }) {
     return { data: { camps: finaux, jeuId, resultatId }, erreur: err }
   }
 
+  /** Mes photos de la partie partent avec elle. */
+  async function quitter() {
+    const { notes } = await chargerNotes(params.id)
+    for (const n of notes.filter((x) => x.auteur === app.userId)) {
+      const { erreur: err } = await retirerNote(n)
+      if (err) return { erreur: err }
+    }
+    return abandonnerPartie(params.id)
+  }
+
   return (
     <div className="partie">
       <div className="partie__haut">
@@ -88,14 +100,14 @@ export function PagePartie({ app, params }) {
 
       <Modal ouvert={modale === 'regles'} titre={`Règles : ${partie.nom}`} onFermer={() => setModale(null)} actions={<Btn variante="primaire" onClick={() => setModale(null)}>On reprend</Btn>}>
         <Regles modele={modeleDe(discipline ?? partie.jeu)} maison={discipline?.regles} />
-        {!modeleDe(discipline ?? partie.jeu)?.regles && !discipline?.regles && <p className="discret">Pas encore de règles écrites pour ce jeu.</p>}
+        {!modeleDe(discipline ?? partie.jeu) && !discipline?.regles && <p className="discret">Pas encore de règles écrites pour ce jeu.</p>}
       </Modal>
       <Modal ouvert={modale === 'fin'} titre="On s’arrête là ?" onFermer={() => setModale(null)}>
-        <p className="discret">Tu peux aussi faire une pause : la partie t’attend sur l’accueil.</p>
+        <p className="discret">Tu peux aussi faire une pause : la partie t’attend sur l’accueil, avec un mot ou une photo du plateau si tu veux.</p>
         <Erreur>{erreur ?? erreurAbandon}</Erreur>
-        <Btn onClick={() => { recharger(); allerA('accueil') }}>Faire une pause</Btn>
+        <Btn onClick={() => { recharger(); allerA('pause', { id: params.id }) }}>Faire une pause</Btn>
         {partie.coups.length > 0 && <Btn variante="primaire" disabled={occupe} onClick={() => agir(conclure())}>Enregistrer le score actuel</Btn>}
-        <Btn variante="danger" disabled={abandonEnCours} onClick={() => abandonner(abandonnerPartie(params.id))}>Abandonner sans rien noter</Btn>
+        <Btn variante="danger" disabled={abandonEnCours} onClick={() => abandonner(quitter())}>Abandonner sans rien noter</Btn>
       </Modal>
     </div>
   )

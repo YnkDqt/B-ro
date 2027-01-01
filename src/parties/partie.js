@@ -26,3 +26,7 @@ export function erreurDepart(compteur, camps) {
   if (camps.some((c) => c.length > 6)) return '6 personnes par équipe au plus.'
   return null
 }
+
+const PAUSE_MS = 30 * 60 * 1000
+/** En pause : sans nouveau point depuis une demi-heure, ou avec un mot ou une photo dessus. partie : la ligne en base. */
+export const enPause = (partie, maintenant = new Date()) => partie.notes_partie.length > 0 || maintenant - new Date(partie.maj_le) > PAUSE_MS

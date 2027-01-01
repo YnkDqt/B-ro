@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { faireEquipes, melanger } from './tirage.js'
+import { faireEquipes, formerEquipes, melanger } from './tirage.js'
 
 const ids = ['a', 'b', 'c', 'd', 'e']
 const points = { a: 1200, b: 1180, c: 820, d: 800, e: 1000 }
@@ -22,6 +22,11 @@ describe('tirage au sort', () => {
       expect(Math.abs(total(x) - total(y))).toBe(0)
     }
     expect(faireEquipes(ids, (id) => points[id]).map((e) => e.length)).toEqual([3, 2])
+  })
+  it('forme les équipes d’un tournoi', () => {
+    expect(formerEquipes(ids, 2).map((e) => e.length).sort()).toEqual([2, 3])
+    expect(formerEquipes(['a', 'b', 'c', 'd'], 2, (id) => points[id])).toEqual([['a', 'd'], ['b', 'c']])
+    expect(formerEquipes(ids, 2).flat().sort()).toEqual(ids)
   })
   it('supporte une personne seule', () => expect(faireEquipes(['a'])).toEqual([['a'], []]))
 })

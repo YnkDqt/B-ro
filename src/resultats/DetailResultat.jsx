@@ -8,6 +8,7 @@ import { annulerResultat, confirmerResultat, contesterResultat } from '../noyau/
 import { ilYA } from '../noyau/temps.js'
 import { Deroule } from '../parties/Deroule.jsx'
 import { campDe, deroule } from '../parties/deroule.js'
+import { NotesPartie } from '../parties/NotesPartie.jsx'
 import { nomsCamps } from '../parties/partie.js'
 import { Btn, Erreur, Modal } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
@@ -22,11 +23,12 @@ import { useAction } from '../noyau/useAction.js'
 export function DetailResultat({ resultat: r, app, onFermer }) {
   const { groupe, moi, userId, donnees, allerA } = app
   const [contester, setContester] = useState(false)
-  const [partie, setPartie] = useState(null)
+  const [lue, setLue] = useState(null)
+  const partie = lue?.etat
   const [ouvert, setOuvert] = useState(false)
   useEffect(() => {
     let actif = true
-    partieDuMatch(r.id).then((p) => { if (actif) setPartie(p) })
+    partieDuMatch(r.id).then((p) => { if (actif) setLue(p) })
     return () => { actif = false }
   }, [r.id])
   const suivi = useMemo(() => partie && deroule(partie), [partie])
@@ -69,6 +71,7 @@ export function DetailResultat({ resultat: r, app, onFermer }) {
       })}
       {suivi?.lignes.length > 0 && <Btn aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}>{ouvert ? 'Cacher le déroulé' : 'Revoir le match'}</Btn>}
       {ouvert && suivi && <Deroule titre={suivi.titre} lignes={suivi.lignes} noms={nomsCamps(partie, groupe, moi.id)} />}
+      {lue && !contester && <NotesPartie partieId={lue.id} app={app} />}
       {!contester && <ApresMatch resultat={r} app={app} />}
       <Erreur>{erreur}</Erreur>
       {contester ? (

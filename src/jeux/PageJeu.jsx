@@ -3,6 +3,7 @@ import { CarteTitre } from '../titres/CarteTitre.jsx'
 import { titreDuJeu } from '../titres/titres.js'
 import { Btn, Empty, PageTitle } from '../ui/atomes.jsx'
 import { modeleDe, tousLesJeux } from './catalogue.js'
+import { enBref } from './fiches.js'
 import { Regles } from './Regles.jsx'
 import { ReglesMaison } from './ReglesMaison.jsx'
 
@@ -20,16 +21,18 @@ export function PageJeu({ app, params }) {
   return (
     <div className="page">
       <PageTitle action={<Btn onClick={retour}>Retour</Btn>}>{jeu.nom}</PageTitle>
+      {modele && <p className="discret">{enBref(modele)}</p>}
       {titre && <CarteTitre titre={titre} app={app} />}
       <div className="pile">
         <Btn variante="primaire" onClick={() => allerA('compter', { jeu: jeu.id })}>Compter les points</Btn>
         <div className="rangee">
           <Btn className="plein" onClick={() => allerA('match', { jeu: jeu.id })}>Noter un résultat</Btn>
+          <Btn className="plein" onClick={() => allerA('tournoi', { jeu: jeu.id })}>Faire un tournoi</Btn>
           {joue && <Btn className="plein" onClick={() => allerA('classement', { jeu: jeu.id })}>Le classement</Btn>}
         </div>
       </div>
       <Regles modele={modele} maison={jeu.regles} />
-      {!modele?.regles && !jeu.regles && <p className="discret">L’app ne connaît pas encore les règles de ce jeu. Écris les vôtres, tout le groupe les verra.</p>}
+      {!modele && !jeu.regles && <p className="discret">L’app ne connaît pas encore les règles de ce jeu. Écris les vôtres, tout le groupe les verra.</p>}
       <Btn onClick={() => setEcrire(true)}>{jeu.regles ? 'Changer nos règles' : 'Écrire nos règles à nous'}</Btn>
       {ecrire && <ReglesMaison jeu={jeu} app={app} onFermer={() => setEcrire(false)} onFini={setId} />}
     </div>

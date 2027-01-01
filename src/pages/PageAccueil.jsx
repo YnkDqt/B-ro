@@ -16,6 +16,8 @@ import { Btn } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
 import { Annonces } from '../records/Annonces.jsx'
 import { annoncesEnCours } from '../records/annonces.js'
+import { CarteTournoi } from '../tournois/CarteTournoi.jsx'
+import { tournoisEnCours } from '../tournois/tableau.js'
 import { aFaire, peutApporter, peutReprendre } from './accueil.js'
 import { AToiDeJouer } from './AToiDeJouer.jsx'
 import { DansLeGroupe } from './DansLeGroupe.jsx'
@@ -35,6 +37,7 @@ export function PageAccueil({ app }) {
   const nouvelles = evenements({ groupe, donnees, moiId: moi.id }).filter((e) => !dejaVus.has(e.id))
   const souvenir = choisirSouvenir(donnees.anniversaire)
   const detail = ouvert && (ouvert.genre === 'match' ? donnees.resultats : donnees.performances).find((x) => x.id === ouvert.id)
+  const tournois = tournoisEnCours(donnees.tournois)
   const reprendre = peutReprendre({ groupe, donnees, moiId: moi.id })
 
   return (
@@ -46,10 +49,11 @@ export function PageAccueil({ app }) {
           <Btn variante="encre" onClick={() => allerA('bande')}>Ajouter mes potes</Btn>
         </div>
       )}
-      {(donnees.parties.length > 0 || reprendre || soireeAffichee(donnees.soiree)) && (
+      {(donnees.parties.length > 0 || tournois.length > 0 || reprendre || soireeAffichee(donnees.soiree)) && (
         <div className="accueil__section">
           {donnees.parties.slice(0, NB_PARTIES).map((p) => <CartePartie key={p.id} partie={p} app={app} />)}
           {donnees.parties.length > NB_PARTIES && <Btn variante="lien" onClick={() => allerA('jeux')}>Voir les {donnees.parties.length} parties en cours</Btn>}
+          {tournois.slice(0, NB_PARTIES).map((t) => <CarteTournoi key={t.id} tournoi={t} app={app} />)}
           {reprendre && <ReprendrePote app={app} />}
           <CarteSoiree app={app} />
         </div>

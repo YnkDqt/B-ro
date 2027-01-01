@@ -30,6 +30,7 @@ export function PageAjouter({ app }) {
       {carte('record', 'Nouveau record', 'Course, pompes, ce que tu veux', 'jouer__carte--record')}
       <div className="jouer__cartes">
         <Btn onClick={() => allerA('match')}>Partie déjà jouée</Btn>
+        <Btn onClick={() => allerA('tournoi')}>Faire un tournoi</Btn>
         <Btn onClick={() => allerA('defi')}>Défier un pote</Btn>
         <Btn onClick={() => allerA('pari')}>Parier</Btn>
         {!enCours && <Btn onClick={() => setSoiree(true)}>Lancer une soirée</Btn>}

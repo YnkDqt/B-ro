@@ -25,3 +25,13 @@ export function faireEquipes(ids, niveau = null, hasard = Math.random) {
   }
   return meilleur
 }
+
+/** Plusieurs équipes de cette taille ; qui reste en trop complète les dernières. niveau : les forts d'abord, répartis en serpentin ; absent, le hasard. */
+export function formerEquipes(ids, taille, niveau = null, hasard = Math.random) {
+  const t = melanger(ids, hasard)
+  if (niveau) t.sort((a, b) => niveau(b) - niveau(a))
+  const nb = Math.max(1, Math.floor(t.length / taille))
+  const equipes = Array.from({ length: nb }, () => [])
+  t.forEach((id, i) => { const [tour, k] = [Math.floor(i / nb), i % nb]; equipes[tour % 2 ? nb - 1 - k : k].push(id) })
+  return equipes
+}

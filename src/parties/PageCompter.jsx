@@ -15,11 +15,12 @@ import { faireEquipes, melanger } from './tirage.js'
 
 const EQUIPES = [{ id: 'choix', nom: 'On choisit' }, { id: 'hasard', nom: 'Au hasard' }, { id: 'niveau', nom: 'Équilibrées' }]
 
-/** Avant de compter : quelle façon, qui joue, qui commence, pour quoi. params.jeu : discipline ou idée ; params.camps : les mêmes joueurs qu'avant, pour une revanche. */
+/** Avant de compter : quelle façon, qui joue, qui commence, pour quoi. params.jeu : discipline ou idée ; params.camps : les mêmes joueurs qu'avant, pour une revanche ; params.tournoi : { id, match }, les camps sont alors fixés. */
 export function PageCompter({ app, params }) {
   const { groupe, moi, donnees, allerA, retour, recharger } = app
   const jeu = tousLesJeux(groupe.disciplines, donnees.resultats).find((j) => j.id === params.jeu)
-  const compteurs = compteursDe(jeu && modeleDe(jeu))
+  const { tournoi } = params
+  const compteurs = compteursDe(jeu && modeleDe(jeu)).filter((c) => !tournoi || (!(c.min > 2) && (c.camps !== 'solo' || params.camps.every((x) => x.length === 1))))
   const [compteurId, setCompteurId] = useState(compteurs[0].id)
   const [choisies, setChoisies] = useState({})
   const [enEquipes, setEnEquipes] = useState(Boolean(params.camps?.some((c) => c.length > 1)))
@@ -63,21 +64,22 @@ export function PageCompter({ app, params }) {
     if (msg) return setErreur(msg)
     if (enjeu === 'gage' && !donnees.ideesGages.length) return setErreur('Ajoute au moins un gage à votre liste.')
     agir(ouvrirPartie(groupe.id, {
-      jeu: { id: jeu.id, nom: jeu.nom, idee: Boolean(jeu.idee), modele: jeu.modele ?? null }, nom: jeu.nom, compteur: compteur.nom, moteur: compteur.moteur, options, camps, coups: [], enjeu,
+      jeu: { id: jeu.id, nom: jeu.nom, idee: Boolean(jeu.idee), modele: jeu.modele ?? null }, nom: jeu.nom, compteur: compteur.nom, moteur: compteur.moteur, options, camps, coups: [], enjeu, ...(tournoi && { tournoi }),
     }))
   }
 
   return (
     <div className="page page--saisie">
       <PageTitle action={<Btn onClick={retour}>Retour</Btn>}>{jeu.nom}</PageTitle>
-      {modeleDe(jeu)?.cle === 'flechettes' && <Btn onClick={() => allerA('entrainement')}>Personne sous la main ? Joue en solo</Btn>}
+      {modeleDe(jeu)?.cle === 'flechettes' && !tournoi && <Btn onClick={() => allerA('entrainement')}>Personne sous la main ? Joue en solo</Btn>}
       <Question titre="On compte comment ?">
         <Choix libelle="Compteur" options={compteurs} valeur={compteurId} onChange={(id) => { setErreur(null); setCompteurId(id); setChoisies({}) }} />
       </Question>
-      {compteur.camps === 'choix' && (
+      {tournoi && <p className="fort">Match de tournoi : {enumerer(params.camps[0].map(nom))} contre {enumerer(params.camps[1].map(nom))}</p>}
+      {compteur.camps === 'choix' && !tournoi && (
         <Choix libelle="Équipes" options={[{ id: false, nom: 'Chacun pour soi' }, { id: true, nom: 'Deux équipes' }]} valeur={enEquipes} onChange={setEnEquipes} />
       )}
-      {deux && <Question titre="Les équipes"><Choix libelle="Former les équipes" options={EQUIPES} valeur={tirage} onChange={changerTirage} /></Question>}
+      {deux && !tournoi && <Question titre="Les équipes"><Choix libelle="Former les équipes" options={EQUIPES} valeur={tirage} onChange={changerTirage} /></Question>}
       {tirees && (
         <>
           <Question titre="Qui joue ?">
@@ -87,7 +89,7 @@ export function PageCompter({ app, params }) {
           {tirage === 'niveau' && !solo.some((id) => niveau(id) !== ELO_DEPART) && <p className="discret">Personne n’est encore classé à ce jeu : c’est du hasard.</p>}
         </>
       )}
-      {!tirees && (deux ? [0, 1].map((k) => (
+      {!tirees && !tournoi && (deux ? [0, 1].map((k) => (
         <Question key={k} titre={k ? 'Contre' : 'D’un côté (commence)'}>
           <Puces joueurs={joueurs} choisis={duo[k]} pris={duo[1 - k]} libelle={k ? 'Deuxième équipe' : 'Première équipe'}
             onChoix={maj((id) => setDuo(duo.map((c, i) => (i === k ? basculer(c, id) : c))))} />
@@ -98,9 +100,9 @@ export function PageCompter({ app, params }) {
         </Question>
       ))}
       <div className="rangee rangee--serree">
-        <Btn onClick={() => setAjout(!ajout)} aria-expanded={ajout}>Il manque quelqu’un</Btn>
+        {!tournoi && <Btn onClick={() => setAjout(!ajout)} aria-expanded={ajout}>Il manque quelqu’un</Btn>}
         {tirees && <Btn disabled={solo.length < 2} onClick={() => { setCommence(null); tirer(solo, tirage) }}>Retirer au sort</Btn>}
-        {deux && !tirees && <Btn onClick={() => { setCommence(null); setDuo([duo[1], duo[0]]) }}>Inverser les côtés</Btn>}
+        {deux && !tirees && !tournoi && <Btn onClick={() => { setCommence(null); setDuo([duo[1], duo[0]]) }}>Inverser les côtés</Btn>}
         <Btn disabled={deux ? duo.some((c) => !c.length) : solo.length < 2} onClick={tirerQuiCommence}>Qui commence ?</Btn>
       </div>
       {commence && <p className="fort" role="status">{commence === 'toi' ? 'Tu commences.' : `${majuscule(commence)} ${/ et /.test(commence) ? 'commencent' : 'commence'}.`}</p>}
