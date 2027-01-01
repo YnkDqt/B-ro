@@ -1,12 +1,15 @@
 // Le journal du groupe : tout ce qui s'est passé, avec un titre qui chambre. Pur et testé.
 import { phraseAnnuel } from '../annee/regles.js'
 import { enumerer, majuscule, nommer } from '../groupes/joueurs.js'
+import { enTemps } from '../jeux/catalogue.js'
 import { dateCourte, titreJour } from '../noyau/temps.js'
+import { etatOlympiade, periode, premiers } from '../olympiades/calcul.js'
 import { phraseObjectif } from '../objectifs/regles.js'
 import { defisAMontrer, libelleDefi, titreDefi } from '../paris/regles.js'
 import { phraseAnnonce } from '../records/annonces.js'
 import { cleNom } from '../records/catalogue.js'
 import { cotesDe } from '../resultats/phrases.js'
+import { campsDe } from '../resultats/regles.js'
 import { etatTournoi } from '../tournois/tableau.js'
 
 export const FILTRES = [
@@ -18,8 +21,14 @@ export const correspond = (e, texte) => { const dans = cleNom(`${e.titre} ${e.te
 
 const memes = (a, b) => a.length === b.length && a.every((x) => b.includes(x))
 
-/** Titre d'un match. avant : matchs confirmés plus anciens, du plus récent au plus ancien. */
-export function titreMatch(resultat, avant, nom) {
+/** Course gagnée avec dix secondes d'avance au plus. */
+function auSprint(resultat) {
+  const [un, deux] = campsDe(resultat).filter((c) => c.score !== null).map((c) => c.score).sort((x, y) => x - y)
+  return deux - un <= 10
+}
+
+/** Titre d'un match. avant : matchs confirmés plus anciens, du plus récent au plus ancien. temps : une course. */
+export function titreMatch(resultat, avant, nom, temps = false) {
   const { nul, a, b } = cotesDe(resultat)
   if (nul) return 'Personne ne lâche rien'
   const gagnants = enumerer(a.joueurs.map(nom))
@@ -33,8 +42,9 @@ export function titreMatch(resultat, avant, nom) {
   if (serie >= 3) return `${serie} victoires d’affilée pour ${gagnants}`
   const face = avant.map(cotesDe).find((c) => [c.a, c.b].some((x) => memes(x.joueurs, a.joueurs)) && [c.a, c.b].some((x) => memes(x.joueurs, b.joueurs)))
   if (face && !face.nul && memes(face.b.joueurs, a.joueurs)) return `Revanche prise pour ${gagnants}`
+  if (temps && auSprint(resultat)) return `Au sprint pour ${gagnants}`
   if (resultat.camps.length > 2) return `Tout le monde derrière ${gagnants}`
-  if (a.score >= 5 && b.score !== null) {
+  if (!temps && a.score >= 5 && b.score !== null) {
     if (b.score === 0) return `Zéro pointé pour ${enumerer(b.joueurs.map(nom))}`
     if (a.score - b.score === 1) return 'À un point près'
     if (b.score <= a.score / 2) return `Balade de santé pour ${gagnants}`
@@ -50,7 +60,7 @@ export function evenements({ groupe, donnees, moiId }) {
   const discipline = (id) => groupe.disciplines.find((d) => d.id === id)
   const confirmes = donnees.resultats.filter((r) => r.statut === 'confirme').sort((x, y) => (x.joue_le < y.joue_le ? 1 : -1))
   const tous = [
-    ...donnees.resultats.map((r) => ({ id: r.id, genre: 'match', date: r.joue_le, element: r, mots: mots(r.discipline_id, r.camps.flatMap((c) => c.camp_joueurs.map((j) => j.joueur_id))), titre: titreMatch(r, confirmes.filter((x) => x.joue_le < r.joue_le), nom) })),
+    ...donnees.resultats.map((r) => ({ id: r.id, genre: 'match', date: r.joue_le, element: r, mots: mots(r.discipline_id, r.camps.flatMap((c) => c.camp_joueurs.map((j) => j.joueur_id))), titre: titreMatch(r, confirmes.filter((x) => x.joue_le < r.joue_le), nom, enTemps(discipline(r.discipline_id))) })),
     ...donnees.performances.filter((p) => !p.perso).map((p) => ({
       id: p.id, genre: 'marque', date: p.saisi_le, element: p, mots: mots(p.discipline_id, [p.joueur_id]),
       titre: donnees.historique.some((h) => h.id === p.id) ? `Record pour ${nom(p.joueur_id)}` : p.statut === 'en_attente' ? `Nouvelle marque pour ${nom(p.joueur_id)}` : `Bien essayé, ${nom(p.joueur_id)}`,
@@ -68,6 +78,14 @@ export function evenements({ groupe, donnees, moiId }) {
       return [
         { ...base, id: `tournoi-${t.id}`, date: t.cree_le, joueurId: joueurDuUser(t.cree_par), titre: `Tournoi lancé : ${jeu}`, texte: `${t.camps.length} ${t.camps.some((c) => c.length > 1) ? 'équipes' : 'joueurs'}, ${etat.total} matchs.` },
         gagnants && { ...base, id: `tournoi-fini-${t.id}`, date: etat.dernier, joueurId: gagnants[0], titre: `Tournoi gagné pour ${enumerer(gagnants.map(nom))}`, texte: `${jeu}, ${etat.total} matchs.` },
+      ]
+    }),
+    ...donnees.olympiades.flatMap((o) => {
+      const tete = premiers(etatOlympiade(o).individuel).map((l) => l.joueur)
+      const base = { genre: 'vie', mots: [o.nom, 'olympiades', ...o.participants.map(nommer(groupe))].join(' '), vers: ['programme', { id: o.id }] }
+      return [
+        { ...base, id: `olympiade-${o.id}`, date: o.cree_le, joueurId: joueurDuUser(o.cree_par), titre: `Olympiades : ${o.nom}`, texte: `${periode(o)}, ${o.participants.length} participants.` },
+        o.close_le && tete.length > 0 && { ...base, id: `olympiade-finie-${o.id}`, date: o.close_le, joueurId: tete[0], titre: `${o.nom} : ${enumerer(tete.map(nom))} en haut du podium`, texte: `${o.epreuves.length} épreuves.` },
       ]
     }),
     ...donnees.annonces.flatMap((a) => {

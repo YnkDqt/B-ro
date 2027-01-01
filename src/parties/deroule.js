@@ -1,4 +1,5 @@
 // Le déroulé d'une partie finie, reconstruit depuis ses coups : un résumé par camp et un tableau, un camp par colonne. Pur et testé.
+import { resumesCourse } from './course.js'
 import { CIBLES, nomFleche } from './moteurs/flechettes.js'
 import { etapes, rejouer } from './moteurs/index.js'
 import { carreaux, CASES_YAMS, signes, totalYams } from './moteurs/lancers.js'
@@ -85,7 +86,9 @@ const yams = (_, etat) => ({
   lignes: CASES_YAMS.map((k) => ({ titre: k.nom, cases: etat.camps.map((c) => (c.cases[k.id] === undefined ? null : { gros: String(c.cases[k.id]) })) })),
 })
 
-const LECTEURS = { x01, cricket, echanges: sets, tennis: sets, manches, molkky, bowling, yams }
+const chrono = (partie, etat) => ({ resumes: resumesCourse(partie, etat), lignes: [] })
+
+const LECTEURS = { x01, cricket, echanges: sets, tennis: sets, manches, molkky, bowling, yams, chrono }
 const TITRES = { echanges: 'Manche', tennis: 'Set', manches: 'Manche', bowling: 'Carreau', yams: 'Case' }
 
 /** { titre (première colonne), resumes (un texte par camp, ou null), lignes : [{ titre, cases : [{ gros, mot, petit } ou null] }] }. */

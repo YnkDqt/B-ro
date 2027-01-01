@@ -15,6 +15,10 @@ describe('journal', () => {
     expect(t(duo('m', 'l', 1, 0))).toBe('Un de plus pour toi')
     expect(t(match('x', '1', [[['k'], 1], [['l'], 2], [['m'], 3]]))).toBe('Tout le monde derrière Karim')
   })
+  it('ne lit pas le temps d’une course comme des points', () => {
+    const t = (a, b) => titreMatch(duo('m', 'l', a, b), [], nom, true)
+    expect([t(3150, 3155), t(3150, 9000)]).toEqual(['Au sprint pour toi', 'Un de plus pour toi'])
+  })
   it('repère les séries et les revanches', () => {
     const avant = [duo('m', 'k', 10, 8, '3'), duo('l', 'k', 10, 2, '2'), duo('m', 'l', 10, 8, '1')]
     expect(titreMatch(duo('m', 'l', 10, 8, '4'), avant, nom)).toBe('3 victoires d’affilée pour toi')
@@ -27,6 +31,7 @@ describe('journal', () => {
     }
     const donnees = {
       resultats: [duo('m', 'l', 10, 8, '2026-12-05T10:00:00Z')], performances: [{ id: 'p', joueur_id: 'l', saisi_le: '2026-12-05T12:00:00Z' }, { id: 'pp', joueur_id: 'm', saisi_le: '2026-12-05T13:00:00Z', statut: 'conteste', perso: true }], historique: [{ id: 'p' }], annonces: [],
+      olympiades: [],
       tournois: [{ id: 't', discipline_id: 'd', formule: 'arbre', camps: [['m'], ['l'], ['k']], cree_par: 'u1', cree_le: '2026-11-01T10:00:00Z', resultats: [] }],
       annuels: [{ user_id: 'u1', id: 'a', annee: 2026, genre: 'total', nom: 'Courir', cible: 100, suffixe: 'km', unite: 'points', cree_le: '2026-12-02T10:00:00Z', atteint_le: '2026-12-06T10:00:00Z', groupes: ['g'] }, { user_id: 'u1', id: 'b', groupes: [] }],
       mots: [{ id: 'w', objectif_id: 'a', auteur: 'u1', texte: 'Respect.', cree_le: '2026-11-02T10:00:00Z' }], atteints: [], objectifs: [], paris: [{ id: 'q', question: 'Pluie ?', options: ['Oui', 'Non'], statut: 'resolu', gagnante: 2, cree_par: 'u1', cree_le: '2026-12-04T10:00:00Z' }],

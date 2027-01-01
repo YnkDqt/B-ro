@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { joueurDe, nommer, pageJoueur } from '../groupes/joueurs.js'
+import { enumerer, joueurDe, nommer, pageJoueur } from '../groupes/joueurs.js'
+import { coupe, etatOlympiade, periode, premiers } from '../olympiades/calcul.js'
 import { ListeObjectifs } from '../objectifs/ListeObjectifs.jsx'
 import { recordsParJoueur } from '../records/regles.js'
 import { CarteTitre } from '../titres/CarteTitre.jsx'
@@ -7,24 +8,28 @@ import { Btn, Choix, PageTitle } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
 import { Courbe } from '../ui/Courbe.jsx'
 import { texteDelta } from './elo.js'
-import { courbesSaison, lignesElo, lignesRecords, lignesSaison, phrasePlace } from './lignes.js'
+import { courbesSaison, lignesElo, lignesPoints, lignesRecords, lignesSaison, phrasePlace } from './lignes.js'
 import { debutSaison, dureeDe, finSaison, nomSaison } from './saison.js'
 import { Notice } from './Notice.jsx'
 
 const SAISON = 'saison'
 const RECORDS = 'records'
 
-function Rangs({ lignes, app }) {
+/** Un classement en barres. Une ligne ouvre la personne, sauf si c'est une équipe (nom). */
+export function Rangs({ lignes, app }) {
   const nom = nommer(app.groupe, app.moi.id, 'Toi')
   return (
     <div className="rangs">
-      {lignes.map((l) => (
-        <button key={l.joueur_id} type="button" className="rang" style={styleJoueur(joueurDe(app.groupe, l.joueur_id))}
-          onClick={() => app.allerA(...pageJoueur(l.joueur_id, app.moi.id))}>
-          <span className="rang__couleur" style={{ width: `${l.largeur}%` }} />
-          <span className="rang__texte"><span className="gros rang__numero">{l.rang}</span><b>{nom(l.joueur_id)}</b><span className="gros rang__points">{l.texte}</span></span>
-        </button>
-      ))}
+      {lignes.map((l) => {
+        const Balise = l.nom ? 'div' : 'button'
+        return (
+          <Balise key={l.nom ?? l.joueur_id} className="rang" style={styleJoueur(joueurDe(app.groupe, l.joueur_id))}
+            {...(!l.nom && { type: 'button', onClick: () => app.allerA(...pageJoueur(l.joueur_id, app.moi.id)) })}>
+            <span className="rang__couleur" style={{ width: `${l.largeur}%` }} />
+            <span className="rang__texte"><span className="gros rang__numero">{l.rang}</span><b>{l.nom ?? nom(l.joueur_id)}</b><span className="gros rang__points">{l.texte}</span></span>
+          </Balise>
+        )
+      })}
     </div>
   )
 }
@@ -43,6 +48,8 @@ export function PageClassement({ app, params }) {
   const courbes = vue === SAISON ? courbesSaison({ ...donnees, moiId: moi.id, debut: debutSaison(groupe.saison) }) : []
   const duree = dureeDe(groupe.saison)
   const fin = finSaison(groupe.saison)
+  const annee = new Date().getFullYear()
+  const laCoupe = coupe(donnees.olympiades, annee)
 
   return (
     <div className="page">
@@ -65,6 +72,27 @@ export function PageClassement({ app, params }) {
         <Btn onClick={() => setNotice(true)}>Comment on compte les points ?</Btn>
         <Btn onClick={() => app.allerA('bilan')}>Le bilan de l’année</Btn>
       </div>
+      {vue === SAISON && laCoupe.length > 0 && (
+        <div className="pile">
+          <h2>La Coupe {annee}</h2>
+          <p className="discret">Les points de toutes vos olympiades de l’année, à part du classement. À égalité, le plus d’épreuves gagnées passe devant.</p>
+          <Rangs lignes={lignesPoints(laCoupe)} app={app} />
+        </div>
+      )}
+      {vue === SAISON && donnees.olympiades.length > 0 && (
+        <div className="pile">
+          <h2>Vos olympiades</h2>
+          {donnees.olympiades.map((o) => {
+            const tete = premiers(etatOlympiade(o).individuel)
+            return (
+              <button key={o.id} type="button" className="ligne ligne--haute" onClick={() => app.allerA('programme', { id: o.id })}>
+                <span className="trait-couleur" style={styleJoueur(joueurDe(groupe, tete[0]?.joueur))} />
+                <span className="ligne__libelle"><b>{o.nom}</b><small className="discret">{periode(o)} {o.debut.slice(0, 4)}{tete.length > 0 && `, ${o.close_le ? 'gagnée par' : 'en tête :'} ${enumerer(tete.map((l) => nom(l.joueur)))}`}</small></span>
+              </button>
+            )
+          })}
+        </div>
+      )}
       {vue === SAISON && <ListeObjectifs app={app} />}
       {vue === SAISON && donnees.champions.length > 0 && (
         <div className="pile">

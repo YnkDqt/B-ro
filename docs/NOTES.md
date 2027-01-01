@@ -1,6 +1,6 @@
 # B/ro : état actuel
 
-_Mis à jour : 01/01/2027, revue globale, lots A, B et C (SQL 21), solo et paris longs (SQL 22), durée de saison (SQL 23), dates et auteurs (SQL 24), garder pour soi (SQL 25), paris entre quelques-uns et jeux en ligne (SQL 26)._
+_Mis à jour : 01/01/2027, revue globale, lots A, B et C (SQL 21), solo et paris longs (SQL 22), durée de saison (SQL 23), dates et auteurs (SQL 24), garder pour soi (SQL 25), paris entre quelques-uns et jeux en ligne (SQL 26), courses, concours et olympiades (SQL 27)._
 
 ## Fait
 - V1 du 05/12 : comptes, groupes, matchs confirmés, Elo en base, records avec preuve privée, soirées, défis, paris, gages, notifications push (vérifiées sur Android), export et suppression de compte.
@@ -21,18 +21,20 @@ _Mis à jour : 01/01/2027, revue globale, lots A, B et C (SQL 21), solo et paris
 - **Trail (31/12)**, SQL 18 : un record dont l'unité est « km-effort » se note en distance et dénivelé ; classement au km-effort (distance + 1 km par 100 m de montée), calculé en base ; les deux chiffres restent affichés. Temps facultatif : à effort égal, le plus rapide prend le record ; sans temps, on passe derrière.
 - **Revue globale, lot A (01/01/2027)**, SQL 19 : accueil en trois blocs ; bouton + (partie ou record) ; un record va dans mes records et dans les groupes cochés ; records rangés par distance, idées repliées ; recherche dans les records et tout le journal ; ordre d'arrivée complet ; date d'une partie passée ; « toi contre lui » ; bibliothèque de jeux par thèmes ; un seul profil repris par compte, avec aperçu, et séparation par qui a créé le groupe.
 - **Lot B (01/01/2027)**, SQL 20 : « Je vais le battre » annoncé au groupe, avec une date limite ; image à partager d'un match ou d'une marque ; photo d'une partie ; « Il y a un an » ; équipes au hasard ou équilibrées, et qui commence ; enjeu annoncé avant de compter (chambres, addition, gage surprise tiré dans la liste du groupe) ; champion du monde de chaque jeu, façon ceinture, co-champions compris.
-- **Lot C (01/01/2027)**, SQL 21 : bibliothèque de 82 jeux (joueurs, durée, trois étapes, « Affiner », « Choisis pour nous ») ; tournois seul ou en équipes, en tableau, championnat, ou les deux, tirage au hasard ou selon le classement (`src/tournois`) ; longues parties en pause avec mots et photos du plateau ; export JSON complété.
+- **Lot C (01/01/2027)**, SQL 21 : bibliothèque de jeux (joueurs, durée, trois étapes, « Affiner », « Choisis pour nous ») ; tournois seul ou en équipes, en tableau, championnat, ou les deux, tirage au hasard ou selon le classement (`src/tournois`) ; longues parties en pause avec mots et photos du plateau ; export JSON complété.
 - **Solo et paris longs (01/01/2027)**, SQL 22 : 17 jeux à travailler seul (`src/entrainement/exercices.js`) ; paris jusqu'à 50 ans, réponses scellées après un mois, rappels annuels ou mensuels (tâche `bro-paris`, 10 h UTC).
 - **Durée de la saison (01/01/2027)**, SQL 23 : `groupes.saison` (un an par défaut, trois mois, sans fin), réglée par qui a créé le groupe ; tout est recompté à chaque changement. Le bilan dit qui a gagné quoi et qui tenait quel record.
 - **Dates et auteurs (01/01/2027)**, SQL 24 : la date d'un match se change en le corrigeant (donc à confirmer à nouveau), celle d'une marque depuis sa fiche, sans confirmation ; « à revoir » et « refusé » disent qui (`conteste_par`, posé par un déclencheur).
 - **Garder pour soi (01/01/2027)**, SQL 25 : une marque refusée quitte l'accueil et le groupe (`performances.perso`, cachée aux autres par la RLS), et reste dans les records perso.
 - **Paris entre quelques-uns (01/01/2027)**, SQL 26 : « Avec qui ? » (`paris.entre`, vide = tout le groupe) ; visible du groupe, joué et tranché par les concernés ; l'auteur note la réponse d'un pote sans compte. « Il a déjà commencé » : date de début (`paris.debut`) et barre d'avancement sur les paris longs.
 - **Jeux en ligne (01/01/2027)**, sans SQL : thème « En ligne », 12 jeux (Championnat des Étoiles, Mon Petit Prono…). Ceux qui durent une saison : on note le classement final.
-- SQL 01 à 26 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
+- **Courses et concours (01/01/2027)**, sans SQL : course, relais, vélo, natation, orientation et jeu de piste au chrono (départ et arrivées en direct, ou temps des montres), parcours avec distance et D+, allure et écarts ; temps saisissables aussi en notant ou corrigeant à la main ; thème « Concours » (Kahoot, quiz, blind test, goûts et odeurs, cuisine, karaoké). 94 jeux en tout.
+- **Olympiades (01/01/2027)**, SQL 27 : `src/olympiades`. Nom, dates, participants, équipes fixes au choix ; programme modifiable à tout moment par tous (ajouter, changer, déplacer, enlever) ; épreuves seul, en équipes fixes ou du moment, simples ou doubles. Un jeu de l'app est un match ordinaire et compte aussi au classement ; une épreuve inventée ne compte que dans l'olympiade. 10, 6, 4, 3, 2 puis 1 point ; classement individuel et par équipe ; Coupe de l'année (somme des olympiades) dans Classement et le bilan. Un match accepte désormais 20 camps (8 avant).
+- SQL 01 à 27 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
 - Vercel : https://b-ro-psi.vercel.app (`dev` = production tant que `main` n'existe pas).
 
 ## En attente côté Ynk
-- SQL 01 à 25 et 99 collés, « tout est vert », tout est en ligne jusqu'à la PR 19. SQL 26 puis 99 à coller AVANT la mise en ligne (l'app lit `paris.entre`).
+- SQL 01 à 26 et 99 collés, « tout est vert », tout est en ligne jusqu'à la PR 20. **SQL 27 puis 99 à coller avant la mise en ligne des courses et des olympiades.**
 - À essayer en vrai : l'envoi de l'image sur WhatsApp depuis un téléphone, et la photo prise avec l'appareil.
 
 ## Points d'attention
@@ -40,7 +42,7 @@ _Mis à jour : 01/01/2027, revue globale, lots A, B et C (SQL 21), solo et paris
 - Dépôt public ; docs 01 à 04 absents.
 - Inscriptions ouvertes sans captcha : un inconnu ne voit rien sans lien d'invitation. Un membre retiré ne revient que si le propriétaire le remet ; qui est parti seul revient par un lien.
 - Un match, un record ou un pari sans autre inscrit concerné compte d'office (colonne `auto`) ; son auteur peut l'effacer.
-- Compteurs : 2 à 8 camps ; coinche en points libres (pas de contrats calculés) ; règles à relire si une fédération les change (`src/jeux/regles.js`).
+- Compteurs : 2 à 20 camps ; coinche en points libres (pas de contrats calculés) ; règles à relire si une fédération les change (`src/jeux/regles.js`).
 - Tout est par groupe (accueil, journal, records, classement). Seuls « Moi » et « Tous tes groupes » dans le journal les réunissent ; un groupe quitté n'y apparaît plus.
 - Le partage du système (`navigator.share`) gèle Vivaldi sur ordinateur : réservé aux écrans tactiles.
 - Une séance de fléchettes en solo n'est en base qu'à la fin. Courbe de saison : 1000 dernières variations. Preuves supprimées par l'API Storage seulement.

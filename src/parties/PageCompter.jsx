@@ -11,25 +11,28 @@ import { Btn, Choix, Empty, Erreur, PageTitle, Question } from '../ui/atomes.jsx
 import { Puces } from '../ui/joueur.jsx'
 import { ENJEUX, enjeuDe } from '../paris/enjeux.js'
 import { ListeGages } from '../paris/ListeGages.jsx'
+import { ChampsParcours } from './ChampsParcours.jsx'
+import { parcoursSaisi } from './course.js'
 import { erreurDepart } from './partie.js'
 import { faireEquipes, melanger } from './tirage.js'
 
 const EQUIPES = [{ id: 'choix', nom: 'On choisit' }, { id: 'hasard', nom: 'Au hasard' }, { id: 'niveau', nom: 'Équilibrées' }]
 
-/** Avant de compter : quelle façon, qui joue, qui commence, pour quoi. params.jeu : discipline ou idée ; params.camps : les mêmes joueurs qu'avant, pour une revanche ; params.tournoi : { id, match }, les camps sont alors fixés. */
+/** Avant de compter : quelle façon, qui joue, qui commence, pour quoi. params.jeu : discipline ou idée ; params.camps : les mêmes joueurs qu'avant, pour une revanche ; params.tournoi : { id, match }, les camps sont alors fixés ; params.epreuve : { id, olympiade }, le résultat y prendra place. */
 export function PageCompter({ app, params }) {
   const { groupe, moi, donnees, allerA, retour, recharger } = app
   const jeu = tousLesJeux(groupe.disciplines, donnees.resultats).find((j) => j.id === params.jeu)
   const { tournoi } = params
   const modele = jeu && modeleDe(jeu)
   const compteurs = compteursDe(modele).filter((c) => !tournoi || (!(c.min > 2) && (c.camps !== 'solo' || params.camps.every((x) => x.length === 1))))
-  const [compteurId, setCompteurId] = useState(compteurs[0].id)
+  const [compteurId, setCompteurId] = useState(((params.camps?.length > 2 && compteurs.find((c) => c.camps !== 'deux')) || compteurs[0]).id)
   const [choisies, setChoisies] = useState({})
   const [enEquipes, setEnEquipes] = useState(Boolean(params.camps?.some((c) => c.length > 1)))
   const [solo, setSolo] = useState(params.camps?.flat() ?? [moi.id])
   const [duo, setDuo] = useState(params.camps?.length === 2 ? params.camps : [[moi.id], []])
   const [tirage, setTirage] = useState('choix') // comment les deux équipes se font
   const [commence, setCommence] = useState(null)
+  const [parcours, setParcours] = useState({})
   const [enjeu, setEnjeu] = useState(null)
   const [ajout, setAjout] = useState(false)
   const { agir, erreur, setErreur, occupe } = useAction((id) => { recharger(); allerA('partie', { id }) })
@@ -37,6 +40,7 @@ export function PageCompter({ app, params }) {
 
   const compteur = compteurs.find((c) => c.id === compteurId)
   const options = optionsDe(compteur, choisies)
+  const course = compteur.moteur === 'chrono' // tout le monde part ensemble : personne ne commence
   const joueurs = joueursActifs(groupe, moi.id)
   const deux = compteur.camps === 'deux' || (compteur.camps === 'choix' && enEquipes)
   const basculer = (liste, id) => (liste.includes(id) ? liste.filter((x) => x !== id) : [...liste, id])
@@ -65,8 +69,10 @@ export function PageCompter({ app, params }) {
     const msg = erreurDepart(compteur, camps)
     if (msg) return setErreur(msg)
     if (enjeu === 'gage' && !donnees.ideesGages.length) return setErreur('Ajoute au moins un gage à votre liste.')
+    const trace = options.allure ? parcoursSaisi(parcours, options.allure) : {}
+    if (trace.erreur) return setErreur(trace.erreur)
     agir(ouvrirPartie(groupe.id, {
-      jeu: { id: jeu.id, nom: jeu.nom, idee: Boolean(jeu.idee), modele: jeu.modele ?? null }, nom: jeu.nom, compteur: compteur.nom, moteur: compteur.moteur, options, camps, coups: [], enjeu, ...(tournoi && { tournoi }),
+      jeu: { id: jeu.id, nom: jeu.nom, idee: Boolean(jeu.idee), modele: jeu.modele ?? null }, nom: jeu.nom, compteur: compteur.nom, moteur: compteur.moteur, options, camps, coups: [], enjeu, ...(trace.parcours && { parcours: trace.parcours }), ...(tournoi && { tournoi }), ...(params.epreuve && { epreuve: params.epreuve }),
     }))
   }
 
@@ -74,9 +80,11 @@ export function PageCompter({ app, params }) {
     <div className="page page--saisie">
       <PageTitle action={<Btn onClick={retour}>Retour</Btn>}>{jeu.nom}</PageTitle>
       {exercicesDe(modele?.cle).length > 0 && !tournoi && <Btn onClick={() => allerA('entrainement', { jeu: modele.cle })}>Personne sous la main ? Joue en solo</Btn>}
-      <Question titre="On compte comment ?">
-        <Choix libelle="Compteur" options={compteurs} valeur={compteurId} onChange={(id) => { setErreur(null); setCompteurId(id); setChoisies({}) }} />
-      </Question>
+      {compteurs.length > 1 && (
+        <Question titre="On compte comment ?">
+          <Choix libelle="Compteur" options={compteurs} valeur={compteurId} onChange={(id) => { setErreur(null); setCompteurId(id); setChoisies({}) }} />
+        </Question>
+      )}
       {tournoi && <p className="fort">Match de tournoi : {enumerer(params.camps[0].map(nom))} contre {enumerer(params.camps[1].map(nom))}</p>}
       {compteur.camps === 'choix' && !tournoi && (
         <Choix libelle="Équipes" options={[{ id: false, nom: 'Chacun pour soi' }, { id: true, nom: 'Deux équipes' }]} valeur={enEquipes} onChange={setEnEquipes} />
@@ -92,23 +100,24 @@ export function PageCompter({ app, params }) {
         </>
       )}
       {!tirees && !tournoi && (deux ? [0, 1].map((k) => (
-        <Question key={k} titre={k ? 'Contre' : 'D’un côté (commence)'}>
+        <Question key={k} titre={k ? 'Contre' : course ? 'D’un côté' : 'D’un côté (commence)'}>
           <Puces joueurs={joueurs} choisis={duo[k]} pris={duo[1 - k]} libelle={k ? 'Deuxième équipe' : 'Première équipe'}
             onChoix={maj((id) => setDuo(duo.map((c, i) => (i === k ? basculer(c, id) : c))))} />
         </Question>
       )) : (
-        <Question titre="Qui joue ? Touche dans l’ordre">
-          <Puces joueurs={joueurs} choisis={solo} numeros libelle="Joueurs, dans l’ordre" onChoix={maj((id) => setSolo(basculer(solo, id)))} />
+        <Question titre={course ? 'Qui participe ?' : 'Qui joue ? Touche dans l’ordre'}>
+          <Puces joueurs={joueurs} choisis={solo} numeros={!course} libelle={course ? 'Participants' : 'Joueurs, dans l’ordre'} onChoix={maj((id) => setSolo(basculer(solo, id)))} />
         </Question>
       ))}
       <div className="rangee rangee--serree">
         {!tournoi && <Btn onClick={() => setAjout(!ajout)} aria-expanded={ajout}>Il manque quelqu’un</Btn>}
         {tirees && <Btn disabled={solo.length < 2} onClick={() => { setCommence(null); tirer(solo, tirage) }}>Retirer au sort</Btn>}
-        {deux && !tirees && !tournoi && <Btn onClick={() => { setCommence(null); setDuo([duo[1], duo[0]]) }}>Inverser les côtés</Btn>}
-        <Btn disabled={deux ? duo.some((c) => !c.length) : solo.length < 2} onClick={tirerQuiCommence}>Qui commence ?</Btn>
+        {deux && !course && !tirees && !tournoi && <Btn onClick={() => { setCommence(null); setDuo([duo[1], duo[0]]) }}>Inverser les côtés</Btn>}
+        {!course && <Btn disabled={deux ? duo.some((c) => !c.length) : solo.length < 2} onClick={tirerQuiCommence}>Qui commence ?</Btn>}
       </div>
       {commence && <p className="fort" role="status">{commence === 'toi' ? 'Tu commences.' : `${majuscule(commence)} ${/ et /.test(commence) ? 'commencent' : 'commence'}.`}</p>}
       {ajout && <AjoutRapide groupe={groupe} onFini={() => { setAjout(false); recharger() }} />}
+      {options.allure && <ChampsParcours champs={parcours} allure={options.allure} onChange={(c) => { setErreur(null); setParcours(c) }} />}
       {compteur.options.map((o) => (
         <Question key={o.cle} titre={o.titre}><Choix libelle={o.titre} options={o.choix} valeur={options[o.cle]} onChange={(v) => setChoisies({ ...choisies, [o.cle]: v })} /></Question>
       ))}

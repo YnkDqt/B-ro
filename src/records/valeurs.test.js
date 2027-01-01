@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { afficherValeur, bat, detailTrail, ecartEntre, lireNombre, passeDevant, trailSaisi, valeurSaisie } from './valeurs.js'
+import { afficherValeur, bat, detailTrail, ecartEntre, lireNombre, lireTemps, passeDevant, tempsTape, trailSaisi, valeurSaisie } from './valeurs.js'
 
 const temps = { unite: 'temps' }
 
@@ -12,6 +12,10 @@ describe('valeurs', () => {
     expect(valeurSaisie({ h: '', m: '', s: '' }, temps)).toBeNull()
     expect(valeurSaisie({ m: '0', s: '0' }, temps)).toBeNull()
     expect(valeurSaisie({ m: 'x' }, temps)).toBeNull()
+  })
+  it('lit un temps tapé chiffre par chiffre', () => {
+    expect(['', '5', '523', '5230', '10233', '0:05', '0:0', '52:3'].map(tempsTape)).toEqual(['', '0:05', '5:23', '52:30', '1:02:33', '0:05', '', '5:23'])
+    expect(['52:30', '1:02:33', '90:00', '52:80', '1:70:00', ''].map(lireTemps)).toEqual([3150, 3753, 5400, null, null, null])
   })
   it('lit un nombre', () => {
     expect(valeurSaisie({ n: '18 432 000' }, { unite: 'points' })).toBe(18432000)

@@ -1,8 +1,10 @@
 // Ce qu'on écrit sur l'image à partager. De vrais noms, jamais « toi » : elle part chez les autres. Pur et testé.
 import { enumerer, joueurDe, nommer } from '../groupes/joueurs.js'
+import { enTemps } from '../jeux/catalogue.js'
 import { dateCourte } from '../noyau/temps.js'
 import { afficherValeur, detailTrail } from '../records/valeurs.js'
 import { cotesDe, ordreArrivee } from '../resultats/phrases.js'
+import { ecrireScore } from '../resultats/scores.js'
 import { nomTitre } from '../titres/titres.js'
 
 const couleursDe = (groupe, ids) => ids.map((id) => joueurDe(groupe, id)?.couleur ?? 'ancien')
@@ -12,12 +14,14 @@ export function carteMatch({ resultat, groupe, titre }) {
   const nom = nommer(groupe)
   const { nul, a, b } = cotesDe(resultat)
   const gagnants = enumerer(a.joueurs.map(nom))
-  const score = a.score !== null && b.score !== null ? `${a.score}/${b.score}` : null
+  const jeu = groupe.disciplines.find((d) => d.id === resultat.discipline_id)
+  const temps = enTemps(jeu)
+  const score = a.score !== null && b.score !== null ? `${ecrireScore(a.score, temps)}/${ecrireScore(b.score, temps)}` : null
   return {
-    sur: groupe.disciplines.find((d) => d.id === resultat.discipline_id)?.nom ?? 'B/ro',
+    sur: jeu?.nom ?? 'B/ro',
     gros: titre ? nomTitre(titre) : nul ? 'Égalité' : score ?? 'Victoire',
     titre: nul ? enumerer([...a.joueurs, ...b.joueurs].map(nom)) : gagnants,
-    lignes: [ordreArrivee(resultat, nom) ?? (nul ? null : `contre ${enumerer(b.joueurs.map(nom))}${titre && score ? `, ${score}` : ''}`), dateCourte(resultat.joue_le)].filter(Boolean),
+    lignes: [ordreArrivee(resultat, nom, temps) ?? (nul ? null : `contre ${enumerer(b.joueurs.map(nom))}${titre && score ? `, ${score}` : ''}`), dateCourte(resultat.joue_le)].filter(Boolean),
     couleurs: couleursDe(groupe, nul ? [...a.joueurs, ...b.joueurs] : a.joueurs), photo: resultat.photo_chemin ?? null,
   }
 }
