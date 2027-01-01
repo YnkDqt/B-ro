@@ -35,11 +35,12 @@ _Mis à jour : 01/01/2027, revue globale, lots A, B et C (SQL 21), solo et paris
 - **Années passées (01/01/2027)**, SQL 30 : `src/palmares`, `annees_jeu`. Sur la page de n'importe quel jeu, « Ajouter une année passée » : seulement le champion (qui jouait, qui a gagné) ou tout le classement ; palmarès par jeu, sans effet sur les points ni les titres. Un jeu qui dure une saison y ajoute ses classements finaux. Les pronos foot acceptent aussi une année au champion seul. En haut des Records, « Les champions » : une carte par championnat, le plus titré et le tenant du titre.
 - **Saisons en cours (01/01/2027)**, SQL 31 : `src/saisons`, `saisons_jeu`. « Lancer la saison » sur la page d'un jeu ; bloc « En cours » partagé par l'accueil et Jeux (`pages/EnCours.jsx`) ; le classement final la termine en une fois (`finir_saison_jeu`), effacé il la rouvre. Rappel le jour de la fin puis 7 jours après (tâche `bro-saisons`).
 - **Titres et co-victoires (01/01/2027)**, sans SQL : un titre de section (`h2` d'une page) porte la barre orange du logo, 32 px, avec de l'air au-dessus. Finir premier à plusieurs, avec quelqu'un derrière, compte comme une victoire partout (`vainqueurs` dans `resultats/regles.js`) ; tout le monde à égalité, non.
+- **Revenir où on était (01/01/2027)**, sans SQL : `pages/memoire.js`. Fermée par le téléphone, l'app rouvre la dernière page pendant une heure ; un formulaire n'est pas repris, une partie en cours oui.
 - SQL 01 à 31 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
 - Vercel : https://b-ro-psi.vercel.app (`dev` = production tant que `main` n'existe pas).
 
 ## En attente côté Ynk
-- SQL 01 à 31 et 99 collés, « tout est vert », tout est en ligne jusqu'à la PR 29 (les champions dans les Records). Pronos 26/27 repris par un fichier SQL privé, hors dépôt.
+- SQL 01 à 31 et 99 collés, « tout est vert », tout est en ligne jusqu'à la PR 30 (titres et co-victoires). Pronos 26/27 repris par un fichier SQL privé, hors dépôt.
 - À essayer en vrai : l'envoi de l'image sur WhatsApp depuis un téléphone, et la photo prise avec l'appareil.
 
 ## Points d'attention

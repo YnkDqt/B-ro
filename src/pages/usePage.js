@@ -1,12 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { lirePage, retenirPage, seRetient } from './memoire.js'
 import { PAGE_DEPART, pageValide, transition } from './navigation.js'
 
 const DEPART = { page: PAGE_DEPART, params: {}, n: 0 }
 
+/** Où ouvrir l'app : là où on était il y a moins d'une heure, sinon l'accueil. Une notification (adresse avec « ? ») mène à l'accueil. */
+function depart(userId) {
+  const retenue = window.location.search ? null : lirePage(userId)
+  return retenue ? { ...retenue, n: 1 } : DEPART
+}
+
 /** Page courante et ses paramètres, reliés à l'historique : le bouton retour du téléphone remonte d'une page. */
-export function usePage() {
-  const [etat, setEtat] = useState(DEPART)
-  const n = useRef(0)
+export function usePage(userId) {
+  const [etat, setEtat] = useState(() => depart(userId))
+  const n = useRef(etat.n)
+  const ouverture = useRef(etat) // la page d'arrivée, à poser une seule fois dans l'historique
+  const retenue = useRef(etat)
   const suite = useRef(null) // page à empiler une fois revenu à l'accueil
 
   const poser = useCallback((e) => {
@@ -21,7 +30,11 @@ export function usePage() {
   }, [poser])
 
   useEffect(() => {
-    window.history.replaceState(DEPART, '')
+    if (ouverture.current) {
+      window.history.replaceState(DEPART, '', window.location.pathname)
+      if (ouverture.current.n) window.history.pushState(ouverture.current, '')
+      ouverture.current = null
+    }
     const auRetour = (ev) => {
       const s = ev.state ?? DEPART
       n.current = s.n ?? 0
@@ -35,6 +48,15 @@ export function usePage() {
     window.addEventListener('popstate', auRetour)
     return () => window.removeEventListener('popstate', auRetour)
   }, [empiler, poser])
+
+  // Retenue à chaque changement, et à l'heure où on quitte l'app. Depuis un formulaire, on retient la page d'avant.
+  useEffect(() => {
+    if (seRetient(etat.page, etat.params)) retenue.current = etat
+    const noter = () => retenirPage(userId, retenue.current)
+    noter()
+    document.addEventListener('visibilitychange', noter)
+    return () => document.removeEventListener('visibilitychange', noter)
+  }, [etat, userId])
 
   const allerA = useCallback((page, params = {}) => {
     const t = transition(n.current, page)

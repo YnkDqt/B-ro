@@ -129,7 +129,7 @@ function AppConnectee({ themeDepart }) {
 function Application({ session, profil, setProfil, themeDepart }) {
   const userId = session.user.id
   const [theme, setTheme] = useState(themeDepart)
-  const { page, params, n, allerA, retour } = usePage()
+  const { page, params, n, allerA, retour } = usePage(userId)
   const [invitation, setInvitation] = useState(CODE_INVITATION)
   const { groupes, groupe, erreur, recharger: rechargerGroupes } = useGroupes(userId, profil?.groupe_courant)
   const { donnees, recharger: rechargerDonnees } = useDonnees(groupe?.id, groupe?.saison)

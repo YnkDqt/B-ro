@@ -20,7 +20,7 @@ Application web pour se défier entre amis (sport, jeux, babyfoot, arcade, paris
 
 ## Stack
 React 18 (hooks) + Vite. Supabase (Auth, Postgres + RLS, Storage, Edge Functions Deno/TS, pg_cron). GitHub puis Vercel. PWA installable.
-Interdits : Tailwind, Bootstrap, MUI, React Router (navigation par état). Pas de `localStorage` pour les données ; exceptions : préférence de thème et session Supabase.
+Interdits : Tailwind, Bootstrap, MUI, React Router (navigation par état). Pas de `localStorage` pour les données ; exceptions : préférence de thème, session Supabase, dernière page ouverte (sans nom ni donnée).
 Dossiers : `src/annee`, `src/bilan`, `src/entrainement`, `src/noyau` (client Supabase, auth, accès base centralisé), `src/ui` (atomes, palette, styles globaux), `src/defis`, `src/resultats`, `src/classements`, `src/records`, `src/paris`, `src/objectifs`, `src/jeux`, `src/parties`, `src/reglages`, `src/groupes`, `src/compte`, `src/journal`, `src/moi`, `src/titres`, `src/partage`, `src/tournois`, `src/olympiades`, `src/concours`, `src/pronos`, `src/palmares`, `src/saisons`, `src/pages`, chacun avec un `LISEZMOI.md`.
 Atomes : Btn, Card, PageTitle, Field, Empty, Tuile, Choix, Question, Erreur, Modal, ConfirmDialog ; personnes : Jeton, Puces, Duel. CRUD = Empty + Modal + ConfirmDialog.
 GitHub Actions à chaque push : `npm run lint`, `npm test`, `npm run build`. Un test en échec sort avec un code d'erreur.
@@ -64,7 +64,7 @@ Pas de connecteur MCP ni d'IA en V1.
 7. Babyfoot : score des perdants facultatif, sans effet sur l'Elo.
 8. Général de saison : somme des variations Elo + objectifs réussis, classé à partir de 3 matchs ou objectifs. Saison = un an par défaut (révisé le 01/01/2027, c'était un trimestre) ; le groupe peut choisir trois mois ou sans fin.
 9. Corriger un résultat confirmé : un participant propose, retour en attente, nouvelle confirmation.
-10. `localStorage` : session Supabase = 2e exception.
+10. `localStorage` : session Supabase = 2e exception ; dernière page ouverte = 3e (01/01/2027), gardée une heure pour y revenir.
 11. Clé : `VITE_SUPABASE_PUBLISHABLE_KEY` (les clés anon / service_role sont dépréciées d'ici fin 2026).
 12. Ordinateur : rail latéral. 13. Polices hébergées.
 14. Ex æquo (05/12/2026) : dans tous les jeux, jeux de société compris (Monopoly…), plusieurs joueurs peuvent finir à la même place, y compris premiers (partie longue, victoire partagée). Saisie « chacun pour soi » avec places libres ; rangs de compétition (1, 1, 3) ; Elo : 0,5 entre ex æquo.
