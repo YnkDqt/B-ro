@@ -8,7 +8,8 @@ export function droitsSurPerf(perf, joueurs, userId) {
     peutConfirmer: perf.statut === 'en_attente' && !estAuteur && !estJoueur,
     peutAnnuler: estAuteur && (perf.statut !== 'confirme' || perf.auto),
     peutDater: (estAuteur || estJoueur) && perf.statut !== 'annule',
-    peutAjouterPreuve: !perf.preuve_chemin && (estAuteur || estJoueur) && perf.statut !== 'annule',
+    peutGarder: estJoueur && perf.statut === 'conteste' && !perf.perso,
+    peutAjouterPreuve: !perf.perso && !perf.preuve_chemin && (estAuteur || estJoueur) && perf.statut !== 'annule',
     peutRetirerPreuve: Boolean(perf.preuve_chemin) && perf.preuve_par === userId,
   }
 }

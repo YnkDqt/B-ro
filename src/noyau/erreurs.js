@@ -16,6 +16,7 @@ const MESSAGES = {
   confirmation_refusee: 'Seul un adversaire peut confirmer ce résultat.',
   contestation_refusee: 'Seul un adversaire peut contester ce résultat.',
   pas_en_attente: 'Ce résultat n’est plus en attente : actualise.',
+  garder_refuse: 'On ne garde pour soi que sa propre marque, quand le groupe l’a refusée.',
   date_refusee: 'Seuls la personne concernée et celle qui a noté la marque peuvent changer la date.',
   correction_refusee: 'Seuls les joueurs du match peuvent le corriger.',
   resultat_annule: 'Ce résultat a été annulé.',

@@ -2,7 +2,7 @@ import { CarteDefi } from '../defis/CarteDefi.jsx'
 import { CarteDefiBande } from '../defis/CarteDefiBande.jsx'
 import { nommer } from '../groupes/joueurs.js'
 import { accepterObjectif, retirerObjectif } from '../noyau/base-objectifs.js'
-import { confirmerPerformance } from '../noyau/base-records.js'
+import { confirmerPerformance, garderPourMoi } from '../noyau/base-records.js'
 import { confirmerResultat } from '../noyau/base-resultats.js'
 import { ilYA } from '../noyau/temps.js'
 import { useAction } from '../noyau/useAction.js'
@@ -48,7 +48,10 @@ export function AToiDeJouer({ app, attente, onOuvrir }) {
       {aRevoir.map((x) => (
         <section key={x.id} className="carte">
           <p><b>{x.genre === 'marque' ? 'Refusé' : 'À revoir'}{x.conteste_par && ` ${x.genre === 'marque' ? 'par' : 'selon'} ${compte(x.conteste_par)}`} :</b> {discipline(x.discipline_id)?.nom}, noté {ilYA(x.saisi_le)}.{x.motif && ` «\u00a0${x.motif}\u00a0»`}{x.joueur_id === moi.id && ' Ça reste dans tes records perso.'}</p>
-          <Btn onClick={() => onOuvrir({ genre: x.genre, id: x.id })}>{x.genre === 'marque' ? 'Voir la marque' : 'Corriger ou effacer'}</Btn>
+          <div className="rangee">
+            {x.joueur_id === moi.id && <Btn className="plein" disabled={occupe} onClick={() => agir(garderPourMoi(x.id))}>Garder pour moi</Btn>}
+            <Btn className="plein" onClick={() => onOuvrir({ genre: x.genre, id: x.id })}>{x.genre === 'marque' ? 'Voir la marque' : 'Corriger ou effacer'}</Btn>
+          </div>
         </section>
       ))}
       {objectifs.map((o) => (

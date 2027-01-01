@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { nommer } from '../groupes/joueurs.js'
-import { ajouterPreuve, annulerPerformance, confirmerPerformance, contesterPerformance, daterPerformance, effacerFichierPreuve, retirerPreuve } from '../noyau/base-records.js'
+import { ajouterPreuve, annulerPerformance, confirmerPerformance, contesterPerformance, daterPerformance, effacerFichierPreuve, garderPourMoi, retirerPreuve } from '../noyau/base-records.js'
 import { dateCourte } from '../noyau/temps.js'
 import { useAction } from '../noyau/useAction.js'
 import { carteMarque } from '../partage/cartes.js'
@@ -31,7 +31,7 @@ export function DetailPerf({ perf: p, app, onFermer }) {
   const nomCompte = (uid) => nommer(groupe, moi.id)(groupe.joueurs.find((j) => j.user_id === uid)?.id)
   const statut = {
     en_attente: 'Record du groupe : en attente d’un pote.',
-    conteste: `Refusé${p.conteste_par ? ` par ${nomCompte(p.conteste_par)}` : ''}${p.motif ? ` : «\u00a0${p.motif}\u00a0»` : ''}.`,
+    conteste: p.perso ? 'Gardée pour toi : le groupe ne la voit plus.' : `Refusé${p.conteste_par ? ` par ${nomCompte(p.conteste_par)}` : ''}${p.motif ? ` : «\u00a0${p.motif}\u00a0»` : ''}.`,
     confirme: p.auto ? 'Compté tout de suite : personne d’autre n’a de compte.' : `Confirmé par ${nomCompte(p.confirme_par)}.`,
   }[p.statut]
 
@@ -61,7 +61,7 @@ export function DetailPerf({ perf: p, app, onFermer }) {
       <p><b>{nommer(groupe, moi.id, 'Toi')(p.joueur_id)}</b>, {dateCourte(p.realise_le)}, noté par {nomCompte(p.saisi_par)}.</p>
       {detailTrail(p) && <p>{detailTrail(p)}</p>}
       {p.joueur_id === moi.id && <b>Dans tes records ✓</b>}
-      <p className="discret">{statut}{!p.preuve_chemin && ' Sans photo, ça ne prend pas le record.'}</p>
+      <p className="discret">{statut}{!p.preuve_chemin && !p.perso && ' Sans photo, ça ne prend pas le record.'}</p>
       {droits.peutAjouterPreuve && !contester && !dater && <ChoixPhoto fichier={photo} onChange={(f) => { setErreur(null); setPhoto(f) }} />}
       <Erreur>{erreur}</Erreur>
       {contester ? (
@@ -74,6 +74,7 @@ export function DetailPerf({ perf: p, app, onFermer }) {
           {p.preuve_chemin && <Btn onClick={() => setVoir(true)}>Voir la photo</Btn>}
           {droits.peutConfirmer && <Btn variante="primaire" disabled={occupe} onClick={() => agir(confirmerPerformance(p.id))}>Oui, c’est vrai</Btn>}
           {droits.peutConfirmer && <Btn onClick={() => setContester(true)}>Non, à revoir</Btn>}
+          {droits.peutGarder && <Btn disabled={occupe} onClick={() => agir(garderPourMoi(p.id))}>Garder pour moi</Btn>}
           {carte && <Btn onClick={() => setPartage(true)}>Partager en image</Btn>}
           <Btn onClick={onFermer}>Fermer</Btn>
           {droits.peutDater && !groupe.archive_le && <Btn variante="lien" onClick={() => setDater(true)}>Changer la date</Btn>}

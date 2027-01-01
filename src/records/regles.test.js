@@ -13,6 +13,10 @@ describe('droitsSurPerf', () => {
   it('la date : l’auteur ou le joueur', () => {
     expect(['u1', 'u2', 'u3'].map((u) => droitsSurPerf(perf({ saisi_par: 'u2', statut: 'confirme' }), joueurs, u).peutDater)).toEqual([true, true, false])
   })
+  it('garder pour soi : le joueur, quand c’est refusé, une seule fois', () => {
+    const garde = (o, u = 'u1') => droitsSurPerf(perf({ statut: 'conteste', ...o }), joueurs, u).peutGarder
+    expect([garde(), garde({}, 'u2'), garde({ statut: 'confirme' }), garde({ perso: true })]).toEqual([true, false, false, false])
+  })
   it('preuve : ajout par l’auteur ou le joueur, retrait par celui qui l’a envoyée', () => {
     expect(droitsSurPerf(perf({ saisi_par: 'u2' }), joueurs, 'u1').peutAjouterPreuve).toBe(true)
     expect(droitsSurPerf(perf(), joueurs, 'u2').peutAjouterPreuve).toBe(false)

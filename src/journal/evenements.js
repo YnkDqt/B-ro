@@ -51,7 +51,7 @@ export function evenements({ groupe, donnees, moiId }) {
   const confirmes = donnees.resultats.filter((r) => r.statut === 'confirme').sort((x, y) => (x.joue_le < y.joue_le ? 1 : -1))
   const tous = [
     ...donnees.resultats.map((r) => ({ id: r.id, genre: 'match', date: r.joue_le, element: r, mots: mots(r.discipline_id, r.camps.flatMap((c) => c.camp_joueurs.map((j) => j.joueur_id))), titre: titreMatch(r, confirmes.filter((x) => x.joue_le < r.joue_le), nom) })),
-    ...donnees.performances.map((p) => ({
+    ...donnees.performances.filter((p) => !p.perso).map((p) => ({
       id: p.id, genre: 'marque', date: p.saisi_le, element: p, mots: mots(p.discipline_id, [p.joueur_id]),
       titre: donnees.historique.some((h) => h.id === p.id) ? `Record pour ${nom(p.joueur_id)}` : p.statut === 'en_attente' ? `Nouvelle marque pour ${nom(p.joueur_id)}` : `Bien essayé, ${nom(p.joueur_id)}`,
     })),
