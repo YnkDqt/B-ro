@@ -7,7 +7,7 @@ import { ModaleSaison } from './ModaleSaison.jsx'
 
 const LIENS = [
   { page: 'bande', nom: 'La bande', texte: 'Ajouter, inviter, retirer quelqu’un' },
-  { page: 'reglerJeux', nom: 'Les jeux', texte: 'Ajouter, renommer, retirer, vos règles' },
+  { page: 'reglerJeux', nom: 'Nos jeux', texte: 'Ajouter, renommer, retirer, vos règles' },
   { page: 'reglerRecords', nom: 'Records et catégories', texte: 'Créer, renommer, déplacer, retirer' },
   { page: 'objectifs', nom: 'Objectifs à points', texte: 'Des points en plus au classement' },
   { page: 'gages', nom: 'Les gages', texte: 'La liste des gages surprises' },
