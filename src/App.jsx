@@ -30,8 +30,8 @@ import { PageObjectif } from './objectifs/PageObjectif.jsx'
 import { PageObjectifs } from './objectifs/PageObjectifs.jsx'
 import { Coquille } from './pages/Coquille.jsx'
 import { PageAccueil } from './pages/PageAccueil.jsx'
+import { PageAjouter } from './pages/PageAjouter.jsx'
 import { PageBravo } from './pages/PageBravo.jsx'
-import { PageJouer } from './pages/PageJouer.jsx'
 import { PageReglages } from './reglages/PageReglages.jsx'
 import { avecCadre } from './pages/navigation.js'
 import { useActions } from './pages/useActions.js'
@@ -69,7 +69,7 @@ if (CODE_INVITATION) window.history.replaceState(null, '', window.location.pathn
 // Pages qui vivent des données du groupe. Chacune reçoit « app » (groupe, moi, donnees, allerA…) et ses paramètres.
 const PAGES_GROUPE = {
   accueil: PageAccueil, journal: PageJournal, records: PageMur, fiche: PageFiche, classement: PageClassement, bande: PageBande, pote: PagePote, moi: PageMoi, annee: PageAnnee, fixer: PageFixer,
-  jouer: PageJouer, match: PageMatch, record: PageRecord, marque: PageMarque, defi: PageDefi, pari: PagePari,
+  ajouter: PageAjouter, match: PageMatch, record: PageRecord, marque: PageMarque, defi: PageDefi, pari: PagePari,
   paris: PageParis, objectif: PageObjectif, objectifs: PageObjectifs, bravo: PageBravo, groupe: PageGroupe,
   jeux: PageJeux, jeu: PageJeu, compter: PageCompter, partie: PagePartie,
   reglages: PageReglages, reglerJeux: ReglerJeux, reglerRecords: ReglerRecords, entrainement: PageEntrainement, bilan: PageBilan,

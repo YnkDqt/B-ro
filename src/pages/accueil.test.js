@@ -34,6 +34,7 @@ describe('accueil', () => {
     expect(peutReprendre({ groupe, donnees: vide, moiId: 'm' })).toBe(true)
     expect(peutReprendre({ groupe, donnees, moiId: 'm' })).toBe(false)
     expect(peutReprendre({ groupe: { ...groupe, role: 'proprietaire' }, donnees: vide, moiId: 'm' })).toBe(false)
+    expect(peutReprendre({ groupe: { ...groupe, joueurs: [{ ...joueurs[0], nom_avant: 'Tom' }, ...joueurs.slice(1)] }, donnees: vide, moiId: 'm' })).toBe(false)
   })
 })
 

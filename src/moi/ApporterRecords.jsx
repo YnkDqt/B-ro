@@ -1,26 +1,9 @@
 import { useState } from 'react'
-import { copierPreuve, effacerFichierPreuve, saisirPerformance } from '../noyau/base-records.js'
-import { messageErreur } from '../noyau/erreurs.js'
 import { dateCourte } from '../noyau/temps.js'
-import { recordEnBase } from '../records/recordEnBase.js'
+import { noterMarque } from '../records/noter.js'
 import { Valeur } from '../records/Valeur.jsx'
 import { detailTrail } from '../records/valeurs.js'
 import { Btn, Erreur, Modal } from '../ui/atomes.jsx'
-
-/** Note une de mes marques dans un groupe, à sa vraie date, avec une copie de ma photo. Renvoie un message d'erreur, ou null. */
-async function apporter(perso, groupe, moiId) {
-  const { id, message } = await recordEnBase(groupe.id, perso.cible)
-  if (message) return message
-  let chemin = null
-  if (perso.photo) {
-    const copie = await copierPreuve(perso.photo, groupe.id)
-    if (copie.erreur) return 'La photo n’a pas pu être copiée. Vérifie ta connexion et réessaie.'
-    chemin = copie.chemin
-  }
-  const { erreur } = await saisirPerformance(groupe.id, id, moiId, perso.meilleure, perso.meilleure.realise_le, chemin)
-  if (erreur && chemin) await effacerFichierPreuve(chemin)
-  return messageErreur(erreur)
-}
 
 /** Choisir lesquelles de mes marques ce groupe verra. toutes : aApporter(). */
 export function ApporterRecords({ app, liste: toutes, onFermer }) {
@@ -44,7 +27,7 @@ export function ApporterRecords({ app, liste: toutes, onFermer }) {
     setOccupe(true)
     setErreur(null)
     for (const p of choisis) {
-      const message = await apporter(p, groupe, moi.id)
+      const { message } = await noterMarque({ groupeId: groupe.id, record: p.cible, joueurId: moi.id, marque: p.meilleure, quand: p.meilleure.realise_le, photo: p.photo && { chemin: p.photo } })
       if (message) {
         setOccupe(false)
         return setErreur(`${p.record.nom} : ${message}`)
@@ -63,7 +46,7 @@ export function ApporterRecords({ app, liste: toutes, onFermer }) {
           <Btn variante="primaire" disabled={occupe || !choisis.length} onClick={envoyer}>{occupe ? 'Envoi…' : `Apporter (${choisis.length})`}</Btn>
         </>
       )}>
-      <p className="discret">Touche un record pour ne pas l’apporter. {groupe.nom} verra la marque, sa date et ta photo.{autres && ' Un autre inscrit devra confirmer.'}</p>
+      <p className="discret">Touche un record pour ne pas l’apporter. {groupe.nom} verra la marque, sa date et ta photo.{autres && ' Pour prendre le record du groupe, un pote devra confirmer.'}</p>
       <div className="pile">
         {liste.map((p) => (
           <button key={p.cle} type="button" className="option-pari" aria-pressed={!exclus.includes(p.cle)} disabled={occupe} onClick={() => basculer(p.cle)}>

@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { creerGroupe, rejoindreGroupe } from '../noyau/base-groupes.js'
+import { creerGroupe } from '../noyau/base-groupes.js'
 import { messageErreur } from '../noyau/erreurs.js'
 import { Btn, Field, Modal } from '../ui/atomes.jsx'
 import { normaliserCode } from './invitation.js'
+import { RejoindreParLien } from './RejoindreParLien.jsx'
 
 /** Fenêtre à un champ : créer un groupe ou rejoindre avec un code. */
 function ModaleUnChamp({ ouvert, titre, libelle, libelleBouton, action, onFini, onFermer, ...champ }) {
@@ -45,13 +46,15 @@ export function ModaleCreerGroupe(props) {
   )
 }
 
-export function ModaleRejoindre(props) {
+/** Le code, puis le même écran que par lien : quel groupe, au nom de qui. */
+export function ModaleRejoindre({ ouvert, onFermer, onFini }) {
+  const [code, setCode] = useState(null)
+  if (ouvert && code) return <RejoindreParLien code={code} onFini={(id) => { setCode(null); if (id) onFini(id); else onFermer() }} />
   return (
-    <ModaleUnChamp {...props} titre="Rejoindre un groupe" libelle="Code ou lien d’invitation" libelleBouton="Rejoindre"
+    <ModaleUnChamp ouvert={ouvert} onFermer={onFermer} onFini={setCode} titre="Rejoindre un groupe" libelle="Code ou lien d’invitation" libelleBouton="Continuer"
       action={async (texte) => {
-        const code = normaliserCode(texte)
-        if (!code) return { message: 'Code incomplet.' }
-        return rejoindreGroupe(code)
+        const lu = normaliserCode(texte)
+        return lu ? { data: lu } : { message: 'Code incomplet.' }
       }} />
   )
 }

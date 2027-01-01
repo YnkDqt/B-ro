@@ -23,7 +23,7 @@ export function DetailPerf({ perf: p, app, onFermer }) {
   const droits = droitsSurPerf(p, groupe.joueurs, userId)
   const nomCompte = (uid) => nommer(groupe, moi.id)(groupe.joueurs.find((j) => j.user_id === uid)?.id)
   const statut = {
-    en_attente: 'Un autre inscrit doit confirmer.',
+    en_attente: 'Record du groupe : en attente d’un pote.',
     conteste: `À revoir${p.motif ? ` : « ${p.motif} »` : ''}.`,
     confirme: p.auto ? 'Compté tout de suite : personne d’autre n’a de compte.' : `Confirmé par ${nomCompte(p.confirme_par)}.`,
   }[p.statut]
@@ -52,6 +52,7 @@ export function DetailPerf({ perf: p, app, onFermer }) {
     <Modal ouvert titre={`${record?.nom} : ${afficherValeur(p.valeur, record)}`} onFermer={onFermer}>
       <p><b>{nommer(groupe, moi.id, 'Toi')(p.joueur_id)}</b>, {dateCourte(p.realise_le)}. Noté par {nomCompte(p.saisi_par)}.</p>
       {detailTrail(p) && <p>{detailTrail(p)}</p>}
+      {p.joueur_id === moi.id && <b>Dans tes records ✓</b>}
       <p className="discret">{statut}{!p.preuve_chemin && ' Sans photo, ça ne prend pas le record.'}</p>
       {droits.peutAjouterPreuve && !contester && <ChoixPhoto fichier={photo} onChange={(f) => { setErreur(null); setPhoto(f) }} />}
       <Erreur>{erreur}</Erreur>

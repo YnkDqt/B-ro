@@ -2,23 +2,22 @@ import { useState } from 'react'
 import { CartePartie } from '../parties/CartePartie.jsx'
 import { useAction } from '../noyau/useAction.js'
 import { Btn, Erreur, Field, PageTitle, Tuile } from '../ui/atomes.jsx'
-import { chercherJeux, JEUX, modeleDe, tousLesJeux } from './catalogue.js'
+import { styleJoueur } from '../ui/couleurs.js'
+import { chercherJeux, parTheme, tousLesJeux } from './catalogue.js'
 import { jeuEnBase } from './jeuEnBase.js'
 
-const FAMILLES = [...new Set(JEUX.map((j) => j.famille))]
+const TOUT = 'Tout'
 
-/** « On joue à quoi ? » : les jeux du groupe, puis tous ceux que l'app connaît. */
+/** « On joue à quoi ? » : la bibliothèque, par thème ; dans chacun, les jeux du groupe puis ceux que l'app connaît. */
 export function PageJeux({ app }) {
   const { groupe, donnees, allerA, recharger } = app
   const [texte, setTexte] = useState('')
+  const [theme, setTheme] = useState(TOUT)
   const { agir, erreur, occupe } = useAction((id) => { recharger(); allerA('jeu', { id }) })
-  const jeux = chercherJeux(tousLesJeux(groupe.disciplines, donnees.resultats), texte)
-  const ouvrir = (j) => allerA('jeu', { id: j.id })
+  const tous = tousLesJeux(groupe.disciplines, donnees.resultats)
+  const jeux = chercherJeux(tous, texte)
   const nouveau = texte.trim()
-  const groupes = [
-    { nom: 'Vos jeux', liste: jeux.filter((j) => !j.idee) },
-    ...FAMILLES.map((f) => ({ nom: f, liste: jeux.filter((j) => j.idee && modeleDe(j).famille === f) })),
-  ].filter((g) => g.liste.length)
+  const rayons = parTheme(jeux).filter((t) => texte || theme === TOUT || t.nom === theme)
 
   async function creer() {
     const { id, message } = await jeuEnBase(groupe, { nom: nouveau, idee: true })
@@ -32,10 +31,15 @@ export function PageJeux({ app }) {
       <Field libelle="Cherche, ou écris le tien" maxLength={30} value={texte} placeholder="Fléchettes, tarot, perudo…" autoComplete="off" onChange={(e) => setTexte(e.target.value)} />
       {nouveau.length > 1 && jeux.length === 0 && <Btn variante="primaire" disabled={occupe} onClick={() => agir(creer())}>Ajouter « {nouveau} »</Btn>}
       <Erreur>{erreur}</Erreur>
-      {groupes.map((g) => (
-        <section key={g.nom} className="pile">
-          <h2>{g.nom}</h2>
-          <div className="rangee">{g.liste.map((j) => <Tuile key={j.id} titre={j.nom} onClick={() => ouvrir(j)} />)}</div>
+      {!texte && (
+        <div className="themes" role="group" aria-label="Thème">
+          {[TOUT, ...parTheme(tous).map((t) => t.nom)].map((t) => <Tuile key={t} titre={t} actif={t === theme} onClick={() => setTheme(t)} />)}
+        </div>
+      )}
+      {rayons.map((t) => (
+        <section key={t.nom} className="pile">
+          <h2>{t.nom}</h2>
+          <div className="jeux" style={styleJoueur({ couleur: t.couleur })}>{t.jeux.map((j) => <button key={j.id} type="button" className="jeux__jeu" onClick={() => allerA('jeu', { id: j.id })}>{j.nom}</button>)}</div>
         </section>
       ))}
     </div>

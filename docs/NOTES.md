@@ -1,11 +1,11 @@
 # B/ro : état actuel
 
-_Mis à jour : 31/12/2026, records en distance et dénivelé (SQL 18)._
+_Mis à jour : 01/01/2027, revue globale, lot A (SQL 19)._
 
 ## Fait
 - V1 du 05/12 : comptes, groupes, matchs confirmés, Elo en base, records avec preuve privée, soirées, défis, paris, gages, notifications push (vérifiées sur Android), export et suppression de compte.
-- **Refonte du 30/12** (Ynk trouvait l'app peu utilisable), sur la maquette validée : https://claude.ai/artifact/3GzicGWajKd7rrVCXSmNEd
-  - Navigation : Accueil, Journal, **Jouer** (central), Records, Classement. La bande s'ouvre par le nom du groupe, toujours visible à côté ou sous le logo. Défis et paris vivent dans l'Accueil et « Jouer ».
+- **Refonte du 30/12** (Ynk trouvait l'app peu utilisable), Maquette en vigueur depuis le 01/01/2027 : https://claude.ai/artifact/G3a9BM2WbK6B7gNgN46RZQ
+  - Navigation : Accueil, Journal, **+** (central), Records, Jeux. Classement par l'accueil ou le rail. La bande s'ouvre par le nom du groupe, toujours visible à côté ou sous le logo.
   - Potes sans compte : on écrit leurs noms, ils jouent tout de suite. Un lien à leur nom (ou « c'est moi » après un lien général) leur rend leur historique.
   - Records libres : nom, catégorie, unité, sens (le plus petit ou le plus grand gagne) ; idées toutes prêtes (course, muscles, jeux, bêtises).
   - Une couleur par personne. Notice « Comment on compte les points ? ».
@@ -19,12 +19,12 @@ _Mis à jour : 31/12/2026, records en distance et dénivelé (SQL 18)._
 - **Voix aux fléchettes (31/12)**, sans SQL : arbitre enregistré, homme ou femme (Kokoro, voix de synthèse libre, fabriquée par `scripts/voix`), « Game on », scores, « You require », fin de manche et de match, pique au hasard sur un raté, public. Choix par compte, dans la partie ou les Réglages. Sons validés par Ynk.
 - **Historique aux fléchettes (31/12)**, sans SQL : moyenne par match (courbe), meilleur tour, 180, plus haute fin, dans « Moi » (tous groupes) et chez un pote (groupe commun).
 - **Trail (31/12)**, SQL 18 : un record dont l'unité est « km-effort » se note en distance et dénivelé ; classement au km-effort (distance + 1 km par 100 m de montée), calculé en base ; les deux chiffres restent affichés. Temps facultatif : à effort égal, le plus rapide prend le record ; sans temps, on passe derrière.
-- SQL 01 à 18 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
+- **Revue globale, lot A (01/01/2027)**, SQL 19 : accueil en trois blocs ; bouton + (partie ou record) ; un record va dans mes records et dans les groupes cochés ; records rangés par distance, idées repliées ; recherche dans les records et tout le journal ; ordre d'arrivée complet ; date d'une partie passée ; « toi contre lui » ; bibliothèque de jeux par thèmes ; un seul profil repris par compte, avec aperçu, et séparation par qui a créé le groupe.
+- SQL 01 à 19 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
 - Vercel : https://b-ro-psi.vercel.app (`dev` = production tant que `main` n'existe pas).
 
 ## En attente côté Ynk
-- SQL 01 à 17 et 99 collés le 31/12/2026, « tout est vert ».
-- Essai sur son téléphone, puis inviter le cercle.
+- SQL 01 à 18 et 99 collés, « tout est vert ». SQL 19 puis 99 à coller AVANT de mettre le lot A en ligne (l'app lit `v_joueurs.nom_avant`).
 
 ## Points d'attention
 - Une marque perso est une performance notée dans un groupe. Sans photo elle ne prend pas le record du groupe ; refusée par le groupe elle reste un record perso (mais n'avance pas un objectif de l'année, calculé en base) ; effacée du groupe elle disparaît de « Moi » (confirmation demandée). La ligne reste en base (`statut = 'annule'`).
@@ -38,4 +38,6 @@ _Mis à jour : 31/12/2026, records en distance et dénivelé (SQL 18)._
 - iPhone pas testé. Toute table lue par une Edge Function doit avoir son `grant … to service_role`. Vérification JWT désactivée sur `notifier` (elle n'envoie que la file).
 
 ## Prochaine étape
-Retours de Ynk après essai réel, essai iPhone par un membre, puis fusion vers `main` sur demande.
+- Lot B : « Je vais le battre » annoncé au groupe, image à partager, photo d'une partie, « Il y a un an », tirage au sort et équipes équilibrées, enjeux et gages, titres automatiques avec photo.
+- Lot C : tournois, longues parties à reprendre (photo du plateau, notes), bibliothèque élargie (règles courtes, joueurs, durée, « Choisis pour nous »).
+- Essai iPhone par un membre, puis fusion vers `main` sur demande.

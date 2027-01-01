@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
--- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 18).
--- À jouer après 01 à 18. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 19).
+-- À jouer après 01 à 19. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -808,6 +808,73 @@ begin
      or (select count(*) from public.v_joueurs where groupe_id = g and actif) <> 3 then raise exception 'ÉCHEC reprendre_pote'; end if;
   perform public.quitter_groupe(g);
 end $$;
+
+-- ===== 19 : prendre un profil sans se tromper =====
+-- M crée un groupe avec deux potes ; E prend le mauvais, ne peut pas en prendre un deuxième, M répare.
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid; k uuid; t uuid; d uuid; moi uuid;
+begin
+  g := public.creer_groupe('Profils');
+  perform public.ajouter_potes(g, array['Karim', 'Tom']);
+  select id into k from public.joueurs where groupe_id = g and nom = 'Karim';
+  select id into t from public.joueurs where groupe_id = g and nom = 'Tom';
+  select id into moi from public.joueurs where groupe_id = g and user_id = auth.uid();
+  insert into public.disciplines (groupe_id, nom) values (g, 'Palet') returning id into d;
+  perform public.saisir_resultat(g, d, jsonb_build_array(jsonb_build_object('joueurs', jsonb_build_array(k), 'rang', 1), jsonb_build_object('joueurs', jsonb_build_array(moi), 'rang', 2)));
+  insert into public.disciplines (groupe_id, nom, mode, unite, sens) values (g, '10 km', 'performance', 'temps', 'min') returning id into d;
+  perform public.saisir_performance(g, d, k, 3000);
+  if (select (parties, records, nom) from public.apercu_pote(k)) is distinct from (1, 1, 'Karim'::text) then raise exception 'ÉCHEC apercu_pote'; end if;
+  perform set_config('test.gs', g::text, true); perform set_config('test.ks', k::text, true); perform set_config('test.ts', t::text, true);
+  perform set_config('test.cs', public.creer_invitation(g), true);
+  perform set_config('test.cst', public.creer_invitation(g, t), true);
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid := current_setting('test.gs')::uuid; k uuid := current_setting('test.ks')::uuid; t uuid := current_setting('test.ts')::uuid; x record;
+begin
+  if exists (select 1 from public.apercu_pote(k)) then raise exception 'ÉCHEC apercu_etranger'; end if;
+  select * into x from public.apercu_invitation(current_setting('test.cs'));
+  if x.groupe <> 'Profils' or x.membre or x.pote is not null then raise exception 'ÉCHEC apercu_lien_general'; end if;
+  select * into x from public.apercu_invitation(current_setting('test.cst'));
+  if x.pote <> 'Tom' or x.parties <> 0 then raise exception 'ÉCHEC apercu_lien_nomme'; end if;
+  begin perform public.traces_joueur(k); raise exception 'ÉCHEC traces_appelable';
+  exception when insufficient_privilege then null; end;
+  -- Le lien porte le nom de Tom, mais ce n'est pas lui.
+  perform public.rejoindre_groupe(current_setting('test.cst'), true);
+  if (select user_id from public.joueurs where id = t) is not null or not exists (select 1 from public.joueurs where groupe_id = g and user_id = auth.uid()) then raise exception 'ÉCHEC rejoindre_sans_profil'; end if;
+  -- Il se trompe : Tom n'a rien joué, l'ancienne règle laissait ensuite prendre Karim aussi.
+  perform public.reprendre_pote(t);
+  begin perform public.reprendre_pote(k); raise exception 'ÉCHEC deuxieme_profil';
+  exception when raise_exception then if sqlerrm <> 'deja_repris' then raise; end if; end;
+  begin perform public.detacher_membre(t, 'Tom'); raise exception 'ÉCHEC detacher_par_membre';
+  exception when raise_exception then if sqlerrm <> 'pas_proprietaire' then raise; end if; end;
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid := current_setting('test.gs')::uuid; t uuid := current_setting('test.ts')::uuid; v_err text; v_nom text;
+begin
+  if (select nom_avant from public.v_joueurs where id = t) <> 'Tom' then raise exception 'ÉCHEC nom_avant'; end if;
+  foreach v_nom in array array['', 'karim'] loop
+    begin perform public.detacher_membre(t, v_nom); raise exception 'ÉCHEC detacher_nom';
+    exception when raise_exception then if sqlerrm not in ('nom_invalide', 'nom_pris') then raise; end if; end;
+  end loop;
+  begin perform public.detacher_membre((select id from public.joueurs where groupe_id = g and user_id = auth.uid()), 'Moi'); raise exception 'ÉCHEC detacher_soi';
+  exception when raise_exception then if sqlerrm <> 'detacher_refuse' then raise; end if; end;
+  perform public.detacher_membre(t, ' Tom ');
+  if (select (nom, invite, actif, user_id, nom_avant) from public.v_joueurs where id = t) is distinct from ('Tom'::text, true, true, null::uuid, null::text) then raise exception 'ÉCHEC detacher'; end if;
+  if (select count(*) from public.v_joueurs where groupe_id = g and actif) <> 4 then raise exception 'ÉCHEC detacher_profil_neuf'; end if;
+end $$;
+-- Séparé, il reste dans le groupe et peut prendre le bon profil, avec son historique.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true); end $$;
+do $$ declare k uuid := current_setting('test.ks')::uuid; begin
+  perform public.reprendre_pote(k);
+  if (select user_id from public.joueurs where id = k) is distinct from auth.uid() or (select count(*) from public.performances where joueur_id = k) <> 1 then raise exception 'ÉCHEC bon_profil'; end if;
+end $$;
+reset role;
+delete from public.groupes where id = current_setting('test.gs')::uuid;
 
 -- ===== Parties comptées en direct, règles maison (14) =====
 reset role;

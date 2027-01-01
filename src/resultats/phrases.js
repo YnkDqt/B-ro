@@ -18,6 +18,14 @@ export function cotesDe(resultat) {
   }
 }
 
+/** « 1. Toi et Léo, 3. Karim, 4. Roro » dès trois camps (ex æquo ensemble), sinon null. */
+export function ordreArrivee(resultat, nom) {
+  const camps = campsDe(resultat)
+  if (camps.length < 3) return null
+  const rangs = [...new Set(camps.map((c) => c.rang))].sort((x, y) => x - y)
+  return rangs.map((r) => `${r}. ${enumerer(camps.filter((c) => c.rang === r).flatMap((c) => c.joueurs).map(nom))}`).join(', ')
+}
+
 const texteScore = (a, b) => (a !== null && b !== null ? ` ${a} à ${b}` : '')
 
 /** « tu as perdu 11 à 8 contre Mehdi » ; nom : fonction identifiant → nom. */

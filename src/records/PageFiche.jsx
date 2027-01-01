@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { joueurDe, nommer } from '../groupes/joueurs.js'
+import { monEcart } from '../moi/bilan.js'
+import { useMoi } from '../moi/useMoi.js'
 import { dateCourte } from '../noyau/temps.js'
 import { ListeObjectifs } from '../objectifs/ListeObjectifs.jsx'
 import { Btn, Empty } from '../ui/atomes.jsx'
@@ -15,11 +17,13 @@ export function PageFiche({ app, params }) {
   const { groupe, moi, donnees, allerA } = app
   const [ouverte, setOuverte] = useState(null)
   const [regler, setRegler] = useState(false)
+  const { persos } = useMoi(app)
   const record = groupe.disciplines.find((d) => d.id === params.id)
   if (!record) return <div className="page"><Empty titre="Ce record n’est plus là." action={<Btn onClick={() => allerA('records')}>Voir le mur</Btn>} /></div>
 
   const nom = nommer(groupe, moi.id, 'Toi')
   const actuel = recordActuel(donnees.historique, record.id)
+  const ecart = monEcart(persos, record, actuel, moi.id)
   const avant = donnees.historique.filter((h) => h.discipline_id === record.id && !h.en_cours)
   const perfs = donnees.performances.filter((p) => p.discipline_id === record.id)
   const records = new Set(donnees.historique.map((h) => h.id))
@@ -51,6 +55,7 @@ export function PageFiche({ app, params }) {
         ) : <h1>À prendre</h1>}
       </div>
       <div className="page">
+        {ecart && <p className="fort">{ecart}</p>}
         <Btn variante="primaire" onClick={() => allerA('marque', { record })}>{!actuel ? 'Le prendre' : actuel.joueur_id === moi.id ? 'Faire encore mieux' : 'Je l’ai battu'}</Btn>
         {actuel && perfs.some((p) => p.id === actuel.id) && <Btn onClick={() => setOuverte(perfs.find((p) => p.id === actuel.id))}>Voir la photo et les détails</Btn>}
         {avant.length > 0 && <div className="pile"><h2>Avant</h2>{avant.map((h) => ligne(h))}</div>}

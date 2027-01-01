@@ -3,14 +3,13 @@ import { Annuels } from '../annee/Annuels.jsx'
 import { anneeActive, dansGroupe } from '../annee/regles.js'
 import { EspacePote } from '../moi/EspacePote.jsx'
 import { ilYA } from '../noyau/temps.js'
-import { recordActuel } from '../records/regles.js'
-import { CaseRecord } from '../records/PageMur.jsx'
 import { DetailResultat } from '../resultats/DetailResultat.jsx'
 import { duelContre, titreDuel } from '../resultats/phrases.js'
 import { campsDe } from '../resultats/regles.js'
 import { Btn, Empty } from '../ui/atomes.jsx'
 import { Duel } from '../ui/joueur.jsx'
 import { joueurDe } from './joueurs.js'
+import { ModaleSeparer } from './ModaleSeparer.jsx'
 import { ReglerPote } from './ReglerPote.jsx'
 
 /** Mon face-à-face avec un pote, puis son espace dans ce groupe. params.id : son joueur. */
@@ -18,6 +17,7 @@ export function PagePote({ app, params }) {
   const { groupe, moi, donnees, allerA } = app
   const [ouvert, setOuvert] = useState(null)
   const [regler, setRegler] = useState(false)
+  const [separer, setSeparer] = useState(false)
   const pote = joueurDe(groupe, params.id)
   if (!pote) return <div className="page"><Empty titre="Ce joueur n’est plus là." action={<Btn onClick={() => allerA('bande')}>Voir la bande</Btn>} /></div>
 
@@ -30,7 +30,6 @@ export function PagePote({ app, params }) {
   }).filter(Boolean)
   const annee = anneeActive(donnees.annuels)
   const annuels = pote.user_id ? dansGroupe(donnees.annuels, groupe.id, annee).filter((o) => o.user_id === pote.user_id) : []
-  const records = groupe.disciplines.filter((d) => recordActuel(donnees.historique, d.id)?.joueur_id === pote.id)
 
   return (
     <>
@@ -54,11 +53,12 @@ export function PagePote({ app, params }) {
             </button>
           ))}
         </div>
-        {records.length > 0 && <div className="pile"><h2>Les records à son nom</h2>{records.map((d) => <CaseRecord key={d.id} record={d} app={app} />)}</div>}
         <EspacePote pote={pote} app={app} />
         {pote.invite && pote.actif && <Btn variante="lien" onClick={() => setRegler(true)}>Changer sa couleur, son nom, ou le retirer</Btn>}
+        {groupe.role === 'proprietaire' && pote.user_id && pote.actif && !groupe.archive_le && <Btn variante="lien" onClick={() => setSeparer(true)}>{pote.nom} a pris le mauvais profil ?</Btn>}
       </div>
       {ouvert && <DetailResultat resultat={ouvert} app={app} onFermer={() => setOuvert(null)} />}
+      {separer && <ModaleSeparer pote={pote} app={app} onFermer={() => setSeparer(false)} />}
       {regler && <ReglerPote pote={pote} app={app} onFermer={() => setRegler(false)} />}
     </>
   )

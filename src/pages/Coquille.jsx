@@ -32,7 +32,7 @@ export function Coquille({ page, allerA, moi, groupe, nbActions, children }) {
       <nav className="rail" aria-label="Navigation principale">
         <Logo onClick={() => allerA('accueil')} />
         {leGroupe}
-        <Btn variante="primaire" aria-current={courant('jouer')} onClick={() => allerA('jouer')}>Jouer</Btn>
+        <Btn variante="primaire" aria-current={courant('ajouter')} onClick={() => allerA('ajouter')}>Ajouter</Btn>
         {ENTREES_RAIL.map((e) => (
           <button key={e.id} type="button" className="rail__lien" aria-current={courant(e.id)} onClick={() => allerA(e.id)}>
             {e.libelle}{e.id === 'accueil' && <Pastille nb={nbActions} />}
@@ -60,9 +60,9 @@ export function Coquille({ page, allerA, moi, groupe, nbActions, children }) {
 
       {cadre && (
         <nav className="barre" aria-label="Navigation principale">
-          {ENTREES.map((e) => (e.id === 'jouer' ? (
-            <button key={e.id} type="button" className="onglet" onClick={() => allerA(e.id)}>
-              <span className="onglet__jouer">{e.libelle}</span>
+          {ENTREES.map((e) => (e.id === 'ajouter' ? (
+            <button key={e.id} type="button" className="onglet" aria-label={e.libelle} onClick={() => allerA(e.id)}>
+              <span className="onglet__plus"><Icone nom="plus" taille={30} trait={3} /></span>
             </button>
           ) : (
             <button key={e.id} type="button" className="onglet" aria-current={courant(e.id)} onClick={() => allerA(e.id)}>

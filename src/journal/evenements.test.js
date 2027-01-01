@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evenements, parJour, reunir, titreMatch } from './evenements.js'
+import { correspond, evenements, parJour, reunir, titreMatch } from './evenements.js'
 
 const match = (id, joue_le, camps) => ({ id, statut: 'confirme', joue_le, camps: camps.map(([joueurs, rang, score = null], i) => ({ numero: i + 1, rang, score, camp_joueurs: joueurs.map((joueur_id) => ({ joueur_id })) })) })
 const nom = (id) => ({ m: 'toi', l: 'Léo', k: 'Karim' })[id]
@@ -33,6 +33,8 @@ describe('journal', () => {
     }
     const liste = evenements({ groupe, donnees, moiId: 'm' })
     expect(liste.map((e) => e.titre)).toEqual(['Objectif 2026 tenu pour toi', 'Record pour Léo', 'Un de plus pour toi', 'Pluie ?', 'Tu défies Léo', 'Tu t’engages pour 2026', 'Te voilà dans la bande', 'Un mot de toi pour toi'])
+    const trouve = (texte) => liste.filter((e) => correspond(e, texte)).map((e) => e.titre)
+    expect([trouve('leo'), trouve('ynk léo'), trouve('tarot')]).toEqual([['Record pour Léo', 'Un de plus pour toi', 'Tu défies Léo'], ['Un de plus pour toi'], []])
     expect(liste[3].texte).toBe('Pari terminé : Non.')
     expect(parJour(liste.slice(1), new Date('2026-12-05T20:00:00Z')).map((j) => j.liste.length)).toEqual([2, 1, 1, 1, 1, 1])
   })

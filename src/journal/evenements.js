@@ -4,11 +4,15 @@ import { enumerer, nommer } from '../groupes/joueurs.js'
 import { titreJour } from '../noyau/temps.js'
 import { phraseObjectif } from '../objectifs/regles.js'
 import { defisAMontrer, libelleDefi, titreDefi } from '../paris/regles.js'
+import { cleNom } from '../records/catalogue.js'
 import { cotesDe } from '../resultats/phrases.js'
 
 export const FILTRES = [
   { id: 'tout', nom: 'Tout' }, { id: 'match', nom: 'Matchs' }, { id: 'marque', nom: 'Records' }, { id: 'annuel', nom: 'Objectifs' }, { id: 'defi', nom: 'Défis et paris' }, { id: 'vie', nom: 'La vie du groupe' },
 ]
+
+/** Vrai si chaque mot cherché est dans la nouvelle : jeu, joueurs, titre ou texte. */
+export const correspond = (e, texte) => { const dans = cleNom(`${e.titre} ${e.texte ?? ''} ${e.mots ?? ''}`); return cleNom(texte).split(/\s+/).every((m) => dans.includes(m)) }
 
 const memes = (a, b) => a.length === b.length && a.every((x) => b.includes(x))
 
@@ -36,16 +40,17 @@ export function titreMatch(resultat, avant, nom) {
   return `Un de plus pour ${gagnants}`
 }
 
-/** Événements du groupe, du plus récent au plus ancien : { id, genre, date, titre, element ou texte, joueurId, vers }. */
+/** Événements du groupe, du plus récent au plus ancien : { id, genre, date, titre, element ou texte, mots, joueurId, vers }. mots : jeu et vrais noms, pour la recherche. */
 export function evenements({ groupe, donnees, moiId }) {
   const nom = nommer(groupe, moiId)
   const joueurDuUser = (uid) => groupe.joueurs.find((j) => j.user_id === uid)?.id
+  const mots = (disciplineId, ids) => [discipline(disciplineId)?.nom, ...ids.map(nommer(groupe))].join(' ')
   const discipline = (id) => groupe.disciplines.find((d) => d.id === id)
   const confirmes = donnees.resultats.filter((r) => r.statut === 'confirme').sort((x, y) => (x.joue_le < y.joue_le ? 1 : -1))
   const tous = [
-    ...donnees.resultats.map((r) => ({ id: r.id, genre: 'match', date: r.joue_le, element: r, titre: titreMatch(r, confirmes.filter((x) => x.joue_le < r.joue_le), nom) })),
+    ...donnees.resultats.map((r) => ({ id: r.id, genre: 'match', date: r.joue_le, element: r, mots: mots(r.discipline_id, r.camps.flatMap((c) => c.camp_joueurs.map((j) => j.joueur_id))), titre: titreMatch(r, confirmes.filter((x) => x.joue_le < r.joue_le), nom) })),
     ...donnees.performances.map((p) => ({
-      id: p.id, genre: 'marque', date: p.saisi_le, element: p,
+      id: p.id, genre: 'marque', date: p.saisi_le, element: p, mots: mots(p.discipline_id, [p.joueur_id]),
       titre: donnees.historique.some((h) => h.id === p.id) ? `Record pour ${nom(p.joueur_id)}` : p.statut === 'en_attente' ? `Nouvelle marque pour ${nom(p.joueur_id)}` : `Bien essayé, ${nom(p.joueur_id)}`,
     })),
     ...donnees.atteints.map((a) => {

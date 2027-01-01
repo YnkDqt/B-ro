@@ -13,6 +13,8 @@ export const IDEES = [
   idee('Lancer de tong', 'Bêtises', 'points', 'max', 'm'), idee('Tranches de raclette', 'Bêtises', 'points', 'max'),
 ]
 
+const FAMILLES = [...new Set(IDEES.map((i) => i.categorie))]
+
 /** Les façons de mesurer un record maison. */
 export const MESURES = [
   { id: 'court', nom: 'Un temps, le plus court gagne', unite: 'temps', sens: 'min' },
@@ -28,13 +30,30 @@ export const cleNom = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\
 /** Deux groupes parlent du même record s'il porte le même nom et se mesure pareil (même règle que avancement_objectif en base). */
 export const cleRecord = (d) => [cleNom(d.nom), d.unite, d.sens, cleNom(d.suffixe)].join('|')
 
-/** Records du groupe (non rangés), puis les idées ni prises ni cachées. */
+/** Distance en km lue dans un nom : « 5 km », « 400 m », « Semi-marathon », « Marathon ». null sinon. */
+export function distanceDe(nom) {
+  const n = cleNom(nom)
+  const lu = n.match(/(\d+(?:[.,]\d+)?)\s*(km|k|m)\b/)
+  if (lu) return Number(lu[1].replace(',', '.')) / (lu[2] === 'm' ? 1000 : 1)
+  if (/\bsemi\b/.test(n)) return 21.1
+  return /\bmarathon\b/.test(n) ? 42.195 : null
+}
+
+/** Ordre des records partout : par famille (celles de l'app, celles du groupe, « Les nôtres »), puis de la plus courte distance à la plus longue, puis par nom. */
+export function comparerRecords(a, b) {
+  const familles = [a, b].map((r) => r.categorie ?? CATEGORIE_LIBRE)
+  const [fa, fb] = familles.map((f) => (f === CATEGORIE_LIBRE ? 99 : (FAMILLES.indexOf(f) + 1 || 98)))
+  const [da, db] = [a, b].map((r) => distanceDe(r.nom) ?? Infinity)
+  return fa - fb || familles[0].localeCompare(familles[1], 'fr') || (da === db ? 0 : da - db) || a.nom.localeCompare(b.nom, 'fr', { numeric: true })
+}
+
+/** Records du groupe (non rangés) et idées ni prises ni cachées, dans l'ordre de comparerRecords. */
 export function catalogue({ disciplines, idees_cachees: cachees = [] }) {
   const pris = new Set([...disciplines.map((d) => d.nom), ...cachees].map(cleNom))
   return [
     ...disciplines.filter((d) => d.mode === 'performance' && !d.archivee).map((d) => ({ ...d, categorie: d.categorie ?? CATEGORIE_LIBRE })),
     ...IDEES.filter((i) => !pris.has(cleNom(i.nom))),
-  ]
+  ].sort(comparerRecords)
 }
 
 export const chercher = (records, texte) => records.filter((r) => cleNom(`${r.nom} ${r.categorie}`).includes(cleNom(texte)))

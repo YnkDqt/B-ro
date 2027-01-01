@@ -6,6 +6,7 @@ import { tousLesJeux } from '../jeux/catalogue.js'
 import { jeuEnBase } from '../jeux/jeuEnBase.js'
 import { corrigerResultat, saisirResultat } from '../noyau/base-resultats.js'
 import { messageErreur } from '../noyau/erreurs.js'
+import { dateChoisie, erreurJour, jourLocal } from '../noyau/temps.js'
 import { Btn, Choix, Erreur, Field, PageTitle, Question } from '../ui/atomes.jsx'
 import { Puces } from '../ui/joueur.jsx'
 import { chacunPourSoi } from './jeux.js'
@@ -42,6 +43,7 @@ export function PageMatch({ app, params }) {
   const [s, setS] = useState(() => depart({ resultat, params, moi, jeux, resultats: donnees.resultats }))
   const [nomJeu, setNomJeu] = useState('')
   const [ajout, setAjout] = useState(false)
+  const [jour, setJour] = useState(jourLocal())
   const [erreur, setErreur] = useState(null)
   const [occupe, setOccupe] = useState(false)
   const maj = (champs) => { setErreur(null); setS((x) => ({ ...x, ...champs })) }
@@ -64,7 +66,7 @@ export function PageMatch({ app, params }) {
   const basculer = (camp) => (id) => maj({ [camp]: s[camp].includes(id) ? s[camp].filter((x) => x !== id) : [...s[camp], id] })
 
   async function enregistrer() {
-    const msg = s.ordre ? erreurPlaces(s.places) : erreurSaisie({ equipes, gagnant: s.nul ? 'egalite' : 0 })
+    const msg = (s.ordre ? erreurPlaces(s.places) : erreurSaisie({ equipes, gagnant: s.nul ? 'egalite' : 0 })) ?? erreurJour(jour)
     if (msg) return setErreur(msg)
     const scores = s.nul ? [] : s.scores.map((x) => (x === '' ? null : Number(x)))
     if (scores[0] !== null && scores[1] !== null && scores[1] > scores[0]) return setErreur('Le score des gagnants est plus petit que celui des perdants.')
@@ -72,7 +74,7 @@ export function PageMatch({ app, params }) {
     const { id: jeuId, message } = await jeuEnBase(groupe, jeu ?? { nom: nomJeu, idee: true })
     if (message) { setOccupe(false); return setErreur(message) }
     const camps = s.ordre ? campsDepuisPlaces(s.places) : construireCamps({ equipes, gagnant: s.nul ? 'egalite' : 0, scores })
-    const { erreur: err } = await (resultat ? corrigerResultat(resultat.id, camps, jeuId) : saisirResultat(groupe.id, jeuId, camps))
+    const { erreur: err } = await (resultat ? corrigerResultat(resultat.id, camps, jeuId) : saisirResultat(groupe.id, jeuId, camps, dateChoisie(jour)))
     setOccupe(false)
     if (err) return setErreur(messageErreur(err))
     recharger()
@@ -112,6 +114,7 @@ export function PageMatch({ app, params }) {
         {!s.ordre && <Btn onClick={() => maj({ nul: !s.nul })}>{s.nul ? 'Quelqu’un a gagné' : 'Égalité'}</Btn>}
       </div>
       {ajout && <AjoutRapide groupe={groupe} onFini={() => { setAjout(false); recharger() }} />}
+      {!resultat && <Field libelle="C’était quand ?" type="date" max={jourLocal()} value={jour} onChange={(e) => { setErreur(null); setJour(e.target.value) }} />}
       {!s.nul && points > 0.5 && <p className="discret">Cette victoire vaut {Math.round(points)} point{Math.round(points) > 1 ? 's' : ''} : {texteDelta(points)} pour {enumerer(s.a.map(nom))}, {texteDelta(-points)} pour {enumerer(s.b.map(nom))}.</p>}
       {resultat && !resultat.auto && resultat.statut === 'confirme' && <p className="discret">Après correction, un adversaire devra confirmer à nouveau.</p>}
       <Erreur>{erreur}</Erreur>

@@ -1,11 +1,11 @@
 // Mes records perso et mes chiffres, tous groupes réunis. Pur et testé.
-import { catalogue, cleNom, cleRecord } from '../records/catalogue.js'
+import { CATEGORIE_LIBRE, catalogue, cleNom, cleRecord, comparerRecords } from '../records/catalogue.js'
 import { recordActuel } from '../records/regles.js'
-import { ecartEntre, memeMarque, passeDevant } from '../records/valeurs.js'
+import { afficherValeur, ecartEntre, memeMarque, passeDevant } from '../records/valeurs.js'
 import { campsDe, vainqueur } from '../resultats/regles.js'
 
 /**
- * Ma meilleure marque pour chaque record, la plus récente d'abord :
+ * Ma meilleure marque pour chaque record, par famille puis par distance :
  * [{ cle, record, meilleure, photo, progression, essais, connus }]. progression : les marques qui ont amélioré la mienne, de la première à la meilleure ; essais : toutes, dans l'ordre.
  * photo : chemin d'une photo que j'ai prise pour la meilleure marque. connus : groupes où cette marque est déjà notée.
  * Une marque refusée par un groupe compte quand même ici : le refus ne vaut que pour le record du groupe.
@@ -16,7 +16,7 @@ export function recordsPerso({ disciplines, performances, userId }) {
     const record = disciplines.find((d) => d.id === p.discipline_id)
     if (!record) continue
     const cle = cleRecord(record)
-    if (!parCle.has(cle)) parCle.set(cle, { cle, record, perfs: [] })
+    if (!parCle.has(cle)) parCle.set(cle, { cle, record: { ...record, categorie: record.categorie ?? CATEGORIE_LIBRE }, perfs: [] })
     parCle.get(cle).perfs.push({ ...p, groupe_id: record.groupe_id })
   }
   return [...parCle.values()].map(({ cle, record, perfs }) => {
@@ -29,18 +29,45 @@ export function recordsPerso({ disciplines, performances, userId }) {
     const memes = perfs.filter((p) => memeMarque(p, meilleure))
     const photo = memes.find((p) => p.preuve_chemin && p.preuve_par === userId)?.preuve_chemin ?? null
     return { cle, record, meilleure, photo, progression, essais, connus: memes.map((p) => p.groupe_id) }
-  }).sort((x, y) => new Date(y.meilleure.realise_le) - new Date(x.meilleure.realise_le))
+  }).sort((x, y) => comparerRecords(x.record, y.record))
 }
 
 /** Le même record dans un groupe (ou une idée pas encore créée), sinon undefined. */
 export const dansLeGroupe = (perso, groupe) => catalogue(groupe).find((r) => cleRecord(r) === perso.cle)
 
-/** Mes marques que ce groupe ne connaît pas encore : [{ ...perso, cible }], cible étant le record où les noter. Un record retiré par le groupe n'est pas proposé. */
-export function aApporter(persos, groupe) {
-  const pris = new Set([...groupe.disciplines.map((d) => d.nom), ...(groupe.idees_cachees ?? [])].map(cleNom))
-  return persos.filter((p) => !p.connus.includes(groupe.id))
-    .map((p) => ({ ...p, cible: dansLeGroupe(p, groupe) ?? (pris.has(cleNom(p.record.nom)) ? null : { ...p.record, idee: true }) }))
-    .filter((p) => p.cible)
+/** Le record d'un groupe où noter cette marque, à créer s'il le faut ; null si le groupe l'a retiré ou le mesure autrement. */
+export function cibleDans(perso, groupe) {
+  const pris = [...groupe.disciplines.map((d) => d.nom), ...(groupe.idees_cachees ?? [])].some((n) => cleNom(n) === cleNom(perso.record.nom))
+  return dansLeGroupe(perso, groupe) ?? (pris ? null : { ...perso.record, idee: true })
+}
+
+/** Mes marques que ce groupe ne connaît pas encore : [{ ...perso, cible }], cible étant le record où les noter. */
+export const aApporter = (persos, groupe) => persos.filter((p) => !p.connus.includes(groupe.id))
+  .map((p) => ({ ...p, cible: cibleDans(p, groupe) })).filter((p) => p.cible)
+
+/** Ma marque face à celle à battre : « Il te manque 33 s », « Même marque », « Tu fais mieux ». */
+export function faceA(mienne, autre, record) {
+  if (passeDevant(mienne, autre, record.sens)) return 'Tu fais mieux'
+  const ecart = ecartEntre(mienne, autre, record)
+  return ecart ? `Il te manque ${ecart}` : 'Même marque'
+}
+
+/** « Toi 22:48. Il te manque 33 s » sur un record tenu par un autre ; null si je le tiens ou si je n'ai pas de marque. */
+export function monEcart(persos, record, actuel, moiId) {
+  const mien = persos.find((p) => p.cle === cleRecord(record))
+  return mien && actuel && actuel.joueur_id !== moiId ? `Toi ${afficherValeur(mien.meilleure.valeur, record)}. ${faceA(mien.meilleure, actuel, record)}` : null
+}
+
+/** Mes records et ceux d'un pote, côte à côte : [{ cle, record, moi, lui, devant, mot }] pour ceux qu'on a tous les deux. devant : 'moi', 'lui' ou null. */
+export function coteACote(miens, siens) {
+  return siens.flatMap((sien) => {
+    const mien = miens.find((p) => p.cle === sien.cle)
+    if (!mien) return []
+    const [a, b, sens] = [mien.meilleure, sien.meilleure, sien.record.sens]
+    const devant = passeDevant(a, b, sens) ? 'moi' : passeDevant(b, a, sens) ? 'lui' : null
+    const ecart = ecartEntre(a, b, sien.record)
+    return [{ cle: sien.cle, record: sien.record, moi: a, lui: b, devant, mot: !devant ? 'À égalité' : !ecart ? null : devant === 'moi' ? `Tu as ${ecart} d’avance` : `Il te manque ${ecart}` }]
+  })
 }
 
 /** Où j'en suis face au record du groupe : « Record de Vacances », « À 1:20 de Léo », ou ce qui manque à ma marque pour prendre le record… nom : identifiant → nom. */
@@ -50,7 +77,7 @@ export function situation(perso, { groupe, historique, moiId, nom }) {
   if (ici?.statut === 'conteste') return `Refusé dans ${groupe.nom}, compte pour toi`
   if (ici && (!actuel || passeDevant(ici, actuel, perso.record.sens))) {
     if (!ici.preuve_chemin) return `Il manque ta photo pour prendre le record de ${groupe.nom}`
-    if (ici.statut === 'en_attente') return `Un pote doit confirmer pour le record de ${groupe.nom}`
+    if (ici.statut === 'en_attente') return `Record de ${groupe.nom} : en attente d’un pote`
   }
   if (!actuel) return `Pas encore de record dans ${groupe.nom}`
   if (actuel.joueur_id === moiId && memeMarque(actuel, perso.meilleure)) return `Record de ${groupe.nom}`
