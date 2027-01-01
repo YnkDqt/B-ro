@@ -20,9 +20,9 @@ export function PagePronos({ app }) {
       {!encours.length && <Empty titre="Qui voit le plus juste ?" texte="Une fois par an, chacun écrit ses classements, ses visions et ses cracks. Personne ne voit ceux des autres avant la date limite." />}
       {ecrire && <Btn variante={encours.length ? 'secondaire' : 'primaire'} onClick={lancer}>Lancer une saison</Btn>}
       {finies.length > 0 && (
-        <Champions app={app} lignes={finies.map((s) => ({ id: s.id, nom: s.nom, gagnants: vainqueurs(s), action: 'Voir', onOuvrir: () => allerA('saisonPronos', { id: s.id }) }))} />
+        <Champions app={app} onAjouter={ecrire ? () => allerA('palmares') : null} lignes={finies.map((s) => ({ id: s.id, nom: s.nom, gagnants: vainqueurs(s), onOuvrir: () => allerA('saisonPronos', { id: s.id }) }))} />
       )}
-      {ecrire && <Btn onClick={() => allerA('palmares')}>Ajouter une année passée</Btn>}
+      {ecrire && !finies.length && <Btn onClick={() => allerA('palmares')}>Ajouter une année passée</Btn>}
     </div>
   )
 }

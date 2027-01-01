@@ -1,35 +1,54 @@
+import { useState } from 'react'
 import { enumerer, joueurDe, nommer } from '../groupes/joueurs.js'
-import { styleJoueur } from '../ui/couleurs.js'
+import { Btn } from '../ui/atomes.jsx'
+import { fondCamp, styleJoueur } from '../ui/couleurs.js'
 import { champions } from './calcul.js'
 
-/** Qui a le plus de titres, puis année par année. lignes : [{ id, nom, gagnants, texte, action, onOuvrir }], la plus récente d'abord. */
-export function Champions({ lignes, app }) {
+// Le détail s'ouvre parfois sous la barre du bas : on fait défiler juste ce qu'il faut.
+const montrer = (element) => element?.scrollIntoView({ block: 'nearest' })
+
+/**
+ * Qui a le plus de titres, puis la frise : une case par année, à la couleur du champion.
+ * lignes : [{ id, nom, gagnants, texte, onCorriger, onOuvrir }], la plus récente d'abord. Avec onOuvrir, la case ouvre sa page ;
+ * sinon elle déplie le texte et « Corriger ». onAjouter : met la case « + Année passée » en tête.
+ */
+export function Champions({ lignes, app, onAjouter }) {
   const { groupe, moi } = app
+  const [ouverte, setOuverte] = useState(null)
   const nom = nommer(groupe, moi.id, 'Toi')
-  const trait = (id) => <span className="trait-couleur" style={styleJoueur(joueurDe(groupe, id))} />
+  const titres = champions(lignes)
   return (
     <section className="pile">
-      <h2>Les champions</h2>
-      <div>
-        {champions(lignes).map((c) => (
-          <div key={c.joueur} className="ligne ligne--haute">
-            {trait(c.joueur)}
-            <span className="ligne__libelle"><b>{nom(c.joueur)}</b><small className="discret">{enumerer(c.annees)}</small></span>
-            <span className="fort">{c.annees.length} titre{c.annees.length > 1 ? 's' : ''}</span>
-          </div>
-        ))}
-      </div>
+      {titres.length > 0 && <h2>Les champions</h2>}
+      {titres.length > 0 && (
+        <div>
+          {titres.map((c) => (
+            <div key={c.joueur} className="ligne">
+              <span className="trait-couleur" style={styleJoueur(joueurDe(groupe, c.joueur))} />
+              <b className="ligne__libelle">{nom(c.joueur)}</b>
+              <span className="fort">{c.annees.length} titre{c.annees.length > 1 ? 's' : ''}</span>
+            </div>
+          ))}
+        </div>
+      )}
       <h2>Année par année</h2>
-      <div>
-        {lignes.map((l) => {
-          const Balise = l.onOuvrir ? 'button' : 'div'
-          return (
-            <Balise key={l.id} className="ligne ligne--haute" {...(l.onOuvrir && { type: 'button', onClick: l.onOuvrir })}>
-              {trait(l.gagnants[0])}
-              <span className="ligne__libelle"><b>{l.nom} : {l.gagnants.length ? enumerer(l.gagnants.map(nom)) : 'personne'}</b>{l.texte && <small className="discret">{l.texte}</small>}</span>
-              {l.onOuvrir && <span className="lien">{l.action}</span>}
-            </Balise>
-          )
+      <div className="frise">
+        {onAjouter && <button type="button" className="frise__annee frise__annee--plus" onClick={onAjouter}><b className="gros" aria-hidden="true">+</b><span>Année passée</span></button>}
+        {lignes.flatMap((l) => {
+          const deplie = ouverte === l.id
+          const noms = l.gagnants.length ? enumerer(l.gagnants.map(nom)) : 'Personne'
+          return [
+            <button key={l.id} type="button" className="frise__annee" style={{ background: fondCamp(l.gagnants.map((id) => joueurDe(groupe, id))) }}
+              aria-expanded={l.onOuvrir ? undefined : deplie} onClick={l.onOuvrir ?? (() => setOuverte(deplie ? null : l.id))}>
+              <b className="gros">{l.nom}</b><span>{noms}</span>
+            </button>,
+            !l.onOuvrir && deplie && (
+              <div key={`${l.id}-detail`} ref={montrer} className="frise__detail">
+                <p><b>{l.nom} : {noms}</b>{l.texte && <small className="discret">{l.texte}</small>}</p>
+                {l.onCorriger && <Btn onClick={l.onCorriger}>Corriger</Btn>}
+              </div>
+            ),
+          ]
         })}
       </div>
     </section>
