@@ -64,7 +64,9 @@ export function PageMoi({ app }) {
 
             <h2>Tes objectifs {annee}</h2>
             <Annuels app={app} liste={annuels} />
-            <Btn onClick={() => allerA('annee', { annee })}>{annuels.length ? 'Voir ceux de la bande' : 'Fixer mes objectifs'}</Btn>
+            {annuels.length === 0 && <p className="discret">Rien encore. À quoi tu t’engages ?</p>}
+            {!groupe.archive_le && <Btn variante="primaire" onClick={() => allerA('fixer', { annee })}>Fixer un objectif</Btn>}
+            <Btn onClick={() => allerA('annee', { annee })}>Voir ceux de la bande</Btn>
 
             <h2>Tes chiffres</h2>
             <Chiffres bilan={bilan} />

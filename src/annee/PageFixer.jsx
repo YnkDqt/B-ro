@@ -14,7 +14,7 @@ const PARTAGES = [{ id: true, nom: 'La bande' }, { id: false, nom: 'Juste moi' }
 
 /** Se fixer un objectif pour l'année. params : annee, et cle (cleRecord) si l'on vient d'un record perso. */
 export function PageFixer({ app, params }) {
-  const { groupe, userId, donnees, allerA, retour, recharger } = app
+  const { groupe, userId, donnees, retour, recharger } = app
   const { annee } = params
   const { persos } = useMoi(app)
   const [genre, setGenre] = useState('marque')
@@ -24,7 +24,7 @@ export function PageFixer({ app, params }) {
   const [total, setTotal] = useState('')
   const [suffixe, setSuffixe] = useState('')
   const [partage, setPartage] = useState(true)
-  const { agir, erreur, setErreur, occupe } = useAction(() => { recharger(); allerA('annee', { annee }) })
+  const { agir, erreur, setErreur, occupe } = useAction(() => { recharger(); retour() })
   const avec = (changer) => (v) => { setErreur(null); changer(v) }
 
   // Records du groupe et idées, puis mes records d'ailleurs.
