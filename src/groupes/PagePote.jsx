@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { Annuels } from '../annee/Annuels.jsx'
 import { anneeActive, dansGroupe } from '../annee/regles.js'
 import { EspacePote } from '../moi/EspacePote.jsx'
+import { enTemps } from '../jeux/catalogue.js'
 import { ilYA } from '../noyau/temps.js'
 import { DetailResultat } from '../resultats/DetailResultat.jsx'
-import { duelContre, titreDuel } from '../resultats/phrases.js'
+import { duelContre, texteScore, titreDuel } from '../resultats/phrases.js'
 import { campsDe } from '../resultats/regles.js'
 import { titresDe } from '../titres/titres.js'
 import { Btn, Empty } from '../ui/atomes.jsx'
@@ -52,7 +53,7 @@ export function PagePote({ app, params }) {
           {matchs.slice(0, 10).map(({ r, mien, sien }) => (
             <button key={r.id} type="button" className="ligne" onClick={() => setOuvert(r)}>
               <span className="ligne__libelle"><b>{groupe.disciplines.find((d) => d.id === r.discipline_id)?.nom}</b> <span className="discret">{ilYA(r.joue_le)}{r.statut !== 'confirme' && ', à confirmer'}</span></span>
-              <b>{mien.rang === sien.rang ? 'Égalité' : mien.rang < sien.rang ? 'Gagné' : 'Perdu'}{mien.score !== null && sien.score !== null && ` ${mien.score} à ${sien.score}`}</b>
+              <b>{mien.rang === sien.rang ? 'Égalité' : mien.rang < sien.rang ? 'Gagné' : 'Perdu'} {texteScore(mien.score, sien.score, enTemps(groupe.disciplines.find((d) => d.id === r.discipline_id)))}</b>
             </button>
           ))}
         </div>

@@ -79,7 +79,7 @@ Pas de connecteur MCP ni d'IA en V1.
 23. Refus (31/12/2026) : quand un pote refuse une marque, elle ne prend pas le record du groupe, mais reste dans les records perso de la personne. Elle peut la garder pour elle (01/01/2027) : le groupe ne la voit plus.
 24. Profils (01/01/2027) : avant de dire « c'est moi », on voit ce que le profil contient ; un seul profil repris par compte et par groupe ; seul qui a créé le groupe peut séparer un compte d'un profil pris par erreur.
 25. Un record perso n'attend personne ; seul le record du groupe se valide. On coche les groupes où il va (01/01/2027).
-26. Jeux (01/01/2027) : une grande bibliothèque par thèmes (Cartes et société en premier, puis Au bar, Dehors, Raquettes, Console, En ligne), beaucoup de jeux visibles à la fois pour se laisser tenter.
+26. Jeux (01/01/2027) : une grande bibliothèque par thèmes (Cartes et société en premier, puis Au bar, Dehors, Concours, Raquettes, Console, En ligne), beaucoup de jeux visibles à la fois pour se laisser tenter.
 27. Ambiance (01/01/2027) : on annonce « Je vais le battre » avec une date limite ; l'enjeu d'une partie se choisit avant (chambres, addition, gage surprise dans la liste du groupe), sans argent géré par l'app ; une image à partager part du téléphone de la personne, sans la photo par défaut, jamais de lien public.
 28. Titres (01/01/2027) : champion du monde par jeu, façon ceinture (il passe à qui bat le tenant), co-champions à égalité, sans effet sur les points.
 29. Tournois (01/01/2027) : seul ou en équipes ; tableau, championnat, ou championnat puis tableau ; tirage au hasard ou selon le classement. Ses matchs comptent comme les autres.

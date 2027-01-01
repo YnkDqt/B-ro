@@ -12,6 +12,8 @@ const manches = (nom, fixe, options = [], camps = 'solo') => ({ id: fixe.calcul 
 /** Décompte de fin de partie, ligne par ligne : chaque manche porte un nom. */
 const decompte = (...lignes) => manches('Le décompte final', { lignes, tours: lignes.length })
 const echanges = (nom, fixe, options) => ({ id: 'points', nom, moteur: 'echanges', camps: 'deux', fixe, options })
+/** Une course. allure : ce que l'app calcule avec la distance (src/parties/course.js) ; null, sans parcours. */
+const course = (allure, camps = 'solo') => ({ id: 'chrono', nom: 'Au chrono', moteur: 'chrono', camps, fixe: { allure }, options: [] })
 const raquette = { id: 'tennis', nom: 'Sets et jeux', moteur: 'tennis', camps: 'deux', fixe: {}, options: [o('manches', 'Sets gagnants', [[2, '2'], [1, '1'], [3, '3']]), o('egalite', 'À 40 partout', [['avantage', 'Avantage'], ['or', 'Point décisif']])] }
 
 /** Pour tout jeu que l'app ne connaît pas. */
@@ -64,6 +66,18 @@ export const COMPTEURS = {
   smash: [manches('Victoires', {}, [cible('On gagne à', 3, 1, 5)])],
   streetfighter: [echanges('Combat par combat', {}, [cible('Combats gagnants', 2, 1, 3, 5)])],
   rocketleague: [echanges('But par but', {}, [cible('On s’arrête à', 0, 3, 5)])],
+  course: [course('km')],
+  relais: [course('km', 'deux')],
+  velo: [course('kmh')],
+  natation: [course('100m')],
+  orientation: [course('km', 'choix')],
+  kahoot: [decompte('Points du Kahoot')],
+  quiz: [manches('Points par manche', {}, [cible('On gagne à', 0, 10, 20, 50)], 'choix')],
+  blindtest: [manches('Points par manche', {}, [cible('On gagne à', 0, 10, 20, 50)], 'choix')],
+  gouts: [manches('Bonnes réponses par manche', {}, [o('tours', 'Nombre de manches', [[0, 'Sans limite'], [1, '1'], [2, '2'], [3, '3']])], 'choix')],
+  jeudepiste: [course(null, 'choix')],
+  cuisine: [decompte('Goût', 'Présentation', 'Originalité')],
+  karaoke: [manches('Notes par chanson', {}, [o('tours', 'Nombre de chansons', [[0, 'Sans limite'], [1, '1'], [3, '3'], [5, '5']])], 'choix')],
   foot: [echanges('But par but', {}, [gagnantes(1, 2)])],
 }
 

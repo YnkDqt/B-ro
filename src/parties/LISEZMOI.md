@@ -2,6 +2,7 @@
 Compter une partie en direct. `PageCompter` (façon de compter, joueurs, options), `PagePartie` (le compteur, les règles, la fin), `CartePartie` (reprendre), `saisies/` (un écran par moteur).
 Une partie est une liste de coups rejouée par un moteur pur (`moteurs/`, testés) : annuler, c'est enlever le dernier coup. Format : `{ jeu, nom, compteur, moteur, options, camps, coups }`, dans `parties.etat` (14_parties.sql).
 Fléchettes : un coup = une fléchette `{ d: [valeur, multiplicateur] }`, saisie par `saisies/Fleches`. Les anciennes parties, une volée par coup, se rejouent toujours.
+Courses (moteur `chrono`) : Départ puis un nom à chaque arrivée, ou le temps lu sur une montre ; un temps se corrige même après la fin. `course.js` (pur, testé) : parcours facultatif (`etat.parcours` : lieu, km, D+), allure ou vitesse, écart. Le score enregistré est en secondes, `src/resultats/scores.js` l'écrit partout.
 Revoir un match : `deroule.js` (pur, testé) relit les coups d'une partie finie (`parties.resultat_id`) et `Deroule` les affiche dans le détail du match. Un match noté à la main n'a que son score.
 Voix (501, 301, cricket), en anglais, sur le téléphone qui saisit :
 - `phrases.js` (pur, testé) : tout ce qu'elle sait dire, un identifiant par phrase = un fichier dans `public/voix/{homme,femme}`. En ajouter une : à la fin de sa liste, puis refabriquer les sons (`scripts/voix`).

@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { ELO_DEPART, moyenne, texteDelta, variationsElo } from '../classements/elo.js'
 import { AjoutRapide } from '../groupes/AjoutRapide.jsx'
 import { enumerer, joueursActifs, nommer } from '../groupes/joueurs.js'
-import { tousLesJeux } from '../jeux/catalogue.js'
+import { enTemps, tousLesJeux } from '../jeux/catalogue.js'
 import { jeuEnBase } from '../jeux/jeuEnBase.js'
 import { corrigerResultat, saisirResultat } from '../noyau/base-resultats.js'
 import { messageErreur } from '../noyau/erreurs.js'
 import { dateChoisie, dateCorrigee, erreurJour, jourLocal } from '../noyau/temps.js'
+import { lireTemps, tempsTape } from '../records/valeurs.js'
 import { Btn, Choix, Erreur, Field, PageTitle, Question } from '../ui/atomes.jsx'
 import { Puces } from '../ui/joueur.jsx'
 import { chacunPourSoi } from './jeux.js'
@@ -14,6 +15,7 @@ import { OrdreArrivee } from './OrdreArrivee.jsx'
 import { bravoMatch, cotesDe, revancheDe } from './phrases.js'
 import { campsDepuisPlaces, erreurPlaces, placesDe } from './places.js'
 import { construireCamps, erreurSaisie } from './regles.js'
+import { ecrireScore, tempsMelanges } from './scores.js'
 
 const AUTRE = 'autre'
 const chiffres = (t, n = 5) => t.replace(/\D/g, '').slice(0, n)
@@ -23,9 +25,10 @@ function depart({ resultat, params, moi, jeux, resultats }) {
   if (resultat) {
     const { nul, a, b } = cotesDe(resultat)
     const ordre = resultat.camps.length > 2
+    const ecrit = (score) => String(ecrireScore(score, enTemps(jeux.find((j) => j.id === resultat.discipline_id))) ?? '')
     return {
       jeuId: resultat.discipline_id, ordre, nul: nul && !ordre, a: ordre ? [] : a.joueurs, b: ordre ? [] : b.joueurs,
-      scores: [a.score ?? '', b.score ?? ''].map(String), places: ordre ? placesDe(resultat).sort((x, y) => x.place - y.place) : [],
+      scores: [a.score, b.score].map(ecrit), places: ordre ? placesDe(resultat).sort((x, y) => x.place - y.place).map((p) => ({ ...p, temps: ecrit(p.score) })) : [],
     }
   }
   const jeu = jeux.find((j) => j.id === params.jeu) ?? jeux[0]
@@ -54,6 +57,7 @@ export function PageMatch({ app, params }) {
   const joueurs = joueursActifs(groupe, moi.id)
   const nom = nommer(groupe, moi.id)
   const jeu = jeux.find((j) => j.id === s.jeuId)
+  const temps = enTemps(jeu)
   const equipes = [s.a, s.b]
   const eloDe = (id) => Number(donnees.elo.find((e) => e.joueur_id === id && e.discipline_id === s.jeuId)?.valeur ?? ELO_DEPART)
   const valide = !erreurSaisie({ equipes, gagnant: s.nul ? 'egalite' : 0 })
@@ -63,22 +67,27 @@ export function PageMatch({ app, params }) {
     const j = jeux.find((x) => x.id === id)
     maj({ jeuId: id, scores: [String(j?.score_victoire ?? ''), ''], ordre: j ? chacunPourSoi(j, donnees.resultats) : false })
   }
+  const saisir = temps ? tempsTape : (t) => chiffres(t)
   const basculer = (camp) => (id) => maj({ [camp]: s[camp].includes(id) ? s[camp].filter((x) => x !== id) : [...s[camp], id] })
 
   async function enregistrer() {
     const msg = (s.ordre ? erreurPlaces(s.places) : erreurSaisie({ equipes, gagnant: s.nul ? 'egalite' : 0 })) ?? erreurJour(jour)
     if (msg) return setErreur(msg)
-    const scores = s.nul ? [] : s.scores.map((x) => (x === '' ? null : Number(x)))
-    if (scores[0] !== null && scores[1] !== null && scores[1] > scores[0]) return setErreur('Le score des gagnants est plus petit que celui des perdants.')
+    const lire = temps ? lireTemps : Number
+    const illisible = temps && (s.ordre ? s.places.map((p) => p.temps) : s.nul ? [] : s.scores).some((x) => x && !lireTemps(x))
+    if (illisible) return setErreur('Un des temps n’existe pas : pas plus de 59 secondes.')
+    const scores = s.nul ? [] : s.scores.map((x) => (x === '' ? null : lire(x)))
+    const camps = s.ordre ? campsDepuisPlaces(temps ? s.places.map((p) => ({ ...p, score: p.temps ? lireTemps(p.temps) : null })) : s.places) : construireCamps({ equipes, gagnant: s.nul ? 'egalite' : 0, scores })
+    if (temps && tempsMelanges(camps)) return setErreur('Quelqu’un a un meilleur temps que celui classé devant lui.')
+    if (!temps && scores[0] !== null && scores[1] !== null && scores[1] > scores[0]) return setErreur('Le score des gagnants est plus petit que celui des perdants.')
     setOccupe(true)
     const { id: jeuId, message } = await jeuEnBase(groupe, jeu ?? { nom: nomJeu, idee: true })
     if (message) { setOccupe(false); return setErreur(message) }
-    const camps = s.ordre ? campsDepuisPlaces(s.places) : construireCamps({ equipes, gagnant: s.nul ? 'egalite' : 0, scores })
     const { data: id, erreur: err } = await (resultat ? corrigerResultat(resultat.id, camps, jeuId, dateCorrigee(jour, resultat.joue_le)) : saisirResultat(groupe.id, jeuId, camps, dateChoisie(jour)))
     setOccupe(false)
     if (err) return setErreur(messageErreur(err))
     recharger()
-    allerA('bravo', bravoMatch({ resultatId: resultat?.id ?? id, camps, jeu: jeu?.nom ?? nomJeu.trim(), jeuId, groupe, moiId: moi.id, revanche: resultat ? undefined : revancheDe(jeuId, camps) }))
+    allerA('bravo', bravoMatch({ resultatId: resultat?.id ?? id, camps, temps, jeu: jeu?.nom ?? nomJeu.trim(), jeuId, groupe, moiId: moi.id, revanche: resultat ? undefined : revancheDe(jeuId, camps) }))
   }
 
   return (
@@ -90,7 +99,7 @@ export function PageMatch({ app, params }) {
       </Question>
 
       {s.ordre ? (
-        <OrdreArrivee joueurs={joueurs} places={s.places} onChange={(places) => maj({ places })} />
+        <OrdreArrivee joueurs={joueurs} places={s.places} temps={temps} onChange={(places) => maj({ places })} />
       ) : (
         <>
           <Question titre={s.nul ? 'Premier camp' : 'Qui a gagné ?'}>
@@ -101,8 +110,8 @@ export function PageMatch({ app, params }) {
           </Question>
           {!s.nul && (
             <div className="duo">
-              <Field libelle="Score gagnant" inputMode="numeric" placeholder="facultatif" value={s.scores[0]} onChange={(e) => maj({ scores: [chiffres(e.target.value), s.scores[1]] })} />
-              <Field libelle="Score perdant" inputMode="numeric" placeholder="facultatif" value={s.scores[1]} onChange={(e) => maj({ scores: [s.scores[0], chiffres(e.target.value)] })} />
+              <Field libelle={temps ? 'Temps gagnant' : 'Score gagnant'} inputMode="numeric" placeholder="facultatif" value={s.scores[0]} onChange={(e) => maj({ scores: [saisir(e.target.value), s.scores[1]] })} />
+              <Field libelle={temps ? 'Temps perdant' : 'Score perdant'} inputMode="numeric" placeholder="facultatif" value={s.scores[1]} onChange={(e) => maj({ scores: [s.scores[0], saisir(e.target.value)] })} />
             </div>
           )}
         </>

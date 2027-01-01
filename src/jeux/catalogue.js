@@ -49,6 +49,11 @@ export const JEUX = [
   jeu('beerpong', 'Beer pong', 'Au bar', ['bière-pong']),
   jeu('airhockey', 'Air hockey', 'Au bar', ['air-hockey']),
   jeu('brasdefer', 'Bras de fer', 'Au bar'),
+  jeu('course', 'Course', 'Dehors', ['course a pied', 'running', 'footing', 'trail', 'marathon', 'semi-marathon']),
+  jeu('relais', 'Course de relais', 'Dehors', ['relais']),
+  jeu('velo', 'Course à vélo', 'Dehors', ['velo', 'vtt', 'cyclisme']),
+  jeu('natation', 'Natation', 'Dehors', ['nage', 'course de natation']),
+  jeu('orientation', 'Course d’orientation', 'Dehors', ['course d\'orientation', 'orientation']),
   jeu('petanque', 'Pétanque', 'Dehors', ['boules']),
   jeu('molkky', 'Mölkky', 'Dehors', ['molky', 'mollky']),
   jeu('minigolf', 'Mini-golf', 'Dehors', ['minigolf', 'mini golf']),
@@ -77,6 +82,13 @@ export const JEUX = [
   jeu('wiisports', 'Wii Sports', 'Console'),
   jeu('tetris', 'Tetris', 'Console'),
   jeu('overcooked', 'Overcooked', 'Console'),
+  jeu('kahoot', 'Kahoot', 'Concours', ['kahoot!', 'kahoot !']),
+  jeu('quiz', 'Quiz maison', 'Concours', ['quiz', 'quizz']),
+  jeu('blindtest', 'Blind test', 'Concours', ['blindtest', 'blind-test']),
+  jeu('gouts', 'Goûts et odeurs', 'Concours', ['gouts', 'odeurs', 'degustation a l\'aveugle']),
+  jeu('jeudepiste', 'Jeu de piste', 'Concours', ['chasse au tresor', 'rallye']),
+  jeu('cuisine', 'Concours de cuisine', 'Concours', ['top chef', 'un diner presque parfait']),
+  jeu('karaoke', 'Karaoké', 'Concours'),
   jeu('cde', 'Championnat des Étoiles', 'En ligne', ['le championnat des etoiles', 'cde']),
   jeu('mpp', 'Mon Petit Prono', 'En ligne', ['mpp', 'monpetitprono']),
   jeu('mpg', 'Mon Petit Gazon', 'En ligne', ['mpg', 'monpetitgazon']),
@@ -94,7 +106,8 @@ export const JEUX = [
 /** Les thèmes de la bibliothèque, dans l'ordre, et leur couleur (une clé de ui/couleurs.js). « Autres » : les jeux écrits par le groupe. */
 export const THEMES = [
   { nom: 'Cartes et société', couleur: 'violet' }, { nom: 'Au bar', couleur: 'jaune' }, { nom: 'Dehors', couleur: 'vert' },
-  { nom: 'Raquettes', couleur: 'bleu' }, { nom: 'Console', couleur: 'rose' }, { nom: 'En ligne', couleur: 'corail' }, { nom: 'Autres', couleur: 'turquoise' },
+  { nom: 'Concours', couleur: 'citron' }, { nom: 'Raquettes', couleur: 'bleu' },
+  { nom: 'Console', couleur: 'rose' }, { nom: 'En ligne', couleur: 'corail' }, { nom: 'Autres', couleur: 'turquoise' },
 ]
 
 /** Jeux rangés par thème, ceux du groupe d'abord : [{ nom, couleur, jeux }], sans thème vide. */
@@ -107,7 +120,15 @@ export const modeleDe = (discipline) =>
 /** Un jeu qui dure une saison ou une compétition, ailleurs (pronos, équipe de rêve) : ici, on n'en note que le classement. */
 export const surUneSaison = (jeu) => modeleDe(jeu)?.minutes === 'saison'
 
-export const compteursDe = (modele) => [...(modele?.compteurs ?? []), ...COMPTEURS_LIBRES.filter((c) => !modele?.compteurs.length || c.moteur !== modele.compteurs[0].moteur)]
+/** Une course : le score est un temps, le plus court gagne. */
+export const enTemps = (jeu) => Boolean(jeu) && modeleDe(jeu)?.compteurs[0]?.moteur === 'chrono'
+
+/** Ses compteurs, puis les libres (jamais pour une course : des points s'y liraient comme un temps). */
+export function compteursDe(modele) {
+  const siens = modele?.compteurs ?? []
+  if (siens[0]?.moteur === 'chrono') return siens
+  return [...siens, ...COMPTEURS_LIBRES.filter((c) => c.moteur !== siens[0]?.moteur)]
+}
 
 /** Jeux du groupe (dernier joué d'abord), puis ceux que l'app connaît et que le groupe n'a pas encore. idee : pas encore en base. */
 export function tousLesJeux(disciplines, resultats) {

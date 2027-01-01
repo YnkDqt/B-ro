@@ -2,6 +2,7 @@
 import { enumerer, joueurDe, joueurDuCompte } from '../groupes/joueurs.js'
 import { texteRang } from './places.js'
 import { campsDe } from './regles.js'
+import { ecrireScore } from './scores.js'
 
 /** Les deux côtés d'une bande de match : vainqueurs, puis tous les autres. Égalité à deux camps : un camp de chaque côté. */
 export function cotesDe(resultat) {
@@ -18,18 +19,22 @@ export function cotesDe(resultat) {
   }
 }
 
-/** « 1. Toi et Léo, 3. Karim, 4. Roro » dès trois camps (ex æquo ensemble), sinon null. */
-export function ordreArrivee(resultat, nom) {
+/** « 1. Toi et Léo, 3. Karim, 4. Roro » dès trois camps (ex æquo ensemble), avec les temps d'une course, sinon null. */
+export function ordreArrivee(resultat, nom, temps = false) {
   const camps = campsDe(resultat)
   if (camps.length < 3) return null
   const rangs = [...new Set(camps.map((c) => c.rang))].sort((x, y) => x - y)
-  return rangs.map((r) => `${r}. ${enumerer(camps.filter((c) => c.rang === r).flatMap((c) => c.joueurs).map(nom))}`).join(', ')
+  return rangs.map((r) => {
+    const ici = camps.filter((c) => c.rang === r)
+    return `${r}. ${enumerer(ici.flatMap((c) => c.joueurs).map(nom))}${temps && ici[0].score !== null ? ` en\u00a0${ecrireScore(ici[0].score, true)}` : ''}`
+  }).join(', ')
 }
 
-const texteScore = (a, b) => (a !== null && b !== null ? ` ${a} à ${b}` : '')
+/** « 11 à 8 », ou '' s'il en manque un. */
+export const texteScore = (a, b, temps) => (a !== null && b !== null ? `${ecrireScore(a, temps)} à ${ecrireScore(b, temps)}` : '')
 
 /** « tu as perdu 11 à 8 contre Mehdi » ; nom : fonction identifiant → nom. */
-export function phrasePour(resultat, moiId, nom) {
+export function phrasePour(resultat, moiId, nom, temps = false) {
   const camps = campsDe(resultat)
   const mien = camps.find((c) => c.joueurs.includes(moiId))
   if (camps.length > 2) {
@@ -40,7 +45,7 @@ export function phrasePour(resultat, moiId, nom) {
   if (mien.rang === autre.rang) return `vous avez fait égalité ${contre}`
   const sujet = mien.joueurs.length > 1 ? `${enumerer([...mien.joueurs.filter((j) => j !== moiId).map(nom), 'toi'])}, vous avez` : 'tu as'
   const [verbe, haut, bas] = mien.rang < autre.rang ? ['gagné', mien, autre] : ['perdu', autre, mien]
-  return `${sujet} ${verbe}${texteScore(haut.score, bas.score)} ${contre}`
+  return [sujet, verbe, texteScore(haut.score, bas.score, temps), contre].filter(Boolean).join(' ')
 }
 
 /** Adversaires inscrits qui peuvent confirmer (même règle que confirmateurs_resultat en base). */
@@ -84,15 +89,15 @@ export function revancheDe(jeuId, camps) {
   return autres.length ? { page: 'compter', params: { jeu: jeuId, camps: [a, b, ...autres] } } : { page: 'match', params: { jeu: jeuId, a, b } }
 }
 
-/** Écran de réussite après un match noté ou compté. revanche : { partie } à rouvrir, ou { page, params }. resultatId : pour le titre, l'enjeu et la photo. */
-export function bravoMatch({ camps, jeu, jeuId, groupe, moiId, revanche, resultatId }) {
+/** Écran de réussite après un match noté ou compté. revanche : { partie } à rouvrir, ou { page, params }. resultatId : pour le titre, l'enjeu et la photo. temps : une course, on montre le temps du premier. */
+export function bravoMatch({ camps, jeu, jeuId, groupe, moiId, revanche, resultatId, temps = false }) {
   const gagnants = camps.filter((c) => c.rang === 1).flatMap((c) => c.joueurs)
   const nul = camps.every((c) => c.rang === 1)
   const qui = attendus(camps.map((c) => c.joueurs), groupe.joueurs, moiId)
   const [haut, bas] = [...camps].sort((a, b) => a.rang - b.rang)
   const complet = camps.length === 2 && !nul && haut.score !== null && bas.score !== null
   return {
-    joueurId: gagnants[0], sur: jeu, gros: nul ? 'Égalité' : complet ? `${haut.score}/${bas.score}` : joueurDe(groupe, gagnants[0]).nom,
+    joueurId: gagnants[0], sur: jeu, gros: nul ? 'Égalité' : temps && haut.score !== null ? ecrireScore(haut.score, true) : complet ? `${haut.score}/${bas.score}` : joueurDe(groupe, gagnants[0]).nom,
     titre: nul ? 'Personne ne lâche rien.' : `Victoire de ${enumerer(gagnants.map((id) => joueurDe(groupe, id).nom))}`,
     texte: qui.length ? `${enumerer(qui.map((j) => j.nom))} ${qui.length > 1 ? 'peuvent' : 'peut'} confirmer, et ça compte.` : 'Personne en face n’a de compte : ça compte tout de suite.',
     mot: 'Voir le classement', vers: 'classement', versParams: { jeu: jeuId }, revanche, resultatId,

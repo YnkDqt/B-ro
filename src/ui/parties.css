@@ -31,6 +31,17 @@
 .touche--double { grid-column: span 2; }
 .touche--large { grid-column: 1 / -1; }
 
+/* Une course : le chrono, ceux qui courent encore, les temps. */
+.chrono { font-size: 96px; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
+.chrono__depart { min-height: 120px; font-size: 40px; }
+.coureur { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--e2); }
+.coureur .touche { min-height: 72px; overflow-wrap: anywhere; }
+.coureur__nom { border-left: 8px solid var(--j); padding: var(--e2) var(--e3); font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.partie .ligne .gros { font-size: 32px; }
+.bande__corps--temps .bande__camp .gros { font-size: 32px; }
+.arrivee:has(.arrivee__temps) { flex-wrap: wrap; padding: var(--e2) var(--e3); }
+.arrivee .arrivee__temps { flex: 1 0 100%; color: var(--text); }
+
 /* Deux camps face à face, séparés par la barre du logo. */
 .face { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; background: var(--orange); margin: 0 calc(-1 * var(--e4)); min-height: 46vh; }
 .face__camp { background: var(--j); color: var(--encre); padding: var(--e4); display: flex; flex-direction: column; gap: var(--e2); min-width: 0; touch-action: manipulation; user-select: none; }

@@ -1,6 +1,7 @@
 // Lecture d'une partie enregistrée. Pur et testé.
 import { enumerer, nommer } from '../groupes/joueurs.js'
-import { rejouer } from './moteurs/index.js'
+import { ecrireScore } from '../resultats/scores.js'
+import { rejouer, scoresDe } from './moteurs/index.js'
 
 /** Points affichés pour chaque camp, selon le compteur : ce qu'il reste au 501, les sets et les jeux au tennis… */
 export function pointsAffiches(partie, etat = rejouer(partie)) {
@@ -9,6 +10,7 @@ export function pointsAffiches(partie, etat = rejouer(partie)) {
     case 'echanges': return etat.fini ? etat.manches.map((m, i) => (partie.options.manches > 1 ? m : etat.sets.at(-1)[i])) : etat.points
     case 'tennis': return etat.fini ? etat.manches : etat.jeux
     case 'manches': return etat.totaux
+    case 'chrono': return scoresDe(partie, etat).map((s, i) => (etat.camps[i].abandon ? 'Abandon' : ecrireScore(s, true) ?? ''))
     default: return null
   }
 }
@@ -28,5 +30,6 @@ export function erreurDepart(compteur, camps) {
 }
 
 const PAUSE_MS = 30 * 60 * 1000
-/** En pause : sans nouveau point depuis une demi-heure, ou avec un mot ou une photo dessus. partie : la ligne en base. */
-export const enPause = (partie, maintenant = new Date()) => partie.notes_partie.length > 0 || maintenant - new Date(partie.maj_le) > PAUSE_MS
+const COURSE_MS = 24 * 60 * 60 * 1000
+/** En pause : sans nouveau point depuis une demi-heure (un jour pour une course : on attend les arrivées), ou avec un mot ou une photo dessus. partie : la ligne en base. */
+export const enPause = (partie, maintenant = new Date()) => partie.notes_partie.length > 0 || maintenant - new Date(partie.maj_le) > (partie.etat.moteur === 'chrono' ? COURSE_MS : PAUSE_MS)

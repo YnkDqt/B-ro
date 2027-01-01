@@ -18,6 +18,20 @@ function tempsSaisi({ h, m, s }) {
   const total = parties.reduce((somme, [t, poids]) => somme + Number(t.trim().replace(',', '.')) * poids, 0)
   return total > 0 ? Math.round(total * 1000) / 1000 : null
 }
+
+/** Un temps tapé chiffre par chiffre, comme sur un minuteur : « 5230 » → « 52:30 », « 10233 » → « 1:02:33 ». */
+export function tempsTape(texte) {
+  const c = texte.replace(/\D/g, '').replace(/^0+/, '').slice(0, 6)
+  if (!c) return ''
+  const [s, m, h] = [c.slice(-2), c.slice(-4, -2), c.slice(0, -4)]
+  return h ? `${h}:${m}:${s}` : `${m || '0'}:${s.padStart(2, '0')}`
+}
+
+/** « 52:30 », « 1:02:33 » → secondes, ou null si c'est vide ou impossible (52:80). */
+export function lireTemps(texte) {
+  const [s, m = 0, h = 0] = texte.split(':').map(Number).reverse()
+  return s > 59 || (h && m > 59) ? null : h * 3600 + m * 60 + s || null
+}
 const rempli = (t) => String(t ?? '').trim() !== ''
 
 /**

@@ -49,6 +49,11 @@ export const FICHES = {
   airhockey: f(2, 2, 5, ['Chacun son camp, on ne passe pas la ligne du milieu.', 'Qui encaisse récupère le palet.', 'On joue souvent en 7.'], 'Mettre le palet dans le but d’en face.'),
   brasdefer: f(2, 2, 2, ['Coudes sur la table, mains serrées, épaules droites.', 'Au signal, on pousse. Le coude ne décolle pas.', 'En deux manches gagnantes, puis l’autre bras pour la revanche.'], 'Coucher la main de l’autre.'),
   // Dehors
+  course: f(2, 8, null, ['Choisissez un parcours, et vérifiez que tout le monde le connaît.', 'Tout le monde part en même temps, ou chacun note sa montre.', 'Le temps le plus court gagne.'], 'Arriver avant les autres.'),
+  relais: f(4, 12, null, ['Deux équipes, et un ordre de passage dans chacune.', 'Le suivant part quand il a le témoin, ou qu’on lui tape dans la main.', 'Le temps s’arrête au dernier relayeur.'], 'Faire passer le témoin jusqu’au bout avant l’autre équipe.'),
+  velo: f(2, 8, null, ['Choisissez un parcours, et respectez le code de la route.', 'Partez ensemble, ou l’un après l’autre avec sa montre.', 'Le temps le plus court gagne. Le casque est obligatoire entre nous.'], 'Boucler le parcours avant les autres.'),
+  natation: f(2, 8, null, ['Fixez la distance et la nage.', 'Départ au même signal. On touche le bord à chaque longueur.', 'Le temps le plus court gagne. Jamais seul en eau libre.'], 'Nager la distance le plus vite.'),
+  orientation: f(2, 16, null, ['Cachez des balises et donnez la même carte à tous.', 'Retrouve-les dans l’ordre, et garde une preuve de chacune : une photo suffit.', 'Une balise oubliée : ton temps ne compte pas.'], 'Trouver toutes les balises et revenir le premier.'),
   petanque: f(2, 6, 45, ['Lance le cochonnet entre 6 et 10 m.', 'L’équipe la plus loin rejoue.', 'Un point par boule mieux placée. Premier à 13.']),
   molkky: f(2, 8, 30, ['Une seule quille tombée : son numéro. Plusieurs : leur nombre.', 'Il faut 50 pile. Au-dessus, tu redescends à 25.', 'Trois lancers ratés de suite : tu sors.']),
   minigolf: f(1, 6, 60, ['Chacun joue sa balle jusqu’au trou.', 'On note le nombre de coups, piste par piste.', 'Le plus petit total gagne.']),
@@ -60,6 +65,14 @@ export const FICHES = {
   cornhole: f(2, 4, 20, ['Quatre sacs par équipe à chaque manche.', 'Dans le trou : 3 points. Sur la planche : 1 point.', 'Seule la différence compte. Premier à 21.'], 'Lancer ses sacs dans le trou de la planche.'),
   croquet: f(2, 6, 45, ['Un coup de maillet par tour.', 'Passer un arceau te donne un coup de plus.', 'Tous les arceaux dans l’ordre, puis le piquet.'], 'Finir le parcours d’arceaux avant les autres.'),
   tiralacorde: f(4, 16, 5, ['Deux équipes de poids proches, un repère au milieu de la corde.', 'Au signal, tout le monde tire. On ne s’enroule pas la corde autour des mains.', 'En deux manches gagnantes.'], 'Tirer l’équipe d’en face de l’autre côté de la ligne.'),
+  // Concours
+  kahoot: f(2, 100, 15, ['L’un de vous lance le quiz sur Kahoot, les autres entrent le code.', 'Réponds juste, et vite : la vitesse compte aussi.', 'À la fin, recopie ici les points de chacun.'], 'Avoir le plus de points à la fin du quiz.'),
+  quiz: f(2, 30, 30, ['L’un de vous pose les questions, et ne joue pas.', 'Écrivez vos réponses, ou levez la main : choisissez avant de commencer.', 'On note les points à chaque manche.'], 'Répondre juste plus souvent que les autres.'),
+  blindtest: f(2, 30, 30, ['L’un de vous lance les morceaux, et ne joue pas.', 'Un point pour le titre, un point pour l’artiste.', 'Le premier à crier répond. Faux : la main passe aux autres.'], 'Reconnaître les morceaux avant les autres.'),
+  gouts: f(2, 20, 20, ['Les yeux bandés, chacun goûte ou sent la même chose.', 'Écris ta réponse sans rien dire. Demandez d’abord s’il y a des allergies.', 'Un point par bonne réponse.'], 'Reconnaître le plus de goûts et d’odeurs.'),
+  jeudepiste: f(2, 30, 90, ['Quelqu’un prépare les énigmes et les cache, sans jouer.', 'Chaque énigme résolue donne le lieu de la suivante.', 'Le premier arrivé au trésor gagne.'], 'Suivre les indices jusqu’au trésor avant les autres.'),
+  cuisine: f(2, 12, 120, ['Même plat ou même ingrédient pour tous, et une heure de fin.', 'On goûte sans savoir qui a fait quoi.', 'Chacun note le goût, la présentation et l’originalité. On additionne.'], 'Cuisiner le plat que la table préfère.'),
+  karaoke: f(2, 20, 60, ['Chacun choisit sa chanson, ou la tire au sort.', 'Les autres donnent une note sur 10.', 'Le plus gros total gagne. Chanter faux avec panache, ça compte.'], 'Mettre la salle dans sa poche.'),
   // Raquettes
   pingpong: f(2, 4, 15, ['Le service change tous les deux points.', 'Au service, la balle rebondit d’abord de ton côté.', 'Une manche se gagne en 11 points, avec deux d’écart.']),
   badminton: f(2, 4, 30, ['Le volant ne doit pas toucher le sol.', 'Le service part sous la taille, en diagonale.', 'Qui gagne le point sert.']),

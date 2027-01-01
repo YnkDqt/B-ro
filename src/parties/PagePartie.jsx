@@ -14,6 +14,7 @@ import { BoutonVoix } from './BoutonVoix.jsx'
 import { campsFinaux, rejouer } from './moteurs/index.js'
 import { nomsCamps } from './partie.js'
 import { SaisieBowling, SaisieMolkky } from './saisies/Lancers.jsx'
+import { SaisieChrono } from './saisies/Chrono.jsx'
 import { SaisieCricket } from './saisies/Cricket.jsx'
 import { SaisieEchanges } from './saisies/Echanges.jsx'
 import { SaisieManches } from './saisies/Manches.jsx'
@@ -24,7 +25,7 @@ import { useVoix } from './useVoix.js'
 
 const SAISIES = {
   x01: SaisieX01, cricket: SaisieCricket, echanges: SaisieEchanges, tennis: SaisieEchanges, manches: SaisieManches,
-  molkky: SaisieMolkky, yams: SaisieYams, bowling: SaisieBowling,
+  molkky: SaisieMolkky, yams: SaisieYams, bowling: SaisieBowling, chrono: SaisieChrono,
 }
 
 /** La partie en direct : le compteur du jeu, les règles sous la main, et le résultat au bout. params.id : la partie. */
@@ -32,13 +33,14 @@ export function PagePartie({ app, params }) {
   const { groupe, moi, allerA, recharger } = app
   const { partie, statut, alerte, erreur: erreurLecture, attente, jouer, annuler } = usePartie(params.id)
   const flechettes = partie?.moteur === 'x01' || partie?.moteur === 'cricket'
+  const course = partie?.moteur === 'chrono'
   const voix = useVoix(flechettes && statut === 'en_cours' && partie.coups.length === 0)
   const [modale, setModale] = useState(null)
   const etat = useMemo(() => (partie ? rejouer(partie) : null), [partie])
   const { agir, erreur, occupe } = useAction(({ camps, jeuId, resultatId }) => {
     recharger()
     const suite = partie.tournoi ? { mot: 'Voir le tournoi', vers: 'tableau', versParams: { id: partie.tournoi.id }, revanche: undefined } : {}
-    allerA('bravo', { ...bravoMatch({ resultatId, camps, jeu: partie.nom, jeuId, groupe, moiId: moi.id, revanche: { partie: { ...partie, jeu: { ...partie.jeu, id: jeuId, idee: false }, camps: inverser(partie.camps), coups: [] } } }), ...suite })
+    allerA('bravo', { ...bravoMatch({ resultatId, camps, temps: course, jeu: partie.nom, jeuId, groupe, moiId: moi.id, revanche: { partie: { ...partie, jeu: { ...partie.jeu, id: jeuId, idee: false }, camps: inverser(partie.camps), coups: [] } } }), ...suite })
   })
   const { agir: abandonner, erreur: erreurAbandon, occupe: abandonEnCours } = useAction(() => { recharger(); allerA('accueil') })
 
@@ -54,6 +56,8 @@ export function PagePartie({ app, params }) {
   const Saisie = SAISIES[partie.moteur]
   const finaux = campsFinaux(partie, etat)
   const gagnants = finaux.map((c, i) => (c.rang === 1 ? noms[i] : null)).filter(Boolean)
+
+  const notable = course ? finaux.some((c) => c.score !== null) : partie.coups.length > 0
 
   const lancer = (coup) => {
     jouer(coup)
@@ -96,7 +100,7 @@ export function PagePartie({ app, params }) {
           <Btn variante="primaire" disabled={occupe} onClick={() => agir(conclure())}>Enregistrer le résultat</Btn>
         </div>
       )}
-      {partie.coups.length > 0 && <Btn variante="lien" onClick={annuler}>{flechettes ? 'Annuler la dernière fléchette' : 'Annuler le dernier coup'}</Btn>}
+      {partie.coups.length > 0 && <Btn variante="lien" onClick={annuler}>{flechettes ? 'Annuler la dernière fléchette' : course ? 'Annuler la dernière touche' : 'Annuler le dernier coup'}</Btn>}
 
       <Modal ouvert={modale === 'regles'} titre={`Règles : ${partie.nom}`} onFermer={() => setModale(null)} actions={<Btn variante="primaire" onClick={() => setModale(null)}>On reprend</Btn>}>
         <Regles modele={modeleDe(discipline ?? partie.jeu)} maison={discipline?.regles} />
@@ -106,7 +110,7 @@ export function PagePartie({ app, params }) {
         <p className="discret">Tu peux aussi faire une pause : la partie t’attend sur l’accueil, avec un mot ou une photo du plateau si tu veux.</p>
         <Erreur>{erreur ?? erreurAbandon}</Erreur>
         <Btn onClick={() => { recharger(); allerA('pause', { id: params.id }) }}>Faire une pause</Btn>
-        {partie.coups.length > 0 && <Btn variante="primaire" disabled={occupe} onClick={() => agir(conclure())}>Enregistrer le score actuel</Btn>}
+        {notable && <Btn variante="primaire" disabled={occupe} onClick={() => agir(conclure())}>{course && !etat.fini ? 'Enregistrer, les autres ont abandonné' : 'Enregistrer le score actuel'}</Btn>}
         <Btn variante="danger" disabled={abandonEnCours} onClick={() => abandonner(quitter())}>Abandonner sans rien noter</Btn>
       </Modal>
     </div>

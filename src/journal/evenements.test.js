@@ -15,6 +15,10 @@ describe('journal', () => {
     expect(t(duo('m', 'l', 1, 0))).toBe('Un de plus pour toi')
     expect(t(match('x', '1', [[['k'], 1], [['l'], 2], [['m'], 3]]))).toBe('Tout le monde derrière Karim')
   })
+  it('ne lit pas le temps d’une course comme des points', () => {
+    const t = (a, b) => titreMatch(duo('m', 'l', a, b), [], nom, true)
+    expect([t(3150, 3155), t(3150, 9000)]).toEqual(['Au sprint pour toi', 'Un de plus pour toi'])
+  })
   it('repère les séries et les revanches', () => {
     const avant = [duo('m', 'k', 10, 8, '3'), duo('l', 'k', 10, 2, '2'), duo('m', 'l', 10, 8, '1')]
     expect(titreMatch(duo('m', 'l', 10, 8, '4'), avant, nom)).toBe('3 victoires d’affilée pour toi')

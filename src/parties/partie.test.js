@@ -26,6 +26,6 @@ describe('partie', () => {
 
 it('met en pause une partie laissée une demi-heure, ou avec un mot dessus', () => {
   const le = new Date('2027-01-01T12:00:00Z')
-  const p = (maj_le, notes_partie = []) => enPause({ maj_le, notes_partie }, le)
+  const p = (maj_le, notes_partie = []) => enPause({ maj_le, notes_partie, etat: { moteur: 'x01' } }, le)
   expect([p('2027-01-01T11:50:00Z'), p('2027-01-01T11:20:00Z'), p('2027-01-01T11:59:00Z', [{ id: 'n' }])]).toEqual([false, true, true])
 })
