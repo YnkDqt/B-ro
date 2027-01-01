@@ -34,7 +34,7 @@ export function PageDefi({ app, params }) {
   async function lancer() {
     if (!cible) return setErreur('Choisis qui tu défies.')
     if (!quoi) return setErreur('Choisis à quoi.')
-    const valeur = quoi.unite ? valeurSaisie(champs, quoi.unite) : null
+    const valeur = quoi.unite ? valeurSaisie(champs, quoi) : null
     if (quoi.unite && valeur === null) return setErreur('Entre la marque à battre.')
     setOccupe(true)
     const { id: disciplineId, message } = await (quoi.unite ? recordEnBase(groupe.id, quoi) : jeuEnBase(groupe, quoi))

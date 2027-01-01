@@ -23,6 +23,16 @@ describe('recordsPerso', () => {
   })
 })
 
+describe('trail', () => {
+  const trail = { id: 't1', groupe_id: 'g1', nom: 'Trail', mode: 'performance', unite: 'points', sens: 'max', suffixe: 'km-effort' }
+  it('à effort égal, le temps fait la meilleure marque et l’écart', () => {
+    const [mien] = recordsPerso({ disciplines: [trail], userId: 'u1', performances: [perf('a', 't1', 60, '2026-01-01', { duree_s: null }), perf('b', 't1', 60, '2026-02-01', { duree_s: 7500 }), perf('c', 't1', 60, '2026-03-01', { duree_s: 7800 })] })
+    expect(mien.progression.map((p) => p.id)).toEqual(['a', 'b'])
+    const face = (duree_s) => situation(mien, { groupe: { id: 'g9', nom: 'Bande', disciplines: [trail] }, historique: [{ discipline_id: 't1', valeur: 60, duree_s, joueur_id: 'l', en_cours: true }], moiId: 'm', nom: () => 'Léo' })
+    expect([face(7200), face(7500), face(null)]).toEqual(['À 5:00 de Léo', 'Même marque que Léo', 'Mieux que le record de Bande'])
+  })
+})
+
 describe('aApporter', () => {
   const groupe = (plus) => ({ id: 'g3', nom: 'Boulot', disciplines: [], idees_cachees: [], ...plus })
   const miens = persos(perf('a', 'd1', 3000, '2026-01-01', { preuve_chemin: 'x', preuve_par: 'u1' }), perf('b', 'd3', 40, '2026-01-02'))

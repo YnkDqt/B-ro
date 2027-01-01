@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
--- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 17).
--- À jouer après 01 à 17. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 18).
+-- À jouer après 01 à 18. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -640,7 +640,7 @@ set local role authenticated;
 do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
 do $$
 declare
-  g uuid; m uuid; l uuid; k uuid; bf uuid; dix uuid; gain uuid; r uuid; x uuid; o uuid;
+  g uuid; m uuid; l uuid; k uuid; bf uuid; dix uuid; gain uuid; trail uuid; r uuid; x uuid; o uuid;
 begin
   g := public.creer_groupe('La bande');
   if public.ajouter_potes(g, array['Léo', '  léo ', 'Karim', '', repeat('x', 25)]) <> 2 then raise exception 'ÉCHEC potes_ajout'; end if;
@@ -678,6 +678,27 @@ begin
   perform public.saisir_performance(g, gain, m, 60, null, g || '/a.jpg');
   perform public.saisir_performance(g, gain, l, 90, null, g || '/b.jpg');
   if (select valeur from public.v_records_historique where discipline_id = gain and en_cours) <> 90 then raise exception 'ÉCHEC record_le_plus_long'; end if;
+
+  -- Trail : la base calcule le km-effort (la valeur envoyée est ignorée), et refuse une distance sur un autre record.
+  insert into public.disciplines (groupe_id, nom, mode, unite, sens, suffixe) values (g, 'Trail le plus dur', 'performance', 'points', 'max', 'km-effort') returning id into trail;
+  o := public.saisir_performance(g, trail, m, 999, null, null, 41, 1915);
+  if (select (valeur, distance_km, denivele_m)::text from public.performances where id = o) <> '(60.150,41.000,1915)' then raise exception 'ÉCHEC trail_km_effort'; end if;
+  begin perform public.saisir_performance(g, gain, m, 60, null, null, 41, 1915); raise exception 'ÉCHEC trail_autre_record'; exception when raise_exception then
+    if sqlerrm <> 'valeur_invalide' then raise; end if; end;
+  begin perform public.saisir_performance(g, trail, m, 60, null, null, 41, null); raise exception 'ÉCHEC trail_incomplet'; exception when raise_exception then
+    if sqlerrm <> 'valeur_invalide' then raise; end if; end;
+  begin perform public.saisir_performance(g, gain, m, 60, null, null, null, null, 3600); raise exception 'ÉCHEC trail_temps_seul'; exception when raise_exception then
+    if sqlerrm <> 'valeur_invalide' then raise; end if; end;
+  -- À effort égal, le temps départage : sans temps, 6 h, puis 7 h (ne prend rien), 5 h ; un plus gros effort passe devant même plus lent.
+  for i in 1..5 loop
+    perform public.saisir_performance(g, trail, case when i % 2 = 0 then l else m end, 0, null, null, case when i = 5 then 42 else 41 end, 1915, (array[21600, 25200, 18000, 18000, 36000])[i]);
+  end loop;
+  reset role;
+  update public.performances p set statut = 'confirme', preuve_chemin = g || '/t' || p.id || '.jpg', saisi_le = now() - (case when p.duree_s is null then 9 when p.duree_s = 21600 then 8 when p.duree_s = 25200 then 7 when p.distance_km = 42 then 5 else 6 end) * interval '1 hour'
+    where p.discipline_id = trail;
+  set local role authenticated;
+  if (select string_agg(coalesce(duree_s::text, '-') || case when en_cours then '*' else '' end, ' ' order by saisi_le) from public.v_records_historique where discipline_id = trail)
+    <> '- 21600 18000 36000*' then raise exception 'ÉCHEC trail_temps'; end if;
 
   -- Objectifs : deux paliers, le meilleur seul compte, une fois ; sans preuve, rien.
   perform public.proposer_objectif(g, dix, 3300, 10);
@@ -1095,6 +1116,7 @@ do $$
 declare g uuid;
 begin
   g := public.creer_groupe('Solo');
+  perform set_config('test.solo', g::text, true);
   perform public.ouvrir_soiree(g, 'Seul');
   perform public.supprimer_mon_compte();
 end $$;
@@ -1108,9 +1130,9 @@ begin
   then raise exception 'ÉCHEC transmission_proprietaire'; end if;
   if (select nom from public.v_joueurs where id = current_setting('test.jp')::uuid) <> 'Ancien membre' then raise exception 'ÉCHEC ancien_membre'; end if;
   if (select count(*) from public.resultats where groupe_id = g and statut = 'confirme') <> 4 then raise exception 'ÉCHEC historique_garde'; end if;
-  if exists (select 1 from public.objectifs_perso) then raise exception 'ÉCHEC perso_supprime'; end if;
-  if exists (select 1 from public.mots) then raise exception 'ÉCHEC mots_supprimes'; end if;
-  if exists (select 1 from public.groupes where nom = 'Solo') then raise exception 'ÉCHEC groupe_solo_supprime'; end if;
+  if exists (select 1 from public.objectifs_perso where user_id = '00000000-0000-0000-0000-00000000000a') then raise exception 'ÉCHEC perso_supprime'; end if;
+  if exists (select 1 from public.mots where groupe_id = g) then raise exception 'ÉCHEC mots_supprimes'; end if;
+  if exists (select 1 from public.groupes where id = current_setting('test.solo')::uuid) then raise exception 'ÉCHEC groupe_solo_supprime'; end if;
 end $$;
 
 -- ===== Anonyme =====

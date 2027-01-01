@@ -3,7 +3,8 @@ import { copierPreuve, effacerFichierPreuve, saisirPerformance } from '../noyau/
 import { messageErreur } from '../noyau/erreurs.js'
 import { dateCourte } from '../noyau/temps.js'
 import { recordEnBase } from '../records/recordEnBase.js'
-import { afficherValeur } from '../records/valeurs.js'
+import { Valeur } from '../records/Valeur.jsx'
+import { detailTrail } from '../records/valeurs.js'
 import { Btn, Erreur, Modal } from '../ui/atomes.jsx'
 
 /** Note une de mes marques dans un groupe, à sa vraie date, avec une copie de ma photo. Renvoie un message d'erreur, ou null. */
@@ -16,7 +17,7 @@ async function apporter(perso, groupe, moiId) {
     if (copie.erreur) return 'La photo n’a pas pu être copiée. Vérifie ta connexion et réessaie.'
     chemin = copie.chemin
   }
-  const { erreur } = await saisirPerformance(groupe.id, id, moiId, perso.meilleure.valeur, perso.meilleure.realise_le, chemin)
+  const { erreur } = await saisirPerformance(groupe.id, id, moiId, perso.meilleure, perso.meilleure.realise_le, chemin)
   if (erreur && chemin) await effacerFichierPreuve(chemin)
   return messageErreur(erreur)
 }
@@ -66,8 +67,8 @@ export function ApporterRecords({ app, liste: toutes, onFermer }) {
       <div className="pile">
         {liste.map((p) => (
           <button key={p.cle} type="button" className="option-pari" aria-pressed={!exclus.includes(p.cle)} disabled={occupe} onClick={() => basculer(p.cle)}>
-            <span className="ligne__libelle">{p.record.nom}<small>{dateCourte(p.meilleure.realise_le)}, {p.photo ? 'avec ta photo' : 'sans photo : à ajouter pour tenir le record'}</small></span>
-            <span className="gros">{afficherValeur(p.meilleure.valeur, p.record)}</span>
+            <span className="ligne__libelle">{p.record.nom}<small>{detailTrail(p.meilleure) && `${detailTrail(p.meilleure)}, `}{dateCourte(p.meilleure.realise_le)}, {p.photo ? 'avec ta photo' : 'sans photo : à ajouter pour tenir le record'}</small></span>
+            <Valeur valeur={p.meilleure.valeur} record={p.record} />
           </button>
         ))}
       </div>

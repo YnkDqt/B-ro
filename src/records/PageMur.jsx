@@ -5,7 +5,8 @@ import { Btn, Choix, PageTitle } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
 import { catalogue, categories } from './catalogue.js'
 import { recordActuel } from './regles.js'
-import { afficherValeur } from './valeurs.js'
+import { Valeur } from './Valeur.jsx'
+import { detailTrail } from './valeurs.js'
 
 const TOUT = 'Tout'
 
@@ -22,8 +23,8 @@ export function CaseRecord({ record, app }) {
   }
   return (
     <button type="button" className="mur__record" style={styleJoueur(joueurDe(groupe, actuel.joueur_id))} onClick={() => allerA('fiche', { id: record.id })}>
-      <span><b>{record.nom}</b><span>{nommer(groupe, moi.id, 'Toi')(actuel.joueur_id)}, {dateCourte(actuel.realise_le)}</span></span>
-      <span className="gros">{afficherValeur(actuel.valeur, record)}</span>
+      <span><b>{record.nom}</b><span>{nommer(groupe, moi.id, 'Toi')(actuel.joueur_id)}, {[dateCourte(actuel.realise_le), detailTrail(actuel)].filter(Boolean).join(', ')}</span></span>
+      <Valeur valeur={actuel.valeur} record={record} />
     </button>
   )
 }

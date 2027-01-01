@@ -13,7 +13,8 @@ import { envoyerPhoto } from './envoiPreuve.js'
 import { recordEnBase } from './recordEnBase.js'
 import { recordActuel } from './regles.js'
 import { SaisieValeur } from './SaisieValeur.jsx'
-import { afficherValeur, bat, valeurSaisie } from './valeurs.js'
+import { Valeur } from './Valeur.jsx'
+import { afficherValeur, detailTrail, ecartEntre, estTrail, passeDevant, trailSaisi, valeurSaisie } from './valeurs.js'
 
 /** La marque : combien, qui, quand, avec la photo. params.record : un record du groupe, une idée ou un record maison. */
 export function PageMarque({ app, params }) {
@@ -29,8 +30,9 @@ export function PageMarque({ app, params }) {
   const nom = nommer(groupe, moi.id)
 
   async function enregistrer() {
-    const valeur = valeurSaisie(champs, record.unite)
-    if (valeur === null) return setErreur(record.unite === 'temps' ? 'Entre un temps.' : 'Entre un nombre.')
+    const marque = estTrail(record) ? trailSaisi(champs) : { valeur: valeurSaisie(champs, record) }
+    const valeur = marque?.valeur ?? null
+    if (valeur === null) return setErreur(estTrail(record) ? 'Entre la distance en km, et la montée en mètres. Le temps, si tu le mets, en chiffres.' : record.unite === 'temps' ? 'Entre un temps.' : 'Entre un nombre.')
     if (!jour || jour > jourLocal()) return setErreur('Choisis une date passée ou aujourd’hui.')
     setOccupe(true)
     setErreur(null)
@@ -44,24 +46,24 @@ export function PageMarque({ app, params }) {
       chemin = envoi.chemin
     }
     const quand = jour === jourLocal() ? null : new Date(`${jour}T12:00:00`).toISOString()
-    const { erreur: err } = await saisirPerformance(groupe.id, disciplineId, joueurId, valeur, quand, chemin)
+    const { erreur: err } = await saisirPerformance(groupe.id, disciplineId, joueurId, marque, quand, chemin)
     if (err) {
       if (chemin) await effacerFichierPreuve(chemin)
       return echec(messageErreur(err))
     }
     recharger()
     const annuel = joueurId === moi.id && tenuAvec({ annuels: donnees.annuels, userId, record, valeur, jour })
-    allerA('bravo', { ...bilan(valeur, chemin), tenu: annuel && phraseAnnuel(annuel), joueurId, sur: record.nom, gros: afficherValeur(valeur, record), mot: 'Voir le record', vers: 'fiche', versParams: { id: disciplineId } })
+    allerA('bravo', { ...bilan(marque, chemin), tenu: annuel && phraseAnnuel(annuel), joueurId, sur: [record.nom, detailTrail(marque)].filter(Boolean).join(', '), gros: afficherValeur(valeur, { unite: record.unite }), unite: record.suffixe, mot: 'Voir le record', vers: 'fiche', versParams: { id: disciplineId } })
   }
 
   /** Ce qu'on dit après : record pris, à compléter d'une photo, ou pas encore. */
-  function bilan(valeur, chemin) {
+  function bilan(marque, chemin) {
     const autres = groupe.joueurs.some((j) => j.actif && j.user_id && j.user_id !== userId && j.id !== joueurId)
     const officiel = autres ? 'Dès qu’un autre inscrit confirme, c’est officiel.' : 'C’est officiel.'
-    const bonus = chemin && jour >= jourLocal() ? bonusGagne({ objectifs: donnees.objectifs, atteints: donnees.atteints, discipline: record, joueurId, valeur }) : 0
-    if (actuel && !bat(valeur, actuel.valeur, record.sens)) {
-      const ecart = Math.round(Math.abs(valeur - actuel.valeur) * 1000) / 1000
-      return { bonus, titre: 'Pas encore.', texte: ecart ? `Il manque ${afficherValeur(ecart, record)} pour rattraper ${nom(actuel.joueur_id)}.` : 'Même marque que le record : il faut faire mieux pour le prendre.' }
+    const bonus = chemin && jour >= jourLocal() ? bonusGagne({ objectifs: donnees.objectifs, atteints: donnees.atteints, discipline: record, joueurId, valeur: marque.valeur }) : 0
+    if (actuel && !passeDevant(marque, actuel, record.sens)) {
+      const ecart = ecartEntre(marque, actuel, record)
+      return { bonus, titre: 'Pas encore.', texte: ecart ? `Il manque ${ecart} pour rattraper ${nom(actuel.joueur_id)}.` : 'Même marque que le record : il faut faire mieux pour le prendre.' }
     }
     if (!chemin) return { titre: 'C’est noté.', texte: 'Ajoute une photo sur la fiche du record, et il est pour toi.' }
     const perdant = actuel && actuel.joueur_id !== joueurId ? `${joueurDe(groupe, actuel.joueur_id)?.nom ?? 'Quelqu’un'} vient de perdre son record. ` : ''
@@ -72,10 +74,10 @@ export function PageMarque({ app, params }) {
     <div className="page page--saisie">
       <PageTitle action={<Btn onClick={retour}>Changer</Btn>}>{record.nom}</PageTitle>
       <div className={`a-battre${actuel ? ' a-battre--pris' : ''}`} style={actuel ? styleJoueur(joueurDe(groupe, actuel.joueur_id)) : undefined}>
-        <span>{actuel ? `À battre, par ${nom(actuel.joueur_id)}` : 'Personne ne l’a encore'}</span>
-        {actuel && <span className="gros">{afficherValeur(actuel.valeur, record)}</span>}
+        <span>{actuel ? `À battre, par ${[nom(actuel.joueur_id), detailTrail(actuel)].filter(Boolean).join(', ')}` : 'Personne ne l’a encore'}</span>
+        {actuel && <Valeur valeur={actuel.valeur} record={record} />}
       </div>
-      <SaisieValeur record={record} champs={champs} onChange={(c) => { setErreur(null); setChamps(c) }} />
+      <SaisieValeur record={record} champs={champs} chrono onChange={(c) => { setErreur(null); setChamps(c) }} />
       <Question titre="Qui l’a fait ?">
         <Puces joueurs={joueursActifs(groupe, moi.id)} choisis={[joueurId]} libelle="Joueur" onChoix={setJoueurId} />
       </Question>

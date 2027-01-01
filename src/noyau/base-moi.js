@@ -4,7 +4,7 @@ import { supabase } from './supabase.js'
 const TOUT = 1000
 const PARTIES = 200
 const MATCH = 'id, discipline_id, joue_le, camps (numero, rang, score, camp_joueurs (joueur_id))'
-const MARQUE = 'id, discipline_id, joueur_id, valeur, realise_le, statut, preuve_chemin, preuve_par'
+const MARQUE = 'id, discipline_id, joueur_id, valeur, distance_km, denivele_m, duree_s, realise_le, statut, preuve_chemin, preuve_par'
 
 /** Parties comptées en direct et enregistrées, les plus récentes d'abord : de quoi calculer les moyennes aux fléchettes. */
 const partiesFinies = () => supabase.from('parties').select('resultat_id, etat').eq('statut', 'finie').eq('etat->>moteur', 'x01').order('maj_le', { ascending: false }).limit(PARTIES)

@@ -8,7 +8,7 @@ import { Btn, ConfirmDialog, Erreur, Modal } from '../ui/atomes.jsx'
 import { ChoixPhoto } from './ChoixPhoto.jsx'
 import { envoyerPhoto } from './envoiPreuve.js'
 import { droitsSurPerf } from './regles.js'
-import { afficherValeur } from './valeurs.js'
+import { afficherValeur, detailTrail } from './valeurs.js'
 import { VoirPreuve } from './VoirPreuve.jsx'
 
 /** Tout sur une marque : photo, statut, et ce que la personne peut en faire. */
@@ -51,6 +51,7 @@ export function DetailPerf({ perf: p, app, onFermer }) {
   return (
     <Modal ouvert titre={`${record?.nom} : ${afficherValeur(p.valeur, record)}`} onFermer={onFermer}>
       <p><b>{nommer(groupe, moi.id, 'Toi')(p.joueur_id)}</b>, {dateCourte(p.realise_le)}. Noté par {nomCompte(p.saisi_par)}.</p>
+      {detailTrail(p) && <p>{detailTrail(p)}</p>}
       <p className="discret">{statut}{!p.preuve_chemin && ' Sans photo, ça ne prend pas le record.'}</p>
       {droits.peutAjouterPreuve && !contester && <ChoixPhoto fichier={photo} onChange={(f) => { setErreur(null); setPhoto(f) }} />}
       <Erreur>{erreur}</Erreur>
