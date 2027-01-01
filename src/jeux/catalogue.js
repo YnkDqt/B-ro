@@ -1,21 +1,11 @@
 // Les jeux que l'app connaît : nom, famille, compteurs, règles. Pur et testé.
 import { cleNom } from '../records/catalogue.js'
 import { COMPTEURS, COMPTEURS_LIBRES } from './compteurs.js'
+import { convient, FICHES } from './fiches.js'
 import { REGLES } from './regles.js'
 
-const jeu = (cle, nom, famille, alias = []) => ({ cle, nom, famille, noms: [nom, ...alias].map(cleNom), compteurs: COMPTEURS[cle] ?? [], ...REGLES[cle] })
+const jeu = (cle, nom, famille, alias = []) => ({ cle, nom, famille, noms: [nom, ...alias].map(cleNom), compteurs: COMPTEURS[cle] ?? [], ...FICHES[cle], ...REGLES[cle] })
 export const JEUX = [
-  jeu('flechettes', 'Fléchettes', 'Au bar', ['darts', '501', '301', 'cricket']),
-  jeu('babyfoot', 'Babyfoot', 'Au bar', ['baby', 'baby-foot', 'baby foot']),
-  jeu('billard', 'Billard', 'Au bar', ['blackball', '8 pool', 'billard anglais']),
-  jeu('bowling', 'Bowling', 'Au bar'),
-  jeu('petanque', 'Pétanque', 'Dehors', ['boules']),
-  jeu('molkky', 'Mölkky', 'Dehors', ['molky', 'mollky']),
-  jeu('minigolf', 'Mini-golf', 'Dehors', ['minigolf', 'mini golf']),
-  jeu('pingpong', 'Ping-pong', 'Raquettes', ['ping pong', 'pingpong', 'tennis de table']),
-  jeu('badminton', 'Badminton', 'Raquettes', ['bad']),
-  jeu('tennis', 'Tennis', 'Raquettes'),
-  jeu('padel', 'Padel', 'Raquettes'),
   jeu('belote', 'Belote', 'Cartes et société', ['coinche', 'contree', 'belote coinchee']),
   jeu('tarot', 'Tarot', 'Cartes et société'),
   jeu('uno', 'Uno', 'Cartes et société'),
@@ -23,8 +13,63 @@ export const JEUX = [
   jeu('sixquiprend', '6 qui prend', 'Cartes et société', ['six qui prend']),
   jeu('yams', 'Yams', 'Cartes et société', ['yahtzee', 'yam', 'yam\'s']),
   jeu('monopoly', 'Monopoly', 'Cartes et société'),
+  jeu('poker', 'Poker', 'Cartes et société', ['texas hold\'em']),
+  jeu('president', 'Président', 'Cartes et société', ['trou du cul', 'le president']),
+  jeu('rami', 'Rami', 'Cartes et société'),
+  jeu('loupgarou', 'Loup-garou', 'Cartes et société', ['loups-garous', 'loup garou']),
+  jeu('timesup', 'Time’s Up', 'Cartes et société', ['time\'s up', 'times up']),
+  jeu('perudo', 'Perudo', 'Cartes et société', ['liar\'s dice', 'dudo']),
+  jeu('codenames', 'Codenames', 'Cartes et société'),
+  jeu('dixit', 'Dixit', 'Cartes et société'),
+  jeu('catan', 'Catan', 'Cartes et société', ['les colons de catane']),
+  jeu('risk', 'Risk', 'Cartes et société'),
+  jeu('cluedo', 'Cluedo', 'Cartes et société'),
+  jeu('trivial', 'Trivial Pursuit', 'Cartes et société'),
+  jeu('scrabble', 'Scrabble', 'Cartes et société'),
+  jeu('echecs', 'Échecs', 'Cartes et société', ['chess']),
+  jeu('dames', 'Dames', 'Cartes et société'),
+  jeu('millebornes', 'Mille bornes', 'Cartes et société', ['1000 bornes']),
+  jeu('aventuriers', 'Les Aventuriers du rail', 'Cartes et société', ['ticket to ride']),
+  jeu('dobble', 'Dobble', 'Cartes et société'),
+  jeu('junglespeed', 'Jungle Speed', 'Cartes et société'),
+  jeu('flechettes', 'Fléchettes', 'Au bar', ['darts', '501', '301', 'cricket']),
+  jeu('babyfoot', 'Babyfoot', 'Au bar', ['baby', 'baby-foot', 'baby foot']),
+  jeu('billard', 'Billard', 'Au bar', ['blackball', '8 pool', 'billard anglais']),
+  jeu('bowling', 'Bowling', 'Au bar'),
+  jeu('flipper', 'Flipper', 'Au bar', ['pinball']),
+  jeu('palet', 'Palet', 'Au bar', ['palets', 'palet breton']),
+  jeu('quatrevingtun', '421', 'Au bar', ['quatre cent vingt et un', '4 2 1']),
+  jeu('beerpong', 'Beer pong', 'Au bar', ['bière-pong']),
+  jeu('airhockey', 'Air hockey', 'Au bar', ['air-hockey']),
+  jeu('brasdefer', 'Bras de fer', 'Au bar'),
+  jeu('petanque', 'Pétanque', 'Dehors', ['boules']),
+  jeu('molkky', 'Mölkky', 'Dehors', ['molky', 'mollky']),
+  jeu('minigolf', 'Mini-golf', 'Dehors', ['minigolf', 'mini golf']),
+  jeu('frisbee', 'Frisbee', 'Dehors', ['ultimate']),
+  jeu('basket', 'Basket', 'Dehors', ['3x3']),
+  jeu('foot5', 'Foot', 'Dehors', ['five', 'foot a 5']),
+  jeu('volley', 'Volley', 'Dehors', ['beach volley', 'volleyball']),
+  jeu('kubb', 'Kubb', 'Dehors'),
+  jeu('cornhole', 'Cornhole', 'Dehors'),
+  jeu('croquet', 'Croquet', 'Dehors'),
+  jeu('tiralacorde', 'Tir à la corde', 'Dehors'),
+  jeu('pingpong', 'Ping-pong', 'Raquettes', ['ping pong', 'pingpong', 'tennis de table']),
+  jeu('badminton', 'Badminton', 'Raquettes', ['bad']),
+  jeu('tennis', 'Tennis', 'Raquettes'),
+  jeu('padel', 'Padel', 'Raquettes'),
+  jeu('squash', 'Squash', 'Raquettes'),
+  jeu('pickleball', 'Pickleball', 'Raquettes'),
+  jeu('plage', 'Raquettes de plage', 'Raquettes', ['beach tennis']),
   jeu('mariokart', 'Mario Kart', 'Console', ['mk8', 'mario kart 8']),
   jeu('foot', 'Foot sur console', 'Console', ['fifa', 'fc', 'pes', 'ea fc', 'ea sports fc']),
+  jeu('smash', 'Smash Bros', 'Console', ['smash', 'super smash bros']),
+  jeu('marioparty', 'Mario Party', 'Console'),
+  jeu('streetfighter', 'Street Fighter', 'Console', ['sf6']),
+  jeu('rocketleague', 'Rocket League', 'Console'),
+  jeu('justdance', 'Just Dance', 'Console'),
+  jeu('wiisports', 'Wii Sports', 'Console'),
+  jeu('tetris', 'Tetris', 'Console'),
+  jeu('overcooked', 'Overcooked', 'Console'),
 ]
 
 /** Les thèmes de la bibliothèque, dans l'ordre, et leur couleur (une clé de ui/couleurs.js). « Autres » : les jeux écrits par le groupe. */
@@ -60,3 +105,6 @@ export function chercherJeux(jeux, texte) {
   const t = cleNom(texte)
   return jeux.filter((j) => { const m = modeleDe(j); return [j.nom, ...(m?.noms ?? []), m?.famille ?? ''].some((n) => cleNom(n).includes(t)) })
 }
+
+/** Jeux qui vont pour ce nombre de joueurs et cette durée. filtre : { nombre, duree }, null si peu importe. */
+export const quiConviennent = (jeux, filtre) => jeux.filter((j) => convient(modeleDe(j), filtre))

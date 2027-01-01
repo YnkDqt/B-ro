@@ -1,0 +1,27 @@
+/* Tournois : une rencontre est coupée en deux par la barre du logo. */
+.tuile--large { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 12px var(--e4); height: auto; white-space: normal; }
+.tuile--large span { font-weight: 400; }
+.partie-carte__suite { font-family: var(--font-titre); font-size: 30px; font-weight: 800; line-height: 1; text-align: left; }
+.rencontre { display: flex; flex-direction: column; width: 100%; background: var(--surface); border-radius: var(--rayon); overflow: hidden; text-align: left; color: var(--text); }
+.rencontre > .petit { padding: 6px 12px; }
+.rencontre__camp { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 12px; }
+.rencontre__camp b { flex: 1; overflow-wrap: anywhere; }
+.rencontre__camp .gros { font-size: 24px; }
+.rencontre__camp + .rencontre__camp { border-top: 3px solid var(--orange); }
+.rencontre__camp--gagne { background: var(--j); color: var(--encre); }
+.tableau { display: flex; flex-direction: column; gap: var(--e5); }
+.tableau__tour, .rencontres { display: flex; flex-direction: column; gap: var(--e2); }
+.tableau__tour h3 { font-size: 15px; color: var(--muted); }
+.table-tournoi { width: 100%; border-collapse: collapse; }
+.table-tournoi th, .table-tournoi td { padding: 10px 6px; border-bottom: 1px solid var(--surface-2); text-align: right; }
+.table-tournoi th[scope='row'], .table-tournoi th:nth-child(2), .table-tournoi td:first-child, .table-tournoi th:first-child { text-align: left; }
+.table-tournoi thead th { font-size: 14px; font-weight: 500; color: var(--muted); }
+.table-tournoi .gros { font-size: 24px; }
+
+@media (min-width: 768px) {
+  .tableau { flex-direction: row; align-items: stretch; }
+  .tableau__tour { flex: 1; min-width: 0; justify-content: space-around; }
+  .tableau__tour h3 { margin-bottom: auto; }
+  .tableau__tour .rencontre:last-child { margin-bottom: auto; }
+  .rencontres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

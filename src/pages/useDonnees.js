@@ -6,12 +6,13 @@ import { chargerParisDefis } from '../noyau/base-paris.js'
 import { chargerParties } from '../noyau/base-parties.js'
 import { chargerPerformances } from '../noyau/base-records.js'
 import { chargerClassements, chargerResultats, chargerSoiree } from '../noyau/base-resultats.js'
+import { chargerTournois } from '../noyau/base-tournois.js'
 import { debutSaison } from '../noyau/temps.js'
 
 const VIDE = {
   groupeId: null, tour: 0, resultats: [], variations: [], elo: [], saison: [], duels: [], deltas: [], performances: [], historique: [], champions: [],
   soiree: null, bilan: [], paris: [], mises: [], defis: [], gages: [], objectifs: [], atteints: [], marques: [], parties: [], annuels: [], avancees: [], mots: [],
-  annonces: [], ideesGages: [], titres: [], anniversaire: { matchs: [], marques: [] }, erreur: null,
+  tournois: [], annonces: [], ideesGages: [], titres: [], anniversaire: { matchs: [], marques: [] }, erreur: null,
 }
 
 /** Tout ce qui se passe dans un groupe, en une fois. */
@@ -19,7 +20,7 @@ export async function chargerDonnees(groupeId) {
   const debut = debutSaison()
   const parts = await Promise.all([
     chargerResultats(groupeId), chargerClassements(groupeId, debut), chargerPerformances(groupeId), chargerSoiree(groupeId),
-    chargerParisDefis(groupeId), chargerObjectifs(groupeId, debut), chargerParties(groupeId), chargerAnnuels(groupeId), chargerAmbiance(groupeId),
+    chargerParisDefis(groupeId), chargerObjectifs(groupeId, debut), chargerParties(groupeId), chargerAnnuels(groupeId), chargerAmbiance(groupeId), chargerTournois(groupeId),
   ])
   return { ...Object.assign({}, ...parts), erreur: parts.find((p) => p.erreur)?.erreur ?? null }
 }

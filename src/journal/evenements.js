@@ -7,6 +7,7 @@ import { defisAMontrer, libelleDefi, titreDefi } from '../paris/regles.js'
 import { phraseAnnonce } from '../records/annonces.js'
 import { cleNom } from '../records/catalogue.js'
 import { cotesDe } from '../resultats/phrases.js'
+import { etatTournoi } from '../tournois/tableau.js'
 
 export const FILTRES = [
   { id: 'tout', nom: 'Tout' }, { id: 'match', nom: 'Matchs' }, { id: 'marque', nom: 'Records' }, { id: 'annuel', nom: 'Objectifs' }, { id: 'defi', nom: 'Défis et paris' }, { id: 'vie', nom: 'La vie du groupe' },
@@ -58,6 +59,16 @@ export function evenements({ groupe, donnees, moiId }) {
       const o = donnees.objectifs.find((x) => x.id === a.objectif_id)
       const d = o && discipline(o.discipline_id)
       return d && { id: `${a.objectif_id}-${a.joueur_id}`, genre: 'marque', date: a.realise_le, titre: `Objectif réussi pour ${nom(a.joueur_id)}`, texte: `${phraseObjectif(o, d)}, +${a.points} points`, joueurId: a.joueur_id, vers: ['fiche', { id: d.id }] }
+    }),
+    ...donnees.tournois.flatMap((t) => {
+      const etat = etatTournoi(t)
+      const jeu = discipline(t.discipline_id)?.nom
+      const gagnants = etat.champions?.flatMap((i) => t.camps[i])
+      const base = { genre: 'match', mots: mots(t.discipline_id, t.camps.flat()), vers: ['tableau', { id: t.id }] }
+      return [
+        { ...base, id: `tournoi-${t.id}`, date: t.cree_le, joueurId: joueurDuUser(t.cree_par), titre: `Tournoi lancé : ${jeu}`, texte: `${t.camps.length} ${t.camps.some((c) => c.length > 1) ? 'équipes' : 'joueurs'}, ${etat.total} matchs.` },
+        gagnants && { ...base, id: `tournoi-fini-${t.id}`, date: etat.dernier, joueurId: gagnants[0], titre: `Tournoi gagné pour ${enumerer(gagnants.map(nom))}`, texte: `${jeu}, ${etat.total} matchs.` },
+      ]
     }),
     ...donnees.annonces.flatMap((a) => {
       const base = { genre: 'marque', joueurId: a.joueur_id, mots: mots(a.discipline_id, [a.joueur_id]), vers: ['fiche', { id: a.discipline_id }] }

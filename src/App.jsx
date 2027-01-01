@@ -42,6 +42,7 @@ import { PageGages } from './paris/PageGages.jsx'
 import { PageParis } from './paris/PageParis.jsx'
 import { PageCompter } from './parties/PageCompter.jsx'
 import { PagePartie } from './parties/PagePartie.jsx'
+import { PagePause } from './parties/PagePause.jsx'
 import { PageFiche } from './records/PageFiche.jsx'
 import { PageMarque } from './records/PageMarque.jsx'
 import { PageMur } from './records/PageMur.jsx'
@@ -49,6 +50,8 @@ import { PageRecord } from './records/PageRecord.jsx'
 import { ReglerJeux } from './reglages/ReglerJeux.jsx'
 import { ReglerRecords } from './reglages/ReglerRecords.jsx'
 import { PageMatch } from './resultats/PageMatch.jsx'
+import { PageTableau } from './tournois/PageTableau.jsx'
+import { PageTournoi } from './tournois/PageTournoi.jsx'
 import { Btn, Empty } from './ui/atomes.jsx'
 
 /** Écrans hors de l'app : connexion, premier pseudo, chargement. */
@@ -72,7 +75,7 @@ const PAGES_GROUPE = {
   accueil: PageAccueil, journal: PageJournal, records: PageMur, fiche: PageFiche, classement: PageClassement, bande: PageBande, pote: PagePote, moi: PageMoi, annee: PageAnnee, fixer: PageFixer,
   ajouter: PageAjouter, match: PageMatch, record: PageRecord, marque: PageMarque, defi: PageDefi, pari: PagePari,
   paris: PageParis, gages: PageGages, objectif: PageObjectif, objectifs: PageObjectifs, bravo: PageBravo, groupe: PageGroupe,
-  jeux: PageJeux, jeu: PageJeu, compter: PageCompter, partie: PagePartie,
+  jeux: PageJeux, jeu: PageJeu, compter: PageCompter, partie: PagePartie, pause: PagePause, tournoi: PageTournoi, tableau: PageTableau,
   reglages: PageReglages, reglerJeux: ReglerJeux, reglerRecords: ReglerRecords, entrainement: PageEntrainement, bilan: PageBilan,
 }
 

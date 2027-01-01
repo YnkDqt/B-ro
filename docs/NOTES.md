@@ -1,6 +1,6 @@
 # B/ro : état actuel
 
-_Mis à jour : 01/01/2027, revue globale, lots A et B (SQL 20)._
+_Mis à jour : 01/01/2027, revue globale, lots A, B et C (SQL 21)._
 
 ## Fait
 - V1 du 05/12 : comptes, groupes, matchs confirmés, Elo en base, records avec preuve privée, soirées, défis, paris, gages, notifications push (vérifiées sur Android), export et suppression de compte.
@@ -21,11 +21,12 @@ _Mis à jour : 01/01/2027, revue globale, lots A et B (SQL 20)._
 - **Trail (31/12)**, SQL 18 : un record dont l'unité est « km-effort » se note en distance et dénivelé ; classement au km-effort (distance + 1 km par 100 m de montée), calculé en base ; les deux chiffres restent affichés. Temps facultatif : à effort égal, le plus rapide prend le record ; sans temps, on passe derrière.
 - **Revue globale, lot A (01/01/2027)**, SQL 19 : accueil en trois blocs ; bouton + (partie ou record) ; un record va dans mes records et dans les groupes cochés ; records rangés par distance, idées repliées ; recherche dans les records et tout le journal ; ordre d'arrivée complet ; date d'une partie passée ; « toi contre lui » ; bibliothèque de jeux par thèmes ; un seul profil repris par compte, avec aperçu, et séparation par qui a créé le groupe.
 - **Lot B (01/01/2027)**, SQL 20 : « Je vais le battre » annoncé au groupe, avec une date limite ; image à partager d'un match ou d'une marque ; photo d'une partie ; « Il y a un an » ; équipes au hasard ou équilibrées, et qui commence ; enjeu annoncé avant de compter (chambres, addition, gage surprise tiré dans la liste du groupe) ; champion du monde de chaque jeu, façon ceinture, co-champions compris.
-- SQL 01 à 20 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
+- **Lot C (01/01/2027)**, SQL 21 : bibliothèque de 64 jeux (joueurs, durée, trois étapes, « Affiner », « Choisis pour nous ») ; tournois seul ou en équipes, en tableau, championnat, ou les deux, tirage au hasard ou selon le classement (`src/tournois`) ; longues parties en pause avec mots et photos du plateau ; export JSON complété.
+- SQL 01 à 21 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
 - Vercel : https://b-ro-psi.vercel.app (`dev` = production tant que `main` n'existe pas).
 
 ## En attente côté Ynk
-- SQL 01 à 19 et 99 collés, « tout est vert », lot A en ligne. SQL 20 puis 99 à coller AVANT de mettre le lot B en ligne (l'app lit `v_annonces`, `idees_gages`, `titres` et la photo des matchs).
+- SQL 01 à 20 et 99 collés, « tout est vert », lots A et B en ligne. SQL 21 puis 99 à coller AVANT de mettre le lot C en ligne (l'app lit `tournois` et `notes_partie`).
 - À essayer en vrai : l'envoi de l'image sur WhatsApp depuis un téléphone, et la photo prise avec l'appareil.
 
 ## Points d'attention
@@ -37,9 +38,9 @@ _Mis à jour : 01/01/2027, revue globale, lots A et B (SQL 20)._
 - Tout est par groupe (accueil, journal, records, classement). Seuls « Moi » et « Tous tes groupes » dans le journal les réunissent ; un groupe quitté n'y apparaît plus.
 - Le partage du système (`navigator.share`) gèle Vivaldi sur ordinateur : réservé aux écrans tactiles.
 - Une séance de fléchettes en solo n'est en base qu'à la fin. Courbe de saison : 1000 dernières variations. Preuves supprimées par l'API Storage seulement.
-- L'export JSON ne contient pas encore la distance et le dénivelé des trails, ni les annonces, photos de partie et enjeux.
+- Les règles courtes des jeux sans source (`fiches.js`) sont écrites de mémoire : à corriger si un pote tique.
+- Abandonner une partie efface ses propres photos ; celles des autres restent dans le bucket jusqu'à la suppression de leur compte.
 - iPhone pas testé. Toute table lue par une Edge Function doit avoir son `grant … to service_role`. Vérification JWT désactivée sur `notifier` (elle n'envoie que la file).
 
 ## Prochaine étape
-- Lot C : tournois, longues parties à reprendre (photo du plateau, notes), bibliothèque élargie (règles courtes, joueurs, durée, « Choisis pour nous »).
 - Essai iPhone par un membre, puis fusion vers `main` sur demande.

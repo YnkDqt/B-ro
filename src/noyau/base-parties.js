@@ -5,7 +5,7 @@ const CHAMPS = 'id, statut, etat, version, maj_le'
 
 /** Parties en cours du groupe, la plus récente d'abord. */
 export async function chargerParties(groupeId) {
-  const { data, error } = await supabase.from('parties').select(CHAMPS).eq('groupe_id', groupeId).eq('statut', 'en_cours').order('maj_le', { ascending: false })
+  const { data, error } = await supabase.from('parties').select(`${CHAMPS}, notes_partie (id)`).eq('groupe_id', groupeId).eq('statut', 'en_cours').order('maj_le', { ascending: false })
   return { parties: data ?? [], erreur: error }
 }
 
@@ -14,10 +14,10 @@ export async function lirePartie(id) {
   return { data, erreur: error }
 }
 
-/** La partie comptée en direct d'où vient un match (son état, avec tous les coups), ou null s'il a été noté à la main. */
+/** La partie comptée en direct d'où vient un match ({ id, etat } avec tous les coups), ou null s'il a été noté à la main. */
 export async function partieDuMatch(resultatId) {
-  const { data } = await supabase.from('parties').select('etat').eq('resultat_id', resultatId).maybeSingle()
-  return data?.etat ?? null
+  const { data } = await supabase.from('parties').select('id, etat').eq('resultat_id', resultatId).maybeSingle()
+  return data
 }
 
 export const ouvrirPartie = (groupeId, etat) => rpc('ouvrir_partie', { p_groupe: groupeId, p_etat: etat })
