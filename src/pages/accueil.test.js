@@ -12,7 +12,7 @@ describe('accueil', () => {
     resultats: [match('r1', 'en_attente', '3'), match('r2', 'confirme', '1')],
     performances: [{ id: 'p1', joueur_id: 'a', saisi_par: 'u2', statut: 'confirme', saisi_le: '2' }],
     defis: [{ id: 'd1', etat: 'en_cours', auteur_id: 'm', cible_id: 'l' }, { id: 'd2', etat: 'en_cours', auteur_id: 'a', cible_id: 'l' }, { id: 'd3', etat: 'reussi', auteur_id: 'm', cible_id: 'a' }],
-    paris: [pari('x1'), pari('x2'), pari('x3', { ferme_le: '2026-01-01' }), pari('x4', { statut: 'a_confirmer', resolu_par: 'u1' })],
+    paris: [pari('x1'), pari('x2'), pari('x3', { ferme_le: '2026-01-01' }), pari('x4', { statut: 'a_confirmer', resolu_par: 'u1' }), pari('x5', { entre: ['a', 'b'] })],
     mises: [{ pari_id: 'x2', joueur_id: 'm', choix: 1 }, { pari_id: 'x3', joueur_id: 'm', choix: 1 }],
     objectifs: [{ id: 'o1', accepte_le: null, propose_par: 'u2' }, { id: 'o2', accepte_le: 'x', propose_par: 'u2' }],
   }

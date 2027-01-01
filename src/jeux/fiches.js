@@ -2,7 +2,7 @@
 // Les jeux qui ont aussi des règles détaillées et sourcées (regles.js) y gardent leur but ; les autres le disent ici.
 const f = (min, max, minutes, etapes, but) => ({ min, max, minutes, etapes, ...(but && { but }) })
 
-/** minutes : durée habituelle, null si c'est libre. */
+/** minutes : durée habituelle, null si c'est libre, 'saison' pour un jeu qui suit une compétition. */
 export const FICHES = {
   // Cartes et société
   belote: f(4, 4, 45, ['Huit cartes chacun, en équipes de deux. On choisit un atout.', 'Fournis la couleur demandée, sinon coupe à l’atout.', 'L’équipe qui a pris doit faire plus de points que l’autre.']),
@@ -79,9 +79,22 @@ export const FICHES = {
   wiisports: f(1, 4, 15, ['Choisissez un sport.', 'Attache la dragonne. Vraiment.', 'Le meilleur score gagne.'], 'Battre les autres au tennis, au bowling ou à la boxe.'),
   tetris: f(1, 4, 10, ['Fais tomber les pièces pour remplir des lignes.', 'Une ligne pleine disparaît. Plusieurs d’un coup rapportent plus.', 'La pile touche le haut : c’est fini.'], 'Tenir plus longtemps, ou marquer plus que les autres.'),
   overcooked: f(2, 4, 30, ['En mode versus, deux équipes face à face.', 'Coupe, cuis, sers les commandes dans l’ordre.', 'Le plus de points à la fin du temps gagne.'], 'Servir plus de plats que l’équipe d’en face.'),
+  // En ligne
+  cde: f(2, 100, 'saison', ['Compose ton équipe de Ligue 1 avec ton budget en étoiles.', 'À chaque journée : onze titulaires, des remplaçants, un capitaine qui compte double.', 'Leurs vrais matchs te donnent tes points.']),
+  mpp: f(2, 100, 'saison', ['Avant chaque match, donne ton score.', 'Bon résultat : tu prends les points de la cote.', 'Score exact : un bonus, plus gros si peu de gens l’ont trouvé.']),
+  mpg: f(2, 10, 'saison', ['Achetez vos joueurs aux enchères secrètes.', 'À chaque journée, ton équipe affronte celle d’un pote.', 'Les vrais buts comptent, et les bonnes notes en donnent d’autres.']),
+  fantasyligue1: f(2, 100, 'saison', ['Chaque journée, recompose ton équipe avec 200 millions.', 'Onze titulaires, et un remplaçant au plus par ligne.', 'Ton score : la somme des notes de tes titulaires.']),
+  fpl: f(2, 100, 'saison', ['Quinze joueurs de Premier League pour 100 millions.', 'À chaque journée, choisis ton onze et ton capitaine, qui compte double.', 'Un transfert gratuit par journée, les autres coûtent des points.']),
+  geoguessr: f(2, 100, 15, ['L’image te pose quelque part dans le monde.', 'Regarde les panneaux, les routes, les plantes.', 'Pose ton point sur la carte : plus c’est près, plus ça rapporte.'], 'Deviner où vous êtes, mieux que les autres.'),
+  garticphone: f(4, 30, 20, ['Écris une phrase.', 'Le suivant la dessine, celui d’après décrit le dessin, et ainsi de suite.', 'À la fin, on regarde ce que c’est devenu.'], 'Le téléphone arabe, en dessins. Votez pour le meilleur.'),
+  skribbl: f(2, 20, 15, ['À ton tour, choisis un mot et dessine-le.', 'Les autres l’écrivent dès qu’ils ont trouvé.', 'Plus tu trouves vite, plus tu marques.'], 'Deviner les dessins avant les autres.'),
+  amongus: f(4, 15, 15, ['Les équipiers finissent leurs tâches, les imposteurs les éliminent.', 'Un corps trouvé : on discute.', 'Puis on vote pour éjecter quelqu’un.'], 'Démasquer les imposteurs, ou ne pas se faire prendre.'),
+  clashroyale: f(2, 4, 5, ['Prépare un paquet de huit cartes.', 'Pose tes troupes quand tu as assez d’élixir.', 'Détruis les tours d’en face, protège les tiennes.'], 'Faire tomber plus de tours que l’autre.'),
+  brawlstars: f(2, 10, 5, ['Chacun son brawler, en équipes ou chacun pour soi.', 'Le but change selon le mode : gemmes, ballon, survie…', 'Créez un salon privé pour jouer entre vous.'], 'Gagner la manche, selon le mode choisi.'),
+  fortnite: f(2, 100, 25, ['Saute du bus et trouve de quoi te battre.', 'Reste dans la zone, elle rétrécit.', 'Pas tous dans la même équipe ? Le mieux classé gagne.'], 'Rester en vie le plus longtemps.'),
 }
 
-const DUREES = { 60: '1 h', 90: '1 h 30', 120: '2 h', 180: '3 h' }
+const DUREES = { 60: '1 h', 90: '1 h 30', 120: '2 h', 180: '3 h', saison: 'toute la saison' }
 const duree = (minutes) => (minutes === null ? null : DUREES[minutes] ?? `${minutes} min`)
 const combien = ({ min, max }, court) => (min === max ? `${court ? 'à ' : ''}${min}` : `${min} à ${max}`) + (court ? '' : ' joueurs')
 
@@ -92,6 +105,7 @@ export const enBref = (fiche, court = false) => [combien(fiche, court), duree(fi
 export const DUREES_CHOIX = [{ id: null, nom: 'Peu importe' }, { id: 'court', nom: 'Moins de 30 min' }, { id: 'moyen', nom: 'Une heure au plus' }, { id: 'long', nom: 'La soirée' }]
 const TIENT = { court: (m) => m < 30, moyen: (m) => m <= 60, long: (m) => m > 60 }
 
+// Une saison ne rentre dans aucune durée : comparer 'saison' à un nombre est toujours faux.
 /** Le jeu va-t-il pour ce nombre de joueurs et cette durée ? Sans fiche (jeu du groupe) : seulement si l'on ne précise rien. */
 export function convient(fiche, { nombre = null, duree: d = null }) {
   if (nombre === null && d === null) return true

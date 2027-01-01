@@ -3,7 +3,7 @@ import { rpc, supabase } from './supabase.js'
 
 export async function chargerParisDefis(groupeId) {
   const [paris, defis, gages] = await Promise.all([
-    supabase.from('paris').select('id, question, options, gage, cree_par, cree_le, ferme_le, verdict_le, statut, gagnante, resolu_par')
+    supabase.from('paris').select('id, question, options, gage, cree_par, cree_le, ferme_le, verdict_le, statut, gagnante, resolu_par, entre, debut')
       .eq('groupe_id', groupeId).neq('statut', 'annule').order('statut').order('cree_le', { ascending: false }).limit(200), // les paris à trancher d'abord (a_confirmer, ouvert, resolu)
     supabase.from('v_defis').select('id, discipline_id, auteur_id, cible_id, valeur, message, gage, limite, cree_le, etat, debiteur_id')
       .eq('groupe_id', groupeId).not('etat', 'in', '(annule,refuse)').order('cree_le', { ascending: false }).limit(100),
@@ -20,8 +20,9 @@ export async function chargerParisDefis(groupeId) {
   }
 }
 
-export const creerPari = (groupeId, question, options, fermeLe, gage) =>
-  rpc('creer_pari', { p_groupe: groupeId, p_question: question, p_options: options, p_ferme_le: fermeLe, p_gage: gage || null })
+/** entre : joueurs concernés, ou null pour tout le groupe. mises : { joueur: numéro de réponse }, la mienne et celles des potes sans compte. debut : jour « 2021-03-14 » s'il a commencé avant, sinon null. */
+export const creerPari = (groupeId, { question, options, verdictLe, gage, entre, mises, debut }) =>
+  rpc('creer_pari', { p_groupe: groupeId, p_question: question, p_options: options, p_ferme_le: verdictLe, p_gage: gage || null, p_entre: entre, p_mises: mises, p_debut: debut })
 export const miser = (pariId, choix) => rpc('miser', { p_pari: pariId, p_choix: choix })
 export const resoudrePari = (pariId, gagnante) => rpc('resoudre_pari', { p_pari: pariId, p_gagnante: gagnante })
 export const confirmerPari = (pariId) => rpc('confirmer_pari', { p_pari: pariId })

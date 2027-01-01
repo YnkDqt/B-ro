@@ -3,8 +3,9 @@ import { cleNom } from '../records/catalogue.js'
 import { COMPTEURS, COMPTEURS_LIBRES } from './compteurs.js'
 import { convient, FICHES } from './fiches.js'
 import { REGLES } from './regles.js'
+import { REGLES_EN_LIGNE } from './regles-en-ligne.js'
 
-const jeu = (cle, nom, famille, alias = []) => ({ cle, nom, famille, noms: [nom, ...alias].map(cleNom), compteurs: COMPTEURS[cle] ?? [], ...FICHES[cle], ...REGLES[cle] })
+const jeu = (cle, nom, famille, alias = []) => ({ cle, nom, famille, noms: [nom, ...alias].map(cleNom), compteurs: COMPTEURS[cle] ?? [], ...FICHES[cle], ...REGLES[cle], ...REGLES_EN_LIGNE[cle] })
 export const JEUX = [
   jeu('belote', 'Belote', 'Cartes et société', ['coinche', 'contree', 'belote coinchee']),
   jeu('tarot', 'Tarot', 'Cartes et société'),
@@ -76,12 +77,24 @@ export const JEUX = [
   jeu('wiisports', 'Wii Sports', 'Console'),
   jeu('tetris', 'Tetris', 'Console'),
   jeu('overcooked', 'Overcooked', 'Console'),
+  jeu('cde', 'Championnat des Étoiles', 'En ligne', ['le championnat des etoiles', 'cde']),
+  jeu('mpp', 'Mon Petit Prono', 'En ligne', ['mpp', 'monpetitprono']),
+  jeu('mpg', 'Mon Petit Gazon', 'En ligne', ['mpg', 'monpetitgazon']),
+  jeu('fantasyligue1', 'Fantasy Ligue 1', 'En ligne', ['fantasy l1']),
+  jeu('fpl', 'Fantasy Premier League', 'En ligne', ['fpl']),
+  jeu('geoguessr', 'GeoGuessr', 'En ligne', ['geoguesser']),
+  jeu('garticphone', 'Gartic Phone', 'En ligne', ['gartic']),
+  jeu('skribbl', 'Skribbl', 'En ligne', ['skribbl.io', 'skribblio']),
+  jeu('amongus', 'Among Us', 'En ligne'),
+  jeu('clashroyale', 'Clash Royale', 'En ligne'),
+  jeu('brawlstars', 'Brawl Stars', 'En ligne'),
+  jeu('fortnite', 'Fortnite', 'En ligne'),
 ]
 
 /** Les thèmes de la bibliothèque, dans l'ordre, et leur couleur (une clé de ui/couleurs.js). « Autres » : les jeux écrits par le groupe. */
 export const THEMES = [
   { nom: 'Cartes et société', couleur: 'violet' }, { nom: 'Au bar', couleur: 'jaune' }, { nom: 'Dehors', couleur: 'vert' },
-  { nom: 'Raquettes', couleur: 'bleu' }, { nom: 'Console', couleur: 'rose' }, { nom: 'Autres', couleur: 'turquoise' },
+  { nom: 'Raquettes', couleur: 'bleu' }, { nom: 'Console', couleur: 'rose' }, { nom: 'En ligne', couleur: 'corail' }, { nom: 'Autres', couleur: 'turquoise' },
 ]
 
 /** Jeux rangés par thème, ceux du groupe d'abord : [{ nom, couleur, jeux }], sans thème vide. */
@@ -90,6 +103,9 @@ export const parTheme = (jeux) => THEMES.map((t) => ({ ...t, jeux: jeux.filter((
 /** Fiche de l'app pour un jeu du groupe (même renommé, grâce à modele), ou null. */
 export const modeleDe = (discipline) =>
   JEUX.find((j) => (discipline.modele ? j.cle === discipline.modele : j.noms.includes(cleNom(discipline.nom)))) ?? null
+
+/** Un jeu qui dure une saison ou une compétition, ailleurs (pronos, équipe de rêve) : ici, on n'en note que le classement. */
+export const surUneSaison = (jeu) => modeleDe(jeu)?.minutes === 'saison'
 
 export const compteursDe = (modele) => [...(modele?.compteurs ?? []), ...COMPTEURS_LIBRES.filter((c) => !modele?.compteurs.length || c.moteur !== modele.compteurs[0].moteur)]
 

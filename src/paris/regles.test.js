@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defisAMontrer, droitsDefi, droitsPari, echeance, etatPari, finChoisie, gagesDus, libelleDefi, monChoix, nettoyerOptions, pageNoter, peutHonorer, phraseLongue, repartition, titreDefi } from './regles.js'
+import { avancement, defisAMontrer, droitsDefi, droitsPari, echeance, etatPari, finChoisie, gagesDus, libelleDefi, monChoix, nettoyerOptions, pageNoter, peutHonorer, phraseLongue, repartition, titreDefi } from './regles.js'
 
 const maintenant = new Date('2026-12-05T12:00:00')
 const pari = { id: 'p', options: ['Oui', 'Non'], statut: 'ouvert', ferme_le: '2026-12-06T12:00:00', verdict_le: '2026-12-06T12:00:00', cree_par: 'u1', resolu_par: null }
@@ -11,17 +11,35 @@ describe('paris', () => {
     expect(etatPari({ ...pari, statut: 'resolu' }, maintenant)).toBe('resolu')
   })
   it('donne les droits', () => {
-    expect(droitsPari(pari, 'u2', maintenant)).toEqual({ peutMiser: true, peutProposer: true, peutConfirmer: false, peutAnnuler: false })
+    expect(droitsPari(pari, 'u2', 'm', maintenant)).toEqual({ peutMiser: true, peutProposer: true, peutConfirmer: false, peutAnnuler: false })
     const propose = { ...pari, statut: 'a_confirmer', gagnante: 1, resolu_par: 'u1' }
-    expect(droitsPari(propose, 'u1', maintenant).peutConfirmer).toBe(false)
-    expect(droitsPari(propose, 'u2', maintenant).peutConfirmer).toBe(true)
-    expect(droitsPari(propose, 'u1', maintenant).peutAnnuler).toBe(true)
-    expect(droitsPari({ ...pari, ferme_le: '2026-12-01' }, 'u2', maintenant).peutMiser).toBe(false)
+    expect(droitsPari(propose, 'u1', 'm', maintenant).peutConfirmer).toBe(false)
+    expect(droitsPari(propose, 'u2', 'm', maintenant).peutConfirmer).toBe(true)
+    expect(droitsPari(propose, 'u1', 'm', maintenant).peutAnnuler).toBe(true)
+    expect(droitsPari({ ...pari, ferme_le: '2026-12-01' }, 'u2', 'm', maintenant).peutMiser).toBe(false)
+  })
+  it('réserve un pari à ceux qui l’ont pris, l’auteur pouvant toujours l’annuler', () => {
+    const entre = { ...pari, entre: ['a', 'b'] }
+    expect(droitsPari(entre, 'u2', 'b', maintenant)).toMatchObject({ peutMiser: true, peutProposer: true })
+    expect(droitsPari(entre, 'u3', 'c', maintenant)).toEqual({ peutMiser: false, peutProposer: false, peutConfirmer: false, peutAnnuler: false })
+    expect(droitsPari({ ...entre, statut: 'a_confirmer', resolu_par: 'u1' }, 'u3', 'c', maintenant).peutConfirmer).toBe(false)
+    expect(droitsPari(entre, 'u1', 'a', maintenant).peutAnnuler).toBe(true)
+  })
+  it('dit où en est un pari long ou commencé il y a longtemps', () => {
+    const vieux = { ...pari, debut: '2021-12-05', cree_le: '2026-12-05T10:00:00', verdict_le: '2031-12-31T23:59:00' }
+    expect(avancement(vieux, maintenant)).toMatchObject({ reste: 'Encore 5 ans' })
+    expect(avancement(vieux, maintenant).part).toBeCloseTo(0.5, 1)
+    expect(avancement({ ...vieux, debut: null }, maintenant).part).toBeLessThan(0.01)
+    expect(avancement({ ...vieux, verdict_le: '2027-03-10T23:59:00' }, maintenant).reste).toBe('Encore 3 mois')
+    expect(avancement({ ...vieux, verdict_le: '2026-12-06T11:00:00' }, maintenant).reste).toBe('Encore 1 jour')
+    expect(avancement({ ...vieux, debut: null, verdict_le: '2026-12-20T12:00:00' }, maintenant)).toBeNull()
+    expect(avancement({ ...vieux, verdict_le: '2031-11-30T23:59:00' }, maintenant).reste).toBe('Encore 5 ans')
+    expect(avancement({ ...vieux, statut: 'resolu' }, maintenant)).toBeNull()
   })
   it('scelle les réponses d’un pari long, qu’on peut trancher avant la date', () => {
     const long = { ...pari, ferme_le: '2026-12-01T12:00:00', verdict_le: '2036-12-01T12:00:00' }
     expect(etatPari(long, maintenant)).toBe('scelle')
-    expect(droitsPari(long, 'u2', maintenant)).toMatchObject({ peutMiser: false, peutProposer: true })
+    expect(droitsPari(long, 'u2', 'm', maintenant)).toMatchObject({ peutMiser: false, peutProposer: true })
     expect(echeance('dix', maintenant).getFullYear()).toBe(2036)
     expect([finChoisie('2026-12-04', maintenant), finChoisie('', maintenant), finChoisie('2090-01-01', maintenant)]).toEqual([null, null, null])
     expect(finChoisie('2031-07-14', maintenant).getFullYear()).toBe(2031)

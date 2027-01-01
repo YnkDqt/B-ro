@@ -1,5 +1,5 @@
 // Tri de l'accueil : ce qui m'attend, et l'accueil d'un nouveau. Pur et testé.
-import { droitsDefi, droitsPari, etatPari, monChoix } from '../paris/regles.js'
+import { droitsDefi, droitsPari, estDuPari, etatPari, monChoix } from '../paris/regles.js'
 import { droitsSurPerf } from '../records/regles.js'
 import { droitsSur } from '../resultats/regles.js'
 
@@ -14,8 +14,8 @@ export function aFaire({ groupe, donnees, userId, moiId, maintenant = new Date()
       .filter((x) => x.statut === 'conteste' && !x.perso && x.saisi_par === userId && (x.genre === 'match' || maintenant - new Date(x.saisi_le) < JOURS_REFUS * 86400000)),
     defis: donnees.defis.filter((d) => droitsDefi(d, moiId).peutRepondre
       || (['propose', 'en_cours'].includes(d.etat) && [d.auteur_id, d.cible_id].includes(moiId))),
-    paris: donnees.paris.filter((p) => droitsPari(p, userId, maintenant).peutConfirmer || etatPari(p, maintenant) === 'clos'
-      || (etatPari(p, maintenant) === 'ouvert' && monChoix(p, donnees.mises, moiId) === null)),
+    paris: donnees.paris.filter((p) => estDuPari(p, moiId) && (droitsPari(p, userId, moiId, maintenant).peutConfirmer || etatPari(p, maintenant) === 'clos'
+      || (etatPari(p, maintenant) === 'ouvert' && monChoix(p, donnees.mises, moiId) === null))),
     objectifs: donnees.objectifs.filter((o) => !o.accepte_le && o.propose_par !== userId),
   }
 }

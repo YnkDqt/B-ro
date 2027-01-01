@@ -42,6 +42,7 @@ describe('catalogue des jeux', () => {
     expect(noms({ nombre: 10 })).toEqual(['Loup-garou', 'Uno'])
     expect(noms({ duree: 'court' })).toEqual(['Échecs', 'Uno'])
     expect(noms({ nombre: 2, duree: 'long' })).toEqual(['Risk'])
+    expect(['court', 'moyen', 'long'].map((duree) => quiConviennent([{ nom: 'Mon Petit Prono' }], { duree }).length)).toEqual([0, 0, 0])
     expect([enBref(FICHES.risk), enBref(FICHES.echecs)]).toEqual(['2 à 6 joueurs, 3 h', '2 joueurs'])
     expect([enBref(FICHES.belote, true), enBref(FICHES.uno, true)]).toEqual(['à 4, 45 min', '2 à 10, 20 min'])
   })
