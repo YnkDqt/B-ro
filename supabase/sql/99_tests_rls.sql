@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
--- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 17).
--- À jouer après 01 à 17. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 18).
+-- À jouer après 01 à 18. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -1116,6 +1116,7 @@ do $$
 declare g uuid;
 begin
   g := public.creer_groupe('Solo');
+  perform set_config('test.solo', g::text, true);
   perform public.ouvrir_soiree(g, 'Seul');
   perform public.supprimer_mon_compte();
 end $$;
@@ -1129,9 +1130,9 @@ begin
   then raise exception 'ÉCHEC transmission_proprietaire'; end if;
   if (select nom from public.v_joueurs where id = current_setting('test.jp')::uuid) <> 'Ancien membre' then raise exception 'ÉCHEC ancien_membre'; end if;
   if (select count(*) from public.resultats where groupe_id = g and statut = 'confirme') <> 4 then raise exception 'ÉCHEC historique_garde'; end if;
-  if exists (select 1 from public.objectifs_perso) then raise exception 'ÉCHEC perso_supprime'; end if;
-  if exists (select 1 from public.mots) then raise exception 'ÉCHEC mots_supprimes'; end if;
-  if exists (select 1 from public.groupes where nom = 'Solo') then raise exception 'ÉCHEC groupe_solo_supprime'; end if;
+  if exists (select 1 from public.objectifs_perso where user_id = '00000000-0000-0000-0000-00000000000a') then raise exception 'ÉCHEC perso_supprime'; end if;
+  if exists (select 1 from public.mots where groupe_id = g) then raise exception 'ÉCHEC mots_supprimes'; end if;
+  if exists (select 1 from public.groupes where id = current_setting('test.solo')::uuid) then raise exception 'ÉCHEC groupe_solo_supprime'; end if;
 end $$;
 
 -- ===== Anonyme =====
