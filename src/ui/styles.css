@@ -19,7 +19,11 @@ body {
 h1, h2, .gros { font-family: var(--font-titre); font-weight: 800; margin: 0; line-height: 1; }
 h1 { font-size: 44px; }
 h2 { font-size: 26px; }
+h3 { font-family: var(--font-titre); font-size: 23px; font-weight: 800; line-height: 1.1; }
 h3, p { margin: 0; }
+/* Un titre de section : plus grand que tout ce qu'il annonce, avec la barre du logo devant et de l'air au-dessus. */
+:is(.page, .accueil) h2:not(.vide > h2, .carte > h2, .modale h2) { font-size: 32px; margin-top: var(--e3); }
+:is(.page, .accueil) h2:not(.vide > h2, .carte > h2, .modale h2)::before { content: ''; display: inline-block; width: 7px; height: 0.74em; margin: 0 12px 0 3px; background: var(--orange); transform: skewX(-14deg); }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
@@ -273,7 +277,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .fil, .fil__jour { display: flex; flex-direction: column; }
 .fil { gap: var(--e5); }
 .fil__jour { gap: var(--e4); }
-.fil__jour h3 { font-size: 15px; font-weight: 600; color: var(--muted); padding-bottom: 6px; border-bottom: 1px solid var(--surface-2); }
+.fil__jour h3 { font-family: var(--font-texte); line-height: 1.4; font-size: 15px; font-weight: 600; color: var(--muted); padding-bottom: 6px; border-bottom: 1px solid var(--surface-2); }
 .fil__entree { display: flex; flex-direction: column; gap: 2px; }
 .nouvelle { display: flex; align-items: center; gap: var(--e3); width: 100%; min-height: 48px; }
 .nouvelle > span:last-child, .nouvelle__texte { flex: 1; min-height: var(--cible); justify-content: center; display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }

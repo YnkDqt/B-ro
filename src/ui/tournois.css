@@ -11,7 +11,7 @@
 .rencontre__camp--gagne { background: var(--j); color: var(--encre); }
 .arbre { display: flex; flex-direction: column; gap: var(--e5); }
 .arbre__tour, .rencontres { display: flex; flex-direction: column; gap: var(--e2); }
-.arbre__tour h3 { font-size: 15px; color: var(--muted); }
+.arbre__tour h3 { font-family: var(--font-texte); font-weight: 700; font-size: 15px; color: var(--muted); }
 .table-tournoi { width: 100%; border-collapse: collapse; }
 .table-tournoi th, .table-tournoi td { padding: 10px 6px; border-bottom: 1px solid var(--surface-2); text-align: right; }
 .table-tournoi th[scope='row'], .table-tournoi th:nth-child(2), .table-tournoi td:first-child, .table-tournoi th:first-child { text-align: left; }

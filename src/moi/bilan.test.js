@@ -93,8 +93,10 @@ describe('chiffres', () => {
     expect(r.victime).toEqual({ nom: 'Léo', gagnes: 2, perdus: 0 })
     expect(r.beteNoire).toEqual({ nom: 'Karim', gagnes: 0, perdus: 1 })
   })
-  it('une première place partagée n’est pas une victoire', () => {
+  it('une co-victoire compte, une égalité générale non', () => {
     const r = chiffres({ joueurs, disciplines: jeux, estSoi: (j) => j.user_id === 'u1', resultats: [match('2026-01-01', 'b1', ['m1', 1], ['k', 1])] })
     expect([r.matchs, r.victoires, r.victime, r.beteNoire]).toEqual([1, 0, null, null])
+    const co = chiffres({ joueurs, disciplines: jeux, estSoi: (j) => j.user_id === 'u1', resultats: [match('2026-01-01', 'b1', ['m1', 1], ['k', 1], ['l1', 3])] })
+    expect([co.victoires, co.serie, co.victime.nom]).toEqual([1, 1, 'Léo'])
   })
 })
