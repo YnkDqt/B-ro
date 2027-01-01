@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
--- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 27).
--- À jouer après 01 à 27. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 28).
+-- À jouer après 01 à 28. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -1852,6 +1852,197 @@ end $$;
 reset role;
 do $$ begin
   update public.olympiades set cree_par = null where id = current_setting('test.oo')::uuid;
+end $$;
+
+-- ===== 28 : concours avec un animateur =====
+-- E rejoint le groupe de M. M anime ; E joue avec un compte, Léo et Ana sans compte ; P reste dehors.
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid := public.creer_groupe('Concours');
+begin
+  perform public.ajouter_potes(g, array['Léo', 'Ana']);
+  perform set_config('test.og', g::text, true); perform set_config('test.oc', public.creer_invitation(g), true);
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated"}', true); end $$;
+do $$ begin perform public.rejoindre_groupe(current_setting('test.oc')); end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid := current_setting('test.og')::uuid; o uuid; d uuid; m uuid; l uuid; a uuid; e uuid; c uuid; ep uuid; q text; duo jsonb; x jsonb;
+begin
+  m := public.mon_joueur(g);
+  o := public.enregistrer_olympiade(g, null, 'Week-end', current_date, current_date, (select array_agg(id) from public.joueurs where groupe_id = g), '[]');
+  select id into l from public.joueurs where groupe_id = g and nom = 'Léo'; select id into a from public.joueurs where groupe_id = g and nom = 'Ana';
+  select id into e from public.joueurs where groupe_id = g and user_id = '00000000-0000-0000-0000-0000000000e1';
+  insert into public.disciplines (groupe_id, nom) values (g, 'Goûts') returning id into d;
+  duo := jsonb_build_array(jsonb_build_object('joueurs', jsonb_build_array(e)), jsonb_build_object('nom', ' Duo ', 'joueurs', jsonb_build_array(l, a)));
+  foreach q in array array[
+    format('select public.enregistrer_concours(%L, null, %L, null, ''Goûts'', true, %L)', g, d, jsonb_build_array(duo -> 0)),
+    format('select public.enregistrer_concours(%L, null, %L, null, ''Goûts'', true, %L)', g, d, jsonb_build_array(duo -> 0, duo -> 0)),
+    format('select public.enregistrer_concours(%L, null, %L, null, ''Goûts'', true, %L)', g, d, jsonb_build_array(duo -> 0, jsonb_build_object('joueurs', jsonb_build_array(m)))),
+    format('select public.enregistrer_concours(%L, null, %L, null, ''Goûts'', true, %L)', g, d, jsonb_build_array(duo -> 0, jsonb_build_object('joueurs', jsonb_build_array(gen_random_uuid())))),
+    format('select public.enregistrer_concours(%L, null, %L, null, ''Goûts'', true, %L)', g, gen_random_uuid(), duo)] loop
+    begin
+      execute q;
+      raise exception 'ÉCHEC concours_invalide : %', q;
+    exception when raise_exception then if sqlerrm not in ('nombre_de_camps', 'joueur_en_double', 'concours_animateur_joue', 'joueur_hors_groupe', 'discipline_invalide') then raise; end if; end;
+  end loop;
+  c := public.enregistrer_concours(g, null, d, null, ' Goûts du 31 ', true, duo);
+  perform public.ajouter_questions(c, '[{"reponse":"Cannelle"},{"texte":"Et celui-ci ?","reponse":"Cumin","points":3},{"texte":"En trop"}]');
+  x := public.lire_concours(c);
+  if x #>> '{questions,0,reponse}' <> 'Cannelle' or x ->> 'anime' <> 'true' or x #>> '{camps,1,nom}' <> 'Duo' or jsonb_array_length(x -> 'questions') <> 3 then raise exception 'ÉCHEC concours_prepare'; end if;
+  perform public.retirer_question((x #>> '{questions,2,id}')::uuid);
+  perform public.deplacer_question((x #>> '{questions,1,id}')::uuid, -1);
+  if public.lire_concours(c) #>> '{questions,0,reponse}' <> 'Cumin' then raise exception 'ÉCHEC question_deplacee'; end if;
+  perform public.deplacer_question((x #>> '{questions,1,id}')::uuid, 1);
+  -- Personne ne lit les questions ni les réponses en direct, pas même l'animateur.
+  foreach q in array array['select 1 from public.concours_questions', 'select 1 from public.concours_reponses', 'update public.concours set nom = ''Pirate''', 'insert into public.concours_camps (concours_id, groupe_id, joueurs, ordre) select null, null, null, 1'] loop
+    begin
+      execute q;
+      raise exception 'ÉCHEC concours_direct : %', q;
+    exception when insufficient_privilege then null; end;
+  end loop;
+  ep := public.enregistrer_epreuve(o, null, 'Quiz du soir', null, null, 'seul', false);
+  perform set_config('test.cc', c::text, true); perform set_config('test.cd', d::text, true); perform set_config('test.ce', ep::text, true);
+  perform set_config('test.c1', x #>> '{questions,0,id}', true); perform set_config('test.c2', x #>> '{questions,1,id}', true);
+  perform set_config('test.ke', x #>> '{camps,0,id}', true); perform set_config('test.kl', x #>> '{camps,1,id}', true);
+end $$;
+-- E avant l'ouverture : rien à voir, rien à répondre, rien à animer.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated"}', true); end $$;
+do $$
+declare c text := current_setting('test.cc'); q1 text := current_setting('test.c1'); x jsonb; q text;
+begin
+  x := public.lire_concours(c::uuid);
+  if x::text like '%Cannelle%' or x::text like '%celui-ci%' or jsonb_array_length(x -> 'questions') <> 2 or x ->> 'anime' <> 'false' then raise exception 'ÉCHEC concours_secret'; end if;
+  begin
+    perform public.repondre(q1::uuid, current_setting('test.ke')::uuid, 'Trop tôt');
+    raise exception 'ÉCHEC reponse_avant';
+  exception when raise_exception then if sqlerrm <> 'question_fermee' then raise; end if; end;
+  foreach q in array array[
+    format('select public.enregistrer_concours(%L, %L, null, null, ''Pirate'', true, ''[]'')', current_setting('test.og'), c), format('select public.ajouter_questions(%L, ''[{}]'')', c), format('select public.changer_question(%L, null, ''Pirate'', 1)', q1),
+    format('select public.deplacer_question(%L, 1)', q1), format('select public.retirer_question(%L)', q1), format('select public.passer_questions(%L, array[%L]::uuid[], ''ouverte'')', c, q1),
+    format('select public.noter_reponses(%L, ''{}'')', q1), format('select public.terminer_concours(%L)', c), format('select public.supprimer_concours(%L)', c)] loop
+    begin
+      execute q;
+      raise exception 'ÉCHEC concours_anime_par_un_joueur : %', q;
+    exception when raise_exception then if sqlerrm <> 'concours_animateur' then raise; end if; end;
+  end loop;
+end $$;
+-- M ouvre la première question et répond pour Léo et Ana.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$ begin
+  perform public.passer_questions(current_setting('test.cc')::uuid, array[current_setting('test.c1')]::uuid[], 'ouverte');
+  perform public.repondre(current_setting('test.c1')::uuid, current_setting('test.kl')::uuid, 'Muscade');
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated"}', true); end $$;
+do $$
+declare x jsonb;
+begin
+  perform public.repondre(current_setting('test.c1')::uuid, current_setting('test.ke')::uuid, ' Canelle ');
+  x := public.lire_concours(current_setting('test.cc')::uuid);
+  if x::text like '%Cannelle%' or x::text like '%Muscade%' or x #>> '{questions,0,reponses,0,texte}' <> 'Canelle' or jsonb_array_length(x #> '{questions,0,recus}') <> 2 then raise exception 'ÉCHEC reponse_des_autres'; end if;
+  -- Un camp sans compte : n'importe quel membre écrit pour lui.
+  perform public.repondre(current_setting('test.c1')::uuid, current_setting('test.kl')::uuid, 'Muscade moulue');
+end $$;
+-- M corrige : l'animateur voit tout ; les joueurs ne voient les points qu'une fois révélés.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$
+declare c uuid := current_setting('test.cc')::uuid; q1 uuid := current_setting('test.c1')::uuid;
+begin
+  if public.lire_concours(c)::text not like '%Canelle%' then raise exception 'ÉCHEC animateur_aveugle'; end if;
+  perform public.passer_questions(c, array[q1], 'fermee');
+  begin
+    perform public.noter_reponses(q1, jsonb_build_object(current_setting('test.ke'), 9));
+    raise exception 'ÉCHEC trop_de_points';
+  exception when raise_exception then if sqlerrm <> 'question_invalide' then raise; end if; end;
+  perform public.noter_reponses(q1, jsonb_build_object(current_setting('test.ke'), 2, current_setting('test.kl'), 0));
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated"}', true); end $$;
+do $$
+declare x jsonb := public.lire_concours(current_setting('test.cc')::uuid);
+begin
+  if x #>> '{questions,0,reponses,0,points}' is not null or x #>> '{camps,0,total}' <> '0' then raise exception 'ÉCHEC points_avant_l_heure'; end if;
+  begin
+    perform public.repondre(current_setting('test.c1')::uuid, current_setting('test.ke')::uuid, 'Cannelle');
+    raise exception 'ÉCHEC reponse_apres';
+  exception when raise_exception then if sqlerrm <> 'question_fermee' then raise; end if; end;
+end $$;
+-- M révèle, donne des points à voix haute sur la deuxième, et termine : un match confirmé tout de suite.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$
+declare c uuid := current_setting('test.cc')::uuid; r uuid; c2 uuid; x jsonb; g uuid := current_setting('test.og')::uuid;
+begin
+  perform public.passer_questions(c, array[current_setting('test.c1')]::uuid[], 'revelee');
+  begin
+    perform public.passer_questions(c, array[current_setting('test.c1')]::uuid[], 'ouverte');
+    raise exception 'ÉCHEC question_rouverte';
+  exception when raise_exception then if sqlerrm <> 'question_invalide' then raise; end if; end;
+  perform public.passer_questions(c, array[current_setting('test.c2')]::uuid[], 'ouverte');
+  perform public.noter_reponses(current_setting('test.c2')::uuid, jsonb_build_object(current_setting('test.kl'), 3));
+  r := public.terminer_concours(c);
+  if (select statut from public.resultats where id = r) <> 'confirme' or not exists (select 1 from public.elo_variations where resultat_id = r)
+     or (select array_agg(rang::text || ':' || score order by rang) from public.camps where resultat_id = r) <> array['1:3', '2:2'] then raise exception 'ÉCHEC concours_fini'; end if;
+  begin
+    perform public.changer_question(current_setting('test.c1')::uuid, null, 'Pirate', 1);
+    raise exception 'ÉCHEC concours_rouvert';
+  exception when raise_exception then if sqlerrm <> 'concours_fini' then raise; end if; end;
+  begin
+    perform public.mon_concours(c);
+    raise exception 'ÉCHEC mon_concours_direct';
+  exception when insufficient_privilege then null; end;
+  if public.exporter_mes_donnees()::text not like '%Cannelle%' then raise exception 'ÉCHEC export_concours'; end if;
+
+  -- Dans une olympiade : une épreuve inventée reçoit son classement.
+  c2 := public.enregistrer_concours(g, null, null, current_setting('test.ce')::uuid, 'Quiz du soir', true, (select jsonb_agg(jsonb_build_object('joueurs', jsonb_build_array(id))) from public.joueurs where groupe_id = g and nom in ('Léo', 'Ana')));
+  begin
+    perform public.terminer_concours(c2);
+    raise exception 'ÉCHEC concours_sans_question';
+  exception when raise_exception then if sqlerrm <> 'concours_vide' then raise; end if; end;
+  perform public.ajouter_questions(c2, '[{}]');
+  if public.terminer_concours(c2) is not null or (select jsonb_array_length(classement) from public.epreuves where id = current_setting('test.ce')::uuid) <> 2
+     or (select animateur from public.epreuves where id = current_setting('test.ce')::uuid) is distinct from public.mon_joueur(g) then raise exception 'ÉCHEC concours_epreuve'; end if;
+  begin
+    perform public.enregistrer_epreuve((select olympiade_id from public.epreuves where id = current_setting('test.ce')::uuid), null, 'Rallye', null, null, 'seul', false, gen_random_uuid());
+    raise exception 'ÉCHEC animateur_d_ailleurs';
+  exception when raise_exception then if sqlerrm <> 'joueur_hors_groupe' then raise; end if; end;
+  perform public.supprimer_concours(c2);
+  if (select classement from public.epreuves where id = current_setting('test.ce')::uuid) is null then raise exception 'ÉCHEC concours_efface_epreuve'; end if;
+
+  -- Simple activité, à voix haute : personne n'écrit, aucun match.
+  c2 := public.enregistrer_concours(g, null, null, null, 'Karaoké', false, (select jsonb_agg(jsonb_build_object('joueurs', jsonb_build_array(id))) from public.joueurs where groupe_id = g and nom in ('Léo', 'Ana')));
+  perform public.ajouter_questions(c2, '[{"points":10}]');
+  x := public.lire_concours(c2);
+  perform public.passer_questions(c2, array[x #>> '{questions,0,id}']::uuid[], 'ouverte');
+  begin
+    perform public.repondre((x #>> '{questions,0,id}')::uuid, (x #>> '{camps,0,id}')::uuid, 'La la la');
+    raise exception 'ÉCHEC reponse_ecrite';
+  exception when raise_exception then if sqlerrm <> 'question_fermee' then raise; end if; end;
+  perform public.noter_reponses((x #>> '{questions,0,id}')::uuid, jsonb_build_object(x #>> '{camps,0,id}', 7));
+  if public.terminer_concours(c2) is not null or public.lire_concours(c2) #>> '{camps,0,total}' <> '7' then raise exception 'ÉCHEC activite'; end if;
+end $$;
+-- E à la fin : tout est révélé, mais son export ne contient que ses réponses.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated"}', true); end $$;
+do $$
+declare x jsonb := public.lire_concours(current_setting('test.cc')::uuid); y text := public.mes_concours(current_setting('test.og')::uuid)::text;
+begin
+  if x::text not like '%Cannelle%' or x #>> '{camps,1,total}' <> '3' then raise exception 'ÉCHEC concours_revele'; end if;
+  if y not like '%Canelle%' or y like '%Cannelle%' then raise exception 'ÉCHEC export_reponses'; end if;
+end $$;
+-- P, étranger : rien.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true); end $$;
+do $$
+declare q text; c text := current_setting('test.cc'); q1 text := current_setting('test.c1');
+begin
+  if exists (select 1 from public.concours where id = c::uuid) or exists (select 1 from public.concours_camps where concours_id = c::uuid) or public.mes_concours(current_setting('test.og')::uuid) <> '[]' then raise exception 'ÉCHEC etranger_concours'; end if;
+  foreach q in array array[
+    format('select public.lire_concours(%L)', c), format('select public.repondre(%L, %L, ''x'')', q1, current_setting('test.kl')), format('select public.supprimer_concours(%L)', c), format('select public.terminer_concours(%L)', c),
+    format('select public.noter_reponses(%L, ''{}'')', q1), format('select public.enregistrer_concours(%L, null, %L, null, ''Pirate'', true, ''[]'')', current_setting('test.og'), current_setting('test.cd'))] loop
+    begin
+      execute q;
+      raise exception 'ÉCHEC etranger_concours : %', q;
+    exception when raise_exception then if sqlerrm not in ('pas_membre', 'concours_disparu') then raise; end if; end;
+  end loop;
 end $$;
 
 -- ===== Anonyme =====

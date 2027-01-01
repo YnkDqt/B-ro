@@ -1,17 +1,13 @@
 import { useState } from 'react'
 import { AjoutRapide } from '../groupes/AjoutRapide.jsx'
+import { FormerEquipes } from '../groupes/FormerEquipes.jsx'
 import { joueurDe, joueursActifs } from '../groupes/joueurs.js'
 import { enregistrerOlympiade } from '../noyau/base-olympiades.js'
 import { jourLocal } from '../noyau/temps.js'
 import { useAction } from '../noyau/useAction.js'
-import { melanger } from '../parties/tirage.js'
-import { Btn, Choix, Erreur, Field, PageTitle, Question } from '../ui/atomes.jsx'
+import { Btn, Erreur, Field, PageTitle, Question } from '../ui/atomes.jsx'
 import { Puces } from '../ui/joueur.jsx'
-import { styleJoueur } from '../ui/couleurs.js'
 import { erreurOlympiade } from './calcul.js'
-
-const NOMBRES = [0, 2, 3, 4, 5, 6].map((n) => ({ id: n, nom: n ? String(n) : 'Sans équipe' }))
-const numeroter = (nb, avant = []) => Array.from({ length: nb }, (_, i) => avant[i] ?? { nom: `Équipe ${i + 1}`, joueurs: [] })
 
 /** Monter une olympiade : son nom, ses dates, qui vient, les équipes. params.id : en changer une, même en cours. */
 export function PageOlympiade({ app, params }) {
@@ -24,14 +20,10 @@ export function PageOlympiade({ app, params }) {
   const actifs = joueursActifs(groupe, moi.id)
   // Qui est parti depuis reste affiché tant qu'on ne l'enlève pas.
   const joueurs = [...actifs, ...s.participants.filter((id) => !actifs.some((j) => j.id === id)).map((id) => joueurDe(groupe, id)).filter(Boolean)]
-  const sans = s.equipes.length ? s.participants.filter((id) => !s.equipes.some((e) => e.joueurs.includes(id))).length : 0
 
   const participer = (id) => maj(s.participants.includes(id)
     ? { participants: s.participants.filter((x) => x !== id), equipes: s.equipes.map((e) => ({ ...e, joueurs: e.joueurs.filter((x) => x !== id) })) }
     : { participants: [...s.participants, id] })
-  const changer = (i, champs) => maj({ equipes: s.equipes.map((e, k) => (k === i ? { ...e, ...champs } : e)) })
-  const rejoindre = (i) => (id) => changer(i, { joueurs: s.equipes[i].joueurs.includes(id) ? s.equipes[i].joueurs.filter((x) => x !== id) : [...s.equipes[i].joueurs, id] })
-  const tirer = () => { const ordre = melanger(s.participants); maj({ equipes: s.equipes.map((e, i) => ({ ...e, joueurs: ordre.filter((_, k) => k % s.equipes.length === i) })) }) }
 
   function enregistrer() {
     const msg = erreurOlympiade(s)
@@ -54,16 +46,9 @@ export function PageOlympiade({ app, params }) {
         {ajout && <AjoutRapide groupe={groupe} onFini={() => { setAjout(false); recharger() }} />}
       </Question>
       <Question titre="Des équipes pour tout le week-end ?">
-        <Choix libelle="Nombre d’équipes" options={NOMBRES} valeur={s.equipes.length} onChange={(n) => maj({ equipes: numeroter(n, s.equipes) })} />
-        {s.equipes.length === 0 ? <p className="discret">Tu pourras quand même former des équipes différentes à chaque épreuve.</p> : <Btn onClick={tirer}>Tirer les équipes au sort</Btn>}
+        {s.equipes.length === 0 && <p className="discret">Sans équipe ici, tu pourras quand même en former à chaque épreuve.</p>}
+        <FormerEquipes joueurs={joueurs.filter((j) => s.participants.includes(j.id))} equipes={s.equipes} sans="Sans équipe" onChange={(equipes) => maj({ equipes })} />
       </Question>
-      {s.equipes.map((e, i) => (
-        <div key={i} className="equipe" style={styleJoueur(joueurDe(groupe, e.joueurs[0]))}>
-          <Field libelle={`Nom de l’équipe ${i + 1}`} maxLength={30} value={e.nom} onChange={(x) => changer(i, { nom: x.target.value })} />
-          <Puces joueurs={joueurs.filter((j) => s.participants.includes(j.id))} choisis={e.joueurs} pris={s.equipes.flatMap((x, k) => (k === i ? [] : x.joueurs))} libelle={`Membres de l’équipe ${i + 1}`} onChoix={rejoindre(i)} />
-        </div>
-      ))}
-      {sans > 0 && <p className="discret">{sans} {sans > 1 ? 'personnes ne sont' : 'personne n’est'} dans aucune équipe.</p>}
       <Erreur>{erreur}</Erreur>
       <Btn variante="primaire" className="enregistrer" disabled={occupe} onClick={enregistrer}>{avant ? 'Enregistrer' : 'Passer au programme'}</Btn>
     </div>

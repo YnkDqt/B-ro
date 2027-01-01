@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { concoursAMontrer } from '../concours/calcul.js'
+import { CarteConcours } from '../concours/CarteConcours.jsx'
 import { CartePartie } from '../parties/CartePartie.jsx'
 import { melanger } from '../parties/tirage.js'
 import { useAction } from '../noyau/useAction.js'
@@ -18,7 +20,7 @@ const NOMBRES = [{ id: null, nom: 'Peu importe' }, ...[2, 3, 4, 5, 6, 8, 10].map
 
 /** « On joue à quoi ? » : la bibliothèque, par thème ; dans chacun, les jeux du groupe puis ceux que l'app connaît. */
 export function PageJeux({ app }) {
-  const { groupe, donnees, allerA, recharger } = app
+  const { groupe, userId, donnees, allerA, recharger } = app
   const [texte, setTexte] = useState('')
   const [theme, setTheme] = useState(TOUT)
   const [filtre, setFiltre] = useState({ nombre: null, duree: null })
@@ -48,6 +50,7 @@ export function PageJeux({ app }) {
   return (
     <div className="page">
       <PageTitle>On joue à quoi ?</PageTitle>
+      {concoursAMontrer(donnees.concours, userId).map((c) => <CarteConcours key={c.id} concours={c} app={app} />)}
       {donnees.parties.map((p) => <CartePartie key={p.id} partie={p} app={app} />)}
       {aVenir(donnees.olympiades, { aujourdhui: jourLocal() }).map((o) => <CarteOlympiade key={o.id} olympiade={o} app={app} />)}
       {tournoisEnCours(donnees.tournois).map((t) => <CarteTournoi key={t.id} tournoi={t} app={app} />)}

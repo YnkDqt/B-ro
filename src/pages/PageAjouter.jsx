@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { concoursAMontrer } from '../concours/calcul.js'
+import { CarteConcours } from '../concours/CarteConcours.jsx'
 import { tousLesJeux } from '../jeux/catalogue.js'
 import { CartePartie } from '../parties/CartePartie.jsx'
 import { ModaleSoiree } from '../resultats/ModaleSoiree.jsx'
@@ -8,7 +10,7 @@ const NB_JEUX = 4
 
 /** Le bouton « + » : lancer une partie, noter un record, ou raconter ce qui est déjà joué. */
 export function PageAjouter({ app }) {
-  const { groupe, allerA, retour, donnees, recharger } = app
+  const { groupe, userId, allerA, retour, donnees, recharger } = app
   const [soiree, setSoiree] = useState(false)
   const enCours = donnees.soiree && !donnees.soiree.fin
   const recents = tousLesJeux(groupe.disciplines, donnees.resultats).filter((j) => donnees.resultats.some((r) => r.discipline_id === j.id)).slice(0, NB_JEUX)
@@ -18,6 +20,7 @@ export function PageAjouter({ app }) {
   return (
     <div className="page page--saisie">
       <PageTitle action={<Btn onClick={retour}>Fermer</Btn>}>On fait quoi ?</PageTitle>
+      {concoursAMontrer(donnees.concours, userId).map((c) => <CarteConcours key={c.id} concours={c} app={app} />)}
       {donnees.parties.map((p) => <CartePartie key={p.id} partie={p} app={app} />)}
       <div className="pile">
         {carte('jeux', 'Lancer une partie', 'Choisir un jeu et compter les points', 'jouer__carte--match')}
@@ -31,6 +34,7 @@ export function PageAjouter({ app }) {
       <div className="jouer__cartes">
         <Btn onClick={() => allerA('match')}>Partie déjà jouée</Btn>
         <Btn onClick={() => allerA('tournoi')}>Faire un tournoi</Btn>
+        <Btn onClick={() => allerA('animer')}>Animer un concours</Btn>
         <Btn onClick={() => allerA('olympiade')}>Des olympiades</Btn>
         <Btn onClick={() => allerA('defi')}>Défier un pote</Btn>
         <Btn onClick={() => allerA('pari')}>Parier</Btn>

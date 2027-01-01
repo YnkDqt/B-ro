@@ -88,6 +88,11 @@ export function evenements({ groupe, donnees, moiId }) {
         o.close_le && tete.length > 0 && { ...base, id: `olympiade-finie-${o.id}`, date: o.close_le, joueurId: tete[0], titre: `${o.nom} : ${enumerer(tete.map(nom))} en haut du podium`, texte: `${o.epreuves.length} épreuves.` },
       ]
     }),
+    // Un concours qui compte au classement est déjà raconté par son match, ou par son olympiade.
+    ...donnees.concours.filter((c) => c.statut === 'fini' && !c.resultat_id && !c.epreuve_id).map((c) => ({
+      genre: 'vie', id: `concours-${c.id}`, date: c.fini_le, joueurId: joueurDuUser(c.anime_par), mots: [c.nom, 'concours', ...c.camps.flatMap((k) => k.joueurs).map(nommer(groupe))].join(' '),
+      titre: `Concours : ${c.nom}`, texte: 'Le podium et toutes les réponses.', vers: ['concours', { id: c.id }],
+    })),
     ...donnees.annonces.flatMap((a) => {
       const base = { genre: 'marque', joueurId: a.joueur_id, mots: mots(a.discipline_id, [a.joueur_id]), vers: ['fiche', { id: a.discipline_id }] }
       const dire = (quoi, date) => ({ ...base, id: `annonce-${a.id}-${quoi}`, date, ...phraseAnnonce(a, { record: discipline(a.discipline_id), nom, moiId, quoi }) })

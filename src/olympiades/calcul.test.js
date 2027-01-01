@@ -27,6 +27,17 @@ describe('olympiade', () => {
     const e = etatOlympiade({ participants: [], equipes, epreuves: [epreuve(rangs([['a'], 1], [['c'], 2], [['b'], 3]))] })
     expect(duels(e.equipes)).toEqual({ Rouges: [7, 1], Bleus: [6, 2] })
   })
+  it('donne sa moyenne à qui anime, doublée si l’épreuve compte double', () => {
+    const jouee = epreuve(rangs([['a'], 1], [['b'], 2], [['c'], 3]), { id: 'x', compte_double: true })
+    const animee = epreuve(rangs([['b'], 1], [['c'], 2]), { id: 'y', animateur: 'a' })
+    const e = etatOlympiade({ participants: ['a', 'b', 'c'], equipes, epreuves: [jouee, animee] })
+    expect(e.anime).toEqual({ y: 10 })
+    expect(duels(e.individuel)).toEqual({ a: [30, 1], b: [22, 2], c: [14, 3] })
+    expect(duels(e.equipes)).toEqual({ Rouges: [26, 1], Bleus: [14, 2] })
+    // Rien joué d'autre : la moyenne des joueurs. Et qui joue quand même garde ses points.
+    expect(etatOlympiade({ participants: ['a'], equipes: [], epreuves: [animee] }).anime).toEqual({ y: 8 })
+    expect(etatOlympiade({ participants: ['a'], equipes: [], epreuves: [{ ...jouee, animateur: 'a' }] }).anime).toEqual({})
+  })
   it('départage au nombre de victoires, sinon ex æquo', () => {
     const e = etatOlympiade({ participants: ['a', 'b', 'c'], equipes: [], epreuves: [epreuve(rangs([['a'], 1], [['b'], 2])), epreuve(rangs([['x'], 1], [['y'], 2], [['b'], 3]))] })
     expect(duels(e.individuel)).toMatchObject({ a: [10, 1], x: [10, 1], b: [10, 3] })

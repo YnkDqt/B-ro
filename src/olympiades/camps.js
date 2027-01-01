@@ -7,6 +7,12 @@ const memes = (a, b) => a.length === b.length && a.every((x) => b.includes(x))
 /** « Les Rouges » si c'est une équipe fixe au complet, sinon les noms. */
 export const nomCamp = (joueurs, equipes, nom) => equipes.find((e) => e.joueurs.length > 1 && memes(e.joueurs, joueurs))?.nom ?? enumerer(joueurs.map(nom))
 
+/** L'olympiade sans qui anime l'épreuve : il ne joue pas, et son équipe garde son nom sans lui. */
+export const sansAnimateur = ({ participants, equipes }, { animateur }) => {
+  const joue = (id) => id !== animateur
+  return { participants: participants.filter(joue), equipes: equipes.map((e) => ({ ...e, joueurs: e.joueurs.filter(joue) })) }
+}
+
 /** Les camps connus d'avance, [[id…]] ; pour les équipes du moment, celles déjà notées ou []. classes : les camps d'une épreuve notée, ou null. */
 export function campsPrevus({ genre }, { participants, equipes }, classes) {
   if (genre === 'seul') return participants.map((id) => [id])

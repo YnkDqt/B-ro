@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { concoursAMontrer } from '../concours/calcul.js'
+import { CarteConcours } from '../concours/CarteConcours.jsx'
 import { joueursActifs } from '../groupes/joueurs.js'
 import { ReprendrePote } from '../groupes/ReprendrePote.jsx'
 import { evenements } from '../journal/evenements.js'
@@ -42,6 +44,7 @@ export function PageAccueil({ app }) {
   const detail = ouvert && (ouvert.genre === 'match' ? donnees.resultats : donnees.performances).find((x) => x.id === ouvert.id)
   const tournois = tournoisEnCours(donnees.tournois)
   const olympiades = aVenir(donnees.olympiades, { aujourdhui: jourLocal(), bientot: true })
+  const concours = concoursAMontrer(donnees.concours, userId)
   const reprendre = peutReprendre({ groupe, donnees, moiId: moi.id })
 
   return (
@@ -53,8 +56,9 @@ export function PageAccueil({ app }) {
           <Btn variante="encre" onClick={() => allerA('bande')}>Ajouter mes potes</Btn>
         </div>
       )}
-      {(donnees.parties.length > 0 || tournois.length > 0 || olympiades.length > 0 || reprendre || soireeAffichee(donnees.soiree)) && (
+      {(donnees.parties.length > 0 || tournois.length > 0 || olympiades.length > 0 || concours.length > 0 || reprendre || soireeAffichee(donnees.soiree)) && (
         <div className="accueil__section">
+          {concours.map((c) => <CarteConcours key={c.id} concours={c} app={app} />)}
           {olympiades.map((o) => <CarteOlympiade key={o.id} olympiade={o} app={app} />)}
           {donnees.parties.slice(0, NB_PARTIES).map((p) => <CartePartie key={p.id} partie={p} app={app} />)}
           {donnees.parties.length > NB_PARTIES && <Btn variante="lien" onClick={() => allerA('jeux')}>Voir les {donnees.parties.length} parties en cours</Btn>}

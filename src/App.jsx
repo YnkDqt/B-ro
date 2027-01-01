@@ -50,6 +50,8 @@ import { PageRecord } from './records/PageRecord.jsx'
 import { ReglerJeux } from './reglages/ReglerJeux.jsx'
 import { ReglerRecords } from './reglages/ReglerRecords.jsx'
 import { PageMatch } from './resultats/PageMatch.jsx'
+import { PageAnimer } from './concours/PageAnimer.jsx'
+import { PageConcours } from './concours/PageConcours.jsx'
 import { PageEpreuve } from './olympiades/PageEpreuve.jsx'
 import { PageOlympiade } from './olympiades/PageOlympiade.jsx'
 import { PageProgramme } from './olympiades/PageProgramme.jsx'
@@ -78,7 +80,7 @@ const PAGES_GROUPE = {
   accueil: PageAccueil, journal: PageJournal, records: PageMur, fiche: PageFiche, classement: PageClassement, bande: PageBande, pote: PagePote, moi: PageMoi, annee: PageAnnee, fixer: PageFixer,
   ajouter: PageAjouter, match: PageMatch, record: PageRecord, marque: PageMarque, defi: PageDefi, pari: PagePari,
   paris: PageParis, gages: PageGages, objectif: PageObjectif, objectifs: PageObjectifs, bravo: PageBravo, groupe: PageGroupe,
-  jeux: PageJeux, jeu: PageJeu, compter: PageCompter, partie: PagePartie, pause: PagePause, tournoi: PageTournoi, tableau: PageTableau, olympiade: PageOlympiade, programme: PageProgramme, epreuve: PageEpreuve,
+  jeux: PageJeux, jeu: PageJeu, compter: PageCompter, partie: PagePartie, pause: PagePause, tournoi: PageTournoi, tableau: PageTableau, olympiade: PageOlympiade, programme: PageProgramme, epreuve: PageEpreuve, animer: PageAnimer, concours: PageConcours,
   reglages: PageReglages, reglerJeux: ReglerJeux, reglerRecords: ReglerRecords, entrainement: PageEntrainement, bilan: PageBilan,
 }
 

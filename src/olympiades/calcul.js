@@ -21,19 +21,34 @@ function classer(lignes) {
 const arrondi = (n) => Math.round(n * 10) / 10
 
 /**
- * → { total, notees, individuel : [{ joueur, points, victoires, rang }], equipes : [{ nom, joueurs, points, victoires, rang }] }
+ * → { total, notees, anime : { épreuve : points de qui l'animait }, individuel : [{ joueur, points, victoires, rang }], equipes : [{ nom, joueurs, points, victoires, rang }] }
  * En équipe, chacun gagne les points de son camp. Une équipe fixe gagne, à chaque épreuve, la moyenne de ses membres qui y ont participé :
  * épreuve seul ou en équipes, petite ou grande équipe, ça pèse pareil.
+ * Qui anime une épreuve ne la joue pas : il y gagne sa moyenne des épreuves jouées (à défaut, celle des joueurs de l'épreuve). Ni puni, ni avantagé.
  */
 export function etatOlympiade({ participants, equipes, epreuves }) {
-  const gains = epreuves.map((e) => ({ e, camps: campsEpreuve(e) })).filter((x) => x.camps)
-    .map(({ e, camps }) => new Map(camps.flatMap((c) => c.joueurs.map((id) => [id, { points: pointsPour(c.rang, e.compte_double), gagne: c.rang === 1 }]))))
+  const notes = epreuves.filter(campsEpreuve)
+  const gains = notes.map((e) => new Map(campsEpreuve(e).flatMap((c) => c.joueurs.map((id) => [id, { points: pointsPour(c.rang, e.compte_double), gagne: c.rang === 1 }]))))
+  const poids = (e) => (e.compte_double ? 2 : 1)
+  const parEpreuve = (paires) => paires.reduce((s, [e, points]) => s + points / poids(e), 0) / paires.length
+  const anime = {}
+  gains.forEach((g, i) => {
+    const qui = notes[i].animateur
+    if (!qui || g.has(qui)) return
+    const jouees = gains.flatMap((x, k) => (x.has(qui) ? [[notes[k], x.get(qui).points]] : []))
+    anime[notes[i].id] = arrondi(poids(notes[i]) * parEpreuve(jouees.length ? jouees : [...g.values()].map((x) => [notes[i], x.points])))
+  })
+  const pourAnimer = (joueur) => notes.reduce((s, e) => s + (e.animateur === joueur ? anime[e.id] ?? 0 : 0), 0)
   const joueurs = [...new Set([...participants, ...gains.flatMap((g) => [...g.keys()])])]
   const somme = (fn) => gains.reduce((s, g) => s + fn(g), 0)
-  const moyenne = (ids, g) => { const la = ids.filter((id) => g.has(id)); return la.length ? la.reduce((s, id) => s + g.get(id).points, 0) / la.length : 0 }
+  const moyenne = (ids, g) => {
+    const la = ids.filter((id) => g.has(id))
+    const e = notes[gains.indexOf(g)]
+    return la.length ? la.reduce((s, id) => s + g.get(id).points, 0) / la.length : ids.includes(e.animateur) ? anime[e.id] ?? 0 : 0
+  }
   return {
-    total: epreuves.length, notees: gains.length,
-    individuel: classer(joueurs.map((joueur) => ({ joueur, points: somme((g) => g.get(joueur)?.points ?? 0), victoires: somme((g) => (g.get(joueur)?.gagne ? 1 : 0)) }))),
+    total: epreuves.length, notees: gains.length, anime,
+    individuel: classer(joueurs.map((joueur) => ({ joueur, points: arrondi(somme((g) => g.get(joueur)?.points ?? 0) + pourAnimer(joueur)), victoires: somme((g) => (g.get(joueur)?.gagne ? 1 : 0)) }))),
     equipes: classer(equipes.map((q) => ({ ...q, points: arrondi(somme((g) => moyenne(q.joueurs, g))), victoires: somme((g) => (q.joueurs.some((id) => g.get(id)?.gagne) ? 1 : 0)) }))),
   }
 }
@@ -47,7 +62,7 @@ export function coupe(olympiades, annee) {
   for (const o of olympiades.filter((x) => Number(x.debut.slice(0, 4)) === annee)) {
     for (const l of etatOlympiade(o).individuel.filter((x) => x.points > 0)) {
       const t = totaux.get(l.joueur) ?? { joueur: l.joueur, points: 0, victoires: 0, nb: 0 }
-      totaux.set(l.joueur, { ...t, points: t.points + l.points, victoires: t.victoires + l.victoires, nb: t.nb + 1 })
+      totaux.set(l.joueur, { ...t, points: arrondi(t.points + l.points), victoires: t.victoires + l.victoires, nb: t.nb + 1 })
     }
   }
   return classer([...totaux.values()])

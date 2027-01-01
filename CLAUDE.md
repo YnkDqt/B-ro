@@ -21,7 +21,7 @@ Application web pour se défier entre amis (sport, jeux, babyfoot, arcade, paris
 ## Stack
 React 18 (hooks) + Vite. Supabase (Auth, Postgres + RLS, Storage, Edge Functions Deno/TS, pg_cron). GitHub puis Vercel. PWA installable.
 Interdits : Tailwind, Bootstrap, MUI, React Router (navigation par état). Pas de `localStorage` pour les données ; exceptions : préférence de thème et session Supabase.
-Dossiers : `src/annee`, `src/bilan`, `src/entrainement`, `src/noyau` (client Supabase, auth, accès base centralisé), `src/ui` (atomes, palette, styles globaux), `src/defis`, `src/resultats`, `src/classements`, `src/records`, `src/paris`, `src/objectifs`, `src/jeux`, `src/parties`, `src/reglages`, `src/groupes`, `src/compte`, `src/journal`, `src/moi`, `src/titres`, `src/partage`, `src/tournois`, `src/olympiades`, `src/pages`, chacun avec un `LISEZMOI.md`.
+Dossiers : `src/annee`, `src/bilan`, `src/entrainement`, `src/noyau` (client Supabase, auth, accès base centralisé), `src/ui` (atomes, palette, styles globaux), `src/defis`, `src/resultats`, `src/classements`, `src/records`, `src/paris`, `src/objectifs`, `src/jeux`, `src/parties`, `src/reglages`, `src/groupes`, `src/compte`, `src/journal`, `src/moi`, `src/titres`, `src/partage`, `src/tournois`, `src/olympiades`, `src/concours`, `src/pages`, chacun avec un `LISEZMOI.md`.
 Atomes : Btn, Card, PageTitle, Field, Empty, Tuile, Choix, Question, Erreur, Modal, ConfirmDialog ; personnes : Jeton, Puces, Duel. CRUD = Empty + Modal + ConfirmDialog.
 GitHub Actions à chaque push : `npm run lint`, `npm test`, `npm run build`. Un test en échec sort avec un code d'erreur.
 
@@ -86,6 +86,7 @@ Pas de connecteur MCP ni d'IA en V1.
 30. Longues parties (01/01/2027) : on met en pause avec un mot et des photos du plateau, visibles du groupe seul, et on reprend plus tard.
 31. Solo et paris longs (01/01/2027) : « M'entraîner en solo » propose d'abord un jeu, puis un exercice. Un pari peut durer jusqu'à 50 ans : on répond pendant un mois, puis c'est scellé ; rappels chaque année ou chaque mois selon la durée, une semaine avant et le jour J. Il se fait avec tout le groupe ou seulement avec quelques potes, et peut avoir commencé des années avant d'être noté.
 32. Olympiades (01/01/2027) : plusieurs épreuves sur un week-end, programme modifiable en cours par tous ; classement individuel et par équipe (10, 6, 4, 3, 2, 1, doublés au besoin). Une épreuve qui est un jeu de l'app compte aussi au classement de l'année ; une épreuve inventée seulement dans l'olympiade. Coupe de l'année = somme des olympiades, à part.
+33. Concours (01/01/2027) : un animateur prépare, chacun répond sur son téléphone, l'animateur donne les points (Faux, Presque, Juste, ou à voix haute). Activité seule, match au classement, ou épreuve. Il ne joue pas et reste seul à voir les réponses avant de les révéler ; son verdict compte tout de suite. Qui anime une épreuve d'olympiade y gagne sa propre moyenne, sans réglage.
 
 À intégrer au modèle (phase 1) : table `camps` (rang, score) ; Elo des paires par clé de camp ; règles Elo à écrire pour défi, mêlée à la performance, 3 camps ou plus, ex æquo (départage par date de saisie) ; une performance sans preuve n'est jamais un record ; l'historique des records se calcule depuis les performances avec preuve, sans table de saisie.
 
