@@ -4,6 +4,7 @@ import { joueursAvec } from '../groupes/joueurs.js'
 import { modeleDe, surUneSaison } from '../jeux/catalogue.js'
 import { jeuEnBase } from '../jeux/jeuEnBase.js'
 import { enregistrerAnnee, supprimerAnnee } from '../noyau/base-palmares.js'
+import { finirSaisonJeu } from '../noyau/base-saisons.js'
 import { useAction } from '../noyau/useAction.js'
 import { OrdreArrivee } from '../resultats/OrdreArrivee.jsx'
 import { rangsDeCompetition } from '../resultats/places.js'
@@ -12,13 +13,13 @@ import { anneeAProposer, avantLibre } from './calcul.js'
 import { ChampionSeul } from './ChampionSeul.jsx'
 import { SAVOIR } from './savoir.js'
 
-/** Une année passée d'un jeu : seulement le champion, ou tout le classement. params : { jeu, noms (années déjà là), annee (à corriger) }. */
+/** Une année passée d'un jeu : seulement le champion, ou tout le classement. params : { jeu, noms (années déjà là), annee (à corriger), saison (en cours, dont on note la fin) }. */
 export function PageAnneePassee({ app, params }) {
   const { groupe, moi, retour, recharger } = app
-  const { jeu, annee } = params
-  const [nom, setNom] = useState(annee?.nom ?? anneeAProposer(params.noms, surUneSaison(jeu)))
-  const [seul, setSeul] = useState(!annee || annee.places.some((p) => !p.rang) || annee.places.length < 2)
-  const [places, setPlaces] = useState(annee?.places ?? [])
+  const { jeu, annee, saison } = params
+  const [nom, setNom] = useState(annee?.nom ?? saison?.nom ?? anneeAProposer(params.noms, surUneSaison(jeu)))
+  const [seul, setSeul] = useState(saison ? surUneSaison(jeu) : !annee || annee.places.some((p) => !p.rang) || annee.places.length < 2)
+  const [places, setPlaces] = useState(annee?.places ?? saison?.joueurs.map((joueur) => ({ joueur, rang: null })) ?? [])
   const [ordre, setOrdre] = useState(annee && !seul ? annee.places.map((p) => ({ joueur: p.joueur, place: p.rang })) : [])
   const [note, setNote] = useState(null)
   const [noms, setNoms] = useState(params.noms)
@@ -35,11 +36,12 @@ export function PageAnneePassee({ app, params }) {
     setOrdre([])
     window.scrollTo(0, 0)
   })
-  const joueurs = joueursAvec(groupe, moi.id, (annee?.places ?? []).map((p) => p.joueur))
+  const joueurs = joueursAvec(groupe, moi.id, saison?.joueurs ?? (annee?.places ?? []).map((p) => p.joueur)).filter((j) => !saison || saison.joueurs.includes(j.id))
   const changer = (poser) => (v) => { setErreur(null); setNote(null); poser(v) }
-  const avant = annee ? null : avantLibre(nom.trim(), noms)
+  const avant = annee || saison ? null : avantLibre(nom.trim(), noms)
 
   async function envoyer(finales, suivante) {
+    if (saison) return { erreur: (await finirSaisonJeu(saison.id, { places: finales })).erreur }
     const { id, message } = await jeuEnBase(groupe, { ...jeu, modele: modeleDe(jeu)?.cle })
     if (message) return { erreur: { message } }
     const { erreur: err } = await enregistrerAnnee(id, annee?.id ?? null, nom.trim(), finales)
@@ -56,13 +58,13 @@ export function PageAnneePassee({ app, params }) {
 
   return (
     <div className="page page--saisie">
-      <PageTitle action={<Btn onClick={retour}>Retour</Btn>}>{annee ? 'Corriger l’année' : 'Une année passée'}</PageTitle>
-      <p className="discret">{jeu.nom}. C’est pour l’histoire : ça ne change pas les points.</p>
+      <PageTitle action={<Btn onClick={retour}>Retour</Btn>}>{annee ? 'Corriger l’année' : saison ? 'Classement final' : 'Une année passée'}</PageTitle>
+      <p className="discret">{jeu.nom}{saison && ` ${saison.nom}`}. {saison ? 'Le champion entre au palmarès, sans changer les points.' : 'C’est pour l’histoire : ça ne change pas les points.'}</p>
       {note && <p role="status"><b>{note} est noté.</b> À la suivante.</p>}
-      <Field libelle="L’année" maxLength={20} value={nom} onChange={(e) => changer(setNom)(e.target.value)} />
+      {!saison && <Field libelle="L’année" maxLength={20} value={nom} onChange={(e) => changer(setNom)(e.target.value)} />}
       <Question titre="Qu’est-ce que vous savez ?"><Choix libelle="Ce que vous savez" options={SAVOIR} valeur={seul} onChange={changer(setSeul)} /></Question>
       {seul ? <ChampionSeul joueurs={joueurs} places={places} onChange={changer(setPlaces)} /> : <OrdreArrivee joueurs={joueurs} places={ordre} onChange={changer(setOrdre)} />}
-      <Btn variante="lien" aria-expanded={ajout} onClick={() => setAjout(!ajout)}>Il manque quelqu’un</Btn>
+      {!saison && <Btn variante="lien" aria-expanded={ajout} onClick={() => setAjout(!ajout)}>Il manque quelqu’un</Btn>}
       {ajout && <AjoutRapide groupe={groupe} onFini={() => { setAjout(false); recharger() }} />}
       <Erreur>{erreur}</Erreur>
       {avant && <Btn disabled={occupe} onClick={() => enregistrer(avant)}>Enregistrer, puis noter {avant}</Btn>}

@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { ELO_DEPART, moyenne, texteDelta, variationsElo } from '../classements/elo.js'
 import { AjoutRapide } from '../groupes/AjoutRapide.jsx'
-import { enumerer, joueursActifs, nommer } from '../groupes/joueurs.js'
+import { enumerer, joueursActifs, joueursAvec, nommer } from '../groupes/joueurs.js'
 import { enTemps, tousLesJeux } from '../jeux/catalogue.js'
 import { jeuEnBase } from '../jeux/jeuEnBase.js'
 import { corrigerResultat, saisirResultat } from '../noyau/base-resultats.js'
+import { finirSaisonJeu } from '../noyau/base-saisons.js'
 import { messageErreur } from '../noyau/erreurs.js'
 import { dateChoisie, dateCorrigee, erreurJour, jourLocal } from '../noyau/temps.js'
 import { lireTemps, tempsTape } from '../records/valeurs.js'
@@ -20,7 +21,7 @@ import { ecrireScore, tempsMelanges } from './scores.js'
 const AUTRE = 'autre'
 const chiffres = (t, n = 5) => t.replace(/\D/g, '').slice(0, n)
 
-/** État de départ : une correction, une revanche (params.a, params.b, params.jeu) ou une page blanche avec moi en gagnant. */
+/** État de départ : une correction, une revanche (params.a, params.b, params.jeu), la fin d'une saison (params.saison) ou une page blanche avec moi en gagnant. */
 function depart({ resultat, params, moi, jeux, resultats }) {
   if (resultat) {
     const { nul, a, b } = cotesDe(resultat)
@@ -33,7 +34,7 @@ function depart({ resultat, params, moi, jeux, resultats }) {
   }
   const jeu = jeux.find((j) => j.id === params.jeu) ?? jeux[0]
   return {
-    jeuId: jeu.id, ordre: !params.b && chacunPourSoi(jeu, resultats), nul: false, a: params.a ?? [moi.id], b: params.b ?? [],
+    jeuId: jeu.id, ordre: Boolean(params.saison) || (!params.b && chacunPourSoi(jeu, resultats)), nul: false, a: params.a ?? [moi.id], b: params.b ?? [],
     scores: [String(jeu.score_victoire ?? ''), ''], places: [],
   }
 }
@@ -42,6 +43,7 @@ function depart({ resultat, params, moi, jeux, resultats }) {
 export function PageMatch({ app, params }) {
   const { groupe, moi, donnees, allerA, retour, recharger } = app
   const resultat = params.corriger
+  const saison = params.saison
   const jeux = tousLesJeux(groupe.disciplines, donnees.resultats)
   const [s, setS] = useState(() => depart({ resultat, params, moi, jeux, resultats: donnees.resultats }))
   const [nomJeu, setNomJeu] = useState('')
@@ -54,7 +56,7 @@ export function PageMatch({ app, params }) {
   // Les jeux du groupe, celui choisi, et quelques idées ; « Autre jeu » montre tout le reste.
   const nosJeux = jeux.filter((j) => !j.idee)
   const visibles = s.jeuId === AUTRE ? jeux : [...nosJeux, ...jeux.filter((j) => j.idee && j.id === s.jeuId)]
-  const joueurs = joueursActifs(groupe, moi.id)
+  const joueurs = saison ? joueursAvec(groupe, moi.id, saison.joueurs).filter((j) => saison.joueurs.includes(j.id)) : joueursActifs(groupe, moi.id)
   const nom = nommer(groupe, moi.id)
   const jeu = jeux.find((j) => j.id === s.jeuId)
   const temps = enTemps(jeu)
@@ -83,20 +85,20 @@ export function PageMatch({ app, params }) {
     setOccupe(true)
     const { id: jeuId, message } = await jeuEnBase(groupe, jeu ?? { nom: nomJeu, idee: true })
     if (message) { setOccupe(false); return setErreur(message) }
-    const { data: id, erreur: err } = await (resultat ? corrigerResultat(resultat.id, camps, jeuId, dateCorrigee(jour, resultat.joue_le)) : saisirResultat(groupe.id, jeuId, camps, dateChoisie(jour)))
+    const { data: id, erreur: err } = await (resultat ? corrigerResultat(resultat.id, camps, jeuId, dateCorrigee(jour, resultat.joue_le)) : saison ? finirSaisonJeu(saison.id, { camps, joueLe: dateChoisie(jour) }) : saisirResultat(groupe.id, jeuId, camps, dateChoisie(jour)))
     setOccupe(false)
     if (err) return setErreur(messageErreur(err))
     recharger()
-    allerA('bravo', bravoMatch({ resultatId: resultat?.id ?? id, camps, temps, jeu: jeu?.nom ?? nomJeu.trim(), jeuId, groupe, moiId: moi.id, revanche: resultat ? undefined : revancheDe(jeuId, camps) }))
+    allerA('bravo', bravoMatch({ resultatId: resultat?.id ?? id, camps, temps, jeu: jeu?.nom ?? nomJeu.trim(), jeuId, groupe, moiId: moi.id, revanche: resultat || saison ? undefined : revancheDe(jeuId, camps) }))
   }
 
   return (
     <div className="page page--saisie">
-      <PageTitle action={<Btn onClick={retour}>Retour</Btn>}>{resultat ? 'Corriger' : 'On a joué'}</PageTitle>
-      <Question titre="À quoi ?">
+      <PageTitle action={<Btn onClick={retour}>Retour</Btn>}>{resultat ? 'Corriger' : saison ? 'Classement final' : 'On a joué'}</PageTitle>
+      {saison ? <p className="discret">{jeu.nom} {saison.nom}. Ce classement compte comme un match, et le champion entre au palmarès.</p> : <Question titre="À quoi ?">
         <Choix libelle="Jeu" options={[...visibles, { id: AUTRE, nom: 'Autre jeu' }]} valeur={s.jeuId} onChange={choisirJeu} />
         {s.jeuId === AUTRE && <Field libelle="Ou écris son nom" maxLength={30} value={nomJeu} placeholder="Perudo, échecs, palet…" onChange={(e) => { setErreur(null); setNomJeu(e.target.value) }} />}
-      </Question>
+      </Question>}
 
       {s.ordre ? (
         <OrdreArrivee joueurs={joueurs} places={s.places} temps={temps} onChange={(places) => maj({ places })} />
@@ -117,11 +119,11 @@ export function PageMatch({ app, params }) {
         </>
       )}
 
-      <div className="rangee rangee--serree">
+      {!saison && <div className="rangee rangee--serree">
         <Btn onClick={() => maj({ ordre: !s.ordre })}>{s.ordre ? 'Par équipes' : 'Chacun pour soi'}</Btn>
         <Btn onClick={() => setAjout(!ajout)} aria-expanded={ajout}>Il manque quelqu’un</Btn>
         {!s.ordre && <Btn onClick={() => maj({ nul: !s.nul })}>{s.nul ? 'Quelqu’un a gagné' : 'Égalité'}</Btn>}
-      </div>
+      </div>}
       {ajout && <AjoutRapide groupe={groupe} onFini={() => { setAjout(false); recharger() }} />}
       <Field libelle="C’était quand ?" type="date" max={jourLocal()} value={jour} onChange={(e) => { setErreur(null); setJour(e.target.value) }} />
       {!s.nul && points > 0.5 && <p className="discret">Cette victoire vaut {Math.round(points)} point{Math.round(points) > 1 ? 's' : ''} : {texteDelta(points)} pour {enumerer(s.a.map(nom))}, {texteDelta(-points)} pour {enumerer(s.b.map(nom))}.</p>}

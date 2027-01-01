@@ -56,6 +56,7 @@ import { PageEpreuve } from './olympiades/PageEpreuve.jsx'
 import { PageOlympiade } from './olympiades/PageOlympiade.jsx'
 import { PageProgramme } from './olympiades/PageProgramme.jsx'
 import { PageAnneePassee } from './palmares/PageAnneePassee.jsx'
+import { PageLancerSaison } from './saisons/PageLancerSaison.jsx'
 import { PageLancerPronos } from './pronos/PageLancerPronos.jsx'
 import { PagePalmares } from './pronos/PagePalmares.jsx'
 import { PageProno } from './pronos/PageProno.jsx'
@@ -87,7 +88,7 @@ const PAGES_GROUPE = {
   ajouter: PageAjouter, match: PageMatch, record: PageRecord, marque: PageMarque, defi: PageDefi, pari: PagePari,
   paris: PageParis, gages: PageGages, objectif: PageObjectif, objectifs: PageObjectifs, bravo: PageBravo, groupe: PageGroupe,
   jeux: PageJeux, jeu: PageJeu, compter: PageCompter, partie: PagePartie, pause: PagePause, tournoi: PageTournoi, tableau: PageTableau, olympiade: PageOlympiade, programme: PageProgramme, epreuve: PageEpreuve, animer: PageAnimer, concours: PageConcours,
-  pronos: PagePronos, saisonPronos: PageSaisonPronos, lancerPronos: PageLancerPronos, prono: PageProno, palmares: PagePalmares, anneePassee: PageAnneePassee,
+  pronos: PagePronos, saisonPronos: PageSaisonPronos, lancerPronos: PageLancerPronos, prono: PageProno, palmares: PagePalmares, anneePassee: PageAnneePassee, lancerSaison: PageLancerSaison,
   reglages: PageReglages, reglerJeux: ReglerJeux, reglerRecords: ReglerRecords, entrainement: PageEntrainement, bilan: PageBilan,
 }
 

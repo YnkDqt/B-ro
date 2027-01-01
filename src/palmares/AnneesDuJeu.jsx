@@ -7,7 +7,7 @@ import { Champions } from './Champions.jsx'
 /** Sur la page d'un jeu : ses champions, année par année, et de quoi remonter le temps. */
 export function AnneesDuJeu({ jeu, app }) {
   const { groupe, moi, userId, donnees, allerA } = app
-  const annees = anneesDuJeu(donnees.annees, donnees.resultats, jeu)
+  const annees = anneesDuJeu(donnees.annees, donnees.resultats, jeu, donnees.saisons)
   const ecrire = !groupe.archive_le
   const proprietaire = groupe.membres.some((m) => m.user_id === userId && m.role === 'proprietaire')
   const ouvrir = (annee) => allerA('anneePassee', { jeu, noms: annees.map((a) => a.nom), annee })
