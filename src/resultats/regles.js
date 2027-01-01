@@ -28,10 +28,10 @@ export function campsDe(resultat) {
     .map((c) => ({ rang: c.rang, score: c.score, joueurs: c.camp_joueurs.map((cj) => cj.joueur_id) }))
 }
 
-/** Le camp seul premier, ou undefined en cas d'égalité en tête. camps : campsDe(). */
-export function vainqueur(camps) {
+/** Les camps qui ont gagné : les premiers, co-vainqueurs compris, s'il y a quelqu'un derrière ; aucun quand tout le monde est à égalité. camps : campsDe(). */
+export function vainqueurs(camps) {
   const premiers = camps.filter((c) => c.rang === 1)
-  return premiers.length === 1 ? premiers[0] : undefined
+  return premiers.length < camps.length ? premiers : []
 }
 
 /**

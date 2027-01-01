@@ -2,7 +2,7 @@
 import { CATEGORIE_LIBRE, catalogue, cleNom, cleRecord, comparerRecords } from '../records/catalogue.js'
 import { recordActuel } from '../records/regles.js'
 import { afficherValeur, ecartEntre, memeMarque, passeDevant } from '../records/valeurs.js'
-import { campsDe, vainqueur } from '../resultats/regles.js'
+import { campsDe, vainqueurs } from '../resultats/regles.js'
 
 /**
  * Ma meilleure marque pour chaque record, par famille puis par distance :
@@ -89,7 +89,7 @@ export function situation(perso, { groupe, historique, moiId, nom }) {
 const plusGrand = (liste, note) => liste.reduce((haut, x) => (note(x) > (haut ? note(haut) : 0) ? x : haut), null)
 
 /**
- * Les matchs confirmés d'une personne. estSoi : joueur → vrai si c'est elle. Gagner : être seul premier. serie : meilleure suite de victoires.
+ * Les matchs confirmés d'une personne. estSoi : joueur → vrai si c'est elle. Gagner : finir premier, même à plusieurs, avec quelqu'un derrière. serie : meilleure suite de victoires.
  * jeu : { nom, nb } le plus joué ; victime et beteNoire : { nom, gagnes, perdus }, une personne étant suivie d'un groupe à l'autre par son compte, sinon par son nom ; les anciens membres sont laissés de côté.
  */
 export function chiffres({ joueurs, disciplines, resultats, estSoi }) {
@@ -102,7 +102,7 @@ export function chiffres({ joueurs, disciplines, resultats, estSoi }) {
     const mien = camps.find((c) => c.joueurs.some((id) => parId.has(id) && estSoi(parId.get(id))))
     if (!mien) continue
     matchs += 1
-    const gagne = vainqueur(camps) === mien
+    const gagne = vainqueurs(camps).includes(mien)
     victoires += gagne ? 1 : 0
     suite = gagne ? suite + 1 : 0
     serie = Math.max(serie, suite)

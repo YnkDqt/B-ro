@@ -1,5 +1,5 @@
 // Le bilan de l'année d'un groupe. Pur et testé.
-import { campsDe, vainqueur } from '../resultats/regles.js'
+import { campsDe, vainqueurs } from '../resultats/regles.js'
 
 const MIN_REGULIER = 5
 const ajouter = (carte, cle, n = 1) => carte.set(cle, (carte.get(cle) ?? 0) + n)
@@ -21,18 +21,18 @@ export function bilanAnnee({ resultats, historique, annuels, champions, groupeId
   const [jeux, matchs, victoires, suites, series, jours, duels, rois] = Array.from({ length: 8 }, () => new Map())
   for (const r of [...resultats].sort((x, y) => new Date(x.joue_le) - new Date(y.joue_le))) {
     const camps = campsDe(r)
-    const gagnant = vainqueur(camps)
+    const gagnants = vainqueurs(camps)
     ajouter(jeux, r.discipline_id)
     if (!parJeu.has(r.discipline_id)) parJeu.set(r.discipline_id, new Map())
     ajouter(jours, new Date(r.joue_le).toDateString())
     for (const c of camps) {
       for (const id of c.joueurs) {
         ajouter(matchs, id)
-        if (c === gagnant) {
+        if (gagnants.includes(c)) {
           ajouter(victoires, id)
           ajouter(parJeu.get(r.discipline_id), id)
         }
-        suites.set(id, c === gagnant ? (suites.get(id) ?? 0) + 1 : 0)
+        suites.set(id, gagnants.includes(c) ? (suites.get(id) ?? 0) + 1 : 0)
         series.set(id, Math.max(series.get(id) ?? 0, suites.get(id)))
       }
     }
@@ -42,7 +42,7 @@ export function bilanAnnee({ resultats, historique, annuels, champions, groupeId
           const [a, b] = [x, y].sort()
           const d = duels.get(`${a} ${b}`) ?? { a, b, gagnesA: 0, gagnesB: 0, nb: 0 }
           d.nb += 1
-          if (gagnant) d[gagnant.joueurs.includes(a) ? 'gagnesA' : 'gagnesB'] += 1
+          if (gagnants.length) d[gagnants[0].joueurs.includes(a) ? 'gagnesA' : 'gagnesB'] += 1
           duels.set(`${a} ${b}`, d)
         }
       }
