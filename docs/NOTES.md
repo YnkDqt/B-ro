@@ -37,7 +37,7 @@ _Mis à jour : 01/01/2027, revue globale, lots A, B et C (SQL 21), solo et paris
 - Vercel : https://b-ro-psi.vercel.app (`dev` = production tant que `main` n'existe pas).
 
 ## En attente côté Ynk
-- SQL 01 à 29 et 99 collés, « tout est vert », tout est en ligne jusqu'à la PR 24. Pronos 26/27 repris par un fichier SQL privé, hors dépôt. **SQL 30 puis 99 à coller avant la mise en ligne des années passées.**
+- SQL 01 à 30 et 99 collés, « tout est vert », tout est en ligne jusqu'à la PR 26 (frise des champions). Pronos 26/27 repris par un fichier SQL privé, hors dépôt.
 - À essayer en vrai : l'envoi de l'image sur WhatsApp depuis un téléphone, et la photo prise avec l'appareil.
 
 ## Points d'attention

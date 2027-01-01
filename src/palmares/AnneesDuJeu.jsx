@@ -15,12 +15,12 @@ export function AnneesDuJeu({ jeu, app }) {
   return (
     <>
       {annees.length > 0 && (
-        <Champions app={app} lignes={annees.map((a) => ({
-          id: a.id, nom: a.nom, gagnants: gagnants(a), texte: suite(a, nom, enumerer), action: 'Corriger',
-          onOuvrir: ecrire && !a.match && (proprietaire || a.cree_par === userId) ? () => ouvrir(a) : null,
+        <Champions app={app} onAjouter={ecrire ? () => ouvrir() : null} lignes={annees.map((a) => ({
+          id: a.id, nom: a.nom, gagnants: gagnants(a), texte: suite(a, nom, enumerer),
+          onCorriger: ecrire && !a.match && (proprietaire || a.cree_par === userId) ? () => ouvrir(a) : null,
         }))} />
       )}
-      {ecrire && <Btn variante={surUneSaison(jeu) || annees.length ? 'secondaire' : 'lien'} onClick={() => ouvrir()}>Ajouter une année passée</Btn>}
+      {ecrire && !annees.length && <Btn variante={surUneSaison(jeu) ? 'secondaire' : 'lien'} onClick={() => ouvrir()}>Ajouter une année passée</Btn>}
     </>
   )
 }

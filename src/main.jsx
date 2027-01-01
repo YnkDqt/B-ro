@@ -6,6 +6,7 @@ import '@fontsource/barlow/700.css'
 import './ui/styles.css'
 import './ui/tournois.css'
 import './ui/olympiades.css'
+import './ui/palmares.css'
 import './ui/pronos.css'
 
 import { StrictMode } from 'react'
