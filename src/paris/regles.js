@@ -1,8 +1,8 @@
 // Paris, défis, gages : droits (le serveur les revérifie), répartition des choix, échéances. Pur et testé.
 
-/** Statut affiché d'un pari : « clos » = ouvert mais échéance passée, en attente d'une réponse. */
+/** Statut affiché d'un pari. Ouvert mais réponses fermées : « scelle » jusqu'au jour du verdict, puis « clos », en attente de la réponse. */
 export function etatPari(pari, maintenant = new Date()) {
-  if (pari.statut === 'ouvert' && new Date(pari.ferme_le) <= maintenant) return 'clos'
+  if (pari.statut === 'ouvert' && new Date(pari.ferme_le) <= maintenant) return new Date(pari.verdict_le) > maintenant ? 'scelle' : 'clos'
   return pari.statut
 }
 
@@ -10,9 +10,9 @@ export function droitsPari(pari, userId, maintenant = new Date()) {
   const etat = etatPari(pari, maintenant)
   return {
     peutMiser: etat === 'ouvert',
-    peutProposer: etat === 'ouvert' || etat === 'clos',
+    peutProposer: ['ouvert', 'scelle', 'clos'].includes(etat),
     peutConfirmer: etat === 'a_confirmer' && pari.resolu_par !== userId,
-    peutAnnuler: pari.cree_par === userId && ['ouvert', 'clos', 'a_confirmer'].includes(etat),
+    peutAnnuler: pari.cree_par === userId && ['ouvert', 'scelle', 'clos', 'a_confirmer'].includes(etat),
   }
 }
 
@@ -90,13 +90,33 @@ export const ECHEANCES = [
   { id: 'mois', nom: '1 mois', jours: 30 },
 ]
 
+/** Un pari peut durer bien plus longtemps qu'un défi. */
+export const FINS_PARI = [...ECHEANCES, { id: 'an', nom: '1 an', ans: 1 }, { id: 'dix', nom: '10 ans', ans: 10 }, { id: 'date', nom: 'Une date' }]
+export const ANS_MAX = 50
+
 /** Échéance à 23 h 59 (heure locale) du jour visé. */
 export function echeance(id, maintenant = new Date()) {
-  const e = ECHEANCES.find((x) => x.id === id) ?? ECHEANCES[1]
+  const e = FINS_PARI.find((x) => x.id === id)
   const d = new Date(maintenant)
-  d.setDate(d.getDate() + e.jours)
+  d.setFullYear(d.getFullYear() + (e.ans ?? 0), d.getMonth(), d.getDate() + (e.jours ?? 0))
   d.setHours(23, 59, 0, 0)
   return d
+}
+
+/** Jour choisi dans un champ date → fin du pari, ou null s'il est passé, trop loin, ou vide. */
+export function finChoisie(jour, maintenant = new Date()) {
+  const d = new Date(`${jour}T23:59:00`)
+  const max = new Date(maintenant)
+  max.setFullYear(max.getFullYear() + ANS_MAX)
+  return d > maintenant && d < max ? d : null
+}
+
+/** Ce qu'un pari long change, dit avant de le lancer, ou null. Mêmes seuils que la base (22_solo_paris.sql). */
+export function phraseLongue(fin, maintenant = new Date()) {
+  if (!fin || fin - maintenant <= 31 * 86400000) return null
+  const dans = (ans, mois) => { const d = new Date(maintenant); d.setFullYear(d.getFullYear() + ans, d.getMonth() + mois); d.setHours(23, 59, 59); return d }
+  const rythme = fin > dans(1, 0) ? 'Un rappel chaque année, puis' : fin > dans(0, 2) ? 'Un rappel chaque mois, puis' : 'Un rappel'
+  return `On répond pendant un mois, puis plus personne ne change d’avis. ${rythme} une semaine avant et le jour J.`
 }
 
 /** Réponses d'un pari : nettoyées, sans doublon (casse ignorée), vides retirées. */

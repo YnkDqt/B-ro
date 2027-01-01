@@ -1,42 +1,54 @@
-// S'entraîner seul aux fléchettes : déroulé et statistiques. Pur et testé. Le 501 et le 301 utilisent le moteur des parties.
-import { x01 } from '../parties/moteurs/flechettes.js'
+// S'entraîner en solo : déroulé et statistiques. Pur et testé. Le 501, le bowling, le yams et le mölkky utilisent les moteurs des parties.
+import { etapes, rejouer, scoresDe } from '../parties/moteurs/index.js'
+import { EXERCICES } from './exercices.js'
 
 const virgule = (n) => n.toFixed(1).replace('.', ',')
 const BULL = 21
-const parDouble = 3
 
 /** Cible numéro n du cadran, de 1 à 21 : « 7 », « Bull ». */
 export const nomCible = (n) => (n === BULL ? 'Bull' : String(n))
 
-/** mesure : ce qu'on cherche à améliorer, sens et affichage compris. */
-export const GENRES = {
-  501: { nom: '501', aide: 'Finis sur un double, en le moins de fléchettes possible.', depart: 501, sens: 'min', mesure: (e) => e.fleches, afficher: (v) => `${Math.round(v)} fléchettes` },
-  301: { nom: '301', aide: 'Pareil, en plus court.', depart: 301, sens: 'min', mesure: (e) => e.fleches, afficher: (v) => `${Math.round(v)} fléchettes` },
-  horloge: { nom: 'Le tour du cadran', aide: 'De 1 à 20 dans l’ordre, puis le bull. Compte tes fléchettes.', sens: 'min', mesure: (e) => e.fleches, afficher: (v) => `${Math.round(v)} fléchettes` },
-  doubles: { nom: 'Les doubles', aide: `${parDouble} fléchettes sur chaque double, bull compris.`, sens: 'max', mesure: (e) => (e.touches / e.fleches) * 100, afficher: (v) => `${Math.round(v)}\u00a0%` },
+/** Meilleure volée d'un 501 ou d'un 301, lue coup après coup. */
+function meilleureVolee(partie) {
+  return etapes(partie).reduce((m, { avant, apres }) => {
+    const [a, b] = [avant.camps[0], apres.camps[0]]
+    return b.volees > a.volees ? Math.max(m, Number(b.derniere.split(' : ')[1] ?? 0)) : m
+  }, 0)
 }
 
-/** Rejoue une séance : { fleches, touches, volee, fini, cible } et, au 501 ou au 301, etat (celui du moteur). */
+const DEROULES = {
+  x01({ depart }, coups) {
+    const partie = { moteur: 'x01', options: { depart, sortie: 'double', manches: 1 }, camps: [[]], coups }
+    const etat = rejouer(partie)
+    return { partie, etat, fleches: etat.camps[0].fleches, volee: meilleureVolee(partie), fini: etat.fini }
+  },
+  partie({ moteur }, coups) {
+    const partie = { moteur, options: {}, camps: [[]], coups }
+    const etat = rejouer(partie)
+    return { partie, etat, fleches: coups.length, score: scoresDe(partie, etat)[0], fini: etat.fini, perdu: Boolean(etat.camps[0].dehors) }
+  },
+  cadran(_, coups) {
+    const touches = coups.reduce((s, c) => s + c.n, 0)
+    return { fleches: coups.length, touches, cible: Math.min(BULL, touches + 1), fini: touches === BULL }
+  },
+  doubles: ({ n }, coups) => ({ fleches: coups.length * n, touches: coups.reduce((s, c) => s + c.n, 0), cible: Math.min(BULL, coups.length + 1), fini: coups.length === BULL }),
+  essais: ({ n }, coups) => ({ fleches: coups.length, touches: coups.reduce((s, c) => s + c.n, 0), fini: coups.length === n }),
+  pistes: ({ n }, coups) => ({ fleches: coups.length, score: coups.reduce((s, c) => s + c.n, 0), fini: coups.length === n }),
+  score: (_, coups) => ({ fleches: 1, score: coups[0]?.n ?? 0, fini: coups.length > 0 }),
+}
+
+/**
+ * Rejoue une séance : { fleches (coups joués), touches, volee, score, fini, perdu }, et selon l'exercice
+ * cible (cadran, doubles) ou partie et etat (ceux du moteur).
+ */
 export function derouler(genre, coups) {
-  const { depart } = GENRES[genre]
-  if (depart) {
-    const options = { depart, sortie: 'double', manches: 1 }
-    let [etat, volee] = [x01.creer(options, 1), 0]
-    for (const coup of coups) {
-      const avant = etat.camps[0]
-      etat = x01.jouer(etat, coup, options)
-      if (etat.camps[0].volees > avant.volees) volee = Math.max(volee, Number(etat.camps[0].derniere.split(' : ')[1] ?? 0))
-    }
-    return { etat, options, fleches: etat.camps[0].fleches, touches: 0, volee, fini: etat.fini }
-  }
-  const touches = coups.reduce((s, c) => s + c.n, 0)
-  if (genre === 'doubles') return { fleches: coups.length * parDouble, touches, volee: null, cible: Math.min(BULL, coups.length + 1), fini: coups.length === BULL }
-  return { fleches: coups.length, touches, volee: null, cible: Math.min(BULL, touches + 1), fini: touches === BULL }
+  const exercice = EXERCICES[genre]
+  return { touches: 0, volee: null, score: null, perdu: false, ...DEROULES[exercice.type](exercice, coups) }
 }
 
 /** Mes chiffres sur un genre, ou null : { nb, record, moyenne, volee, points } ; points : pour la courbe. */
 export function statistiques(entrainements, genre) {
-  const { mesure, sens, afficher, depart } = GENRES[genre]
+  const { mesure, sens, afficher, depart } = EXERCICES[genre]
   const liste = entrainements.filter((e) => e.genre === genre)
   if (liste.length === 0) return null
   const valeurs = liste.map(mesure)
@@ -51,7 +63,7 @@ export function statistiques(entrainements, genre) {
 
 /** Vrai si cette séance fait mieux que toutes les précédentes (il en faut au moins une). */
 export function recordBattu(entrainements, seance) {
-  const { mesure, sens } = GENRES[seance.genre]
+  const { mesure, sens } = EXERCICES[seance.genre]
   const avant = entrainements.filter((e) => e.genre === seance.genre).map(mesure)
   return avant.length > 0 && avant.every((v) => (sens === 'min' ? mesure(seance) < v : mesure(seance) > v))
 }

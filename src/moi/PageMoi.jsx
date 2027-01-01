@@ -70,7 +70,7 @@ export function PageMoi({ app }) {
             <Chiffres bilan={bilan} />
 
             {histo && <><h2>Tes fléchettes</h2><HistoriqueFlechettes histo={histo} joueur={moi} /></>}
-            {!groupe.archive_le && <Btn onClick={() => allerA('entrainement')}>M’entraîner aux fléchettes, en solo</Btn>}
+            {!groupe.archive_le && <Btn onClick={() => allerA('entrainement')}>M’entraîner en solo</Btn>}
           </>
         )}
       </div>

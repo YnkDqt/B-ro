@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { defisAMontrer, droitsDefi, droitsPari, echeance, etatPari, gagesDus, libelleDefi, monChoix, nettoyerOptions, pageNoter, peutHonorer, repartition, titreDefi } from './regles.js'
+import { defisAMontrer, droitsDefi, droitsPari, echeance, etatPari, finChoisie, gagesDus, libelleDefi, monChoix, nettoyerOptions, pageNoter, peutHonorer, phraseLongue, repartition, titreDefi } from './regles.js'
 
 const maintenant = new Date('2026-12-05T12:00:00')
-const pari = { id: 'p', options: ['Oui', 'Non'], statut: 'ouvert', ferme_le: '2026-12-06T12:00:00', cree_par: 'u1', resolu_par: null }
+const pari = { id: 'p', options: ['Oui', 'Non'], statut: 'ouvert', ferme_le: '2026-12-06T12:00:00', verdict_le: '2026-12-06T12:00:00', cree_par: 'u1', resolu_par: null }
 
 describe('paris', () => {
   it('passe à « clos » une fois l’échéance passée', () => {
     expect(etatPari(pari, maintenant)).toBe('ouvert')
-    expect(etatPari({ ...pari, ferme_le: '2026-12-05T11:00:00' }, maintenant)).toBe('clos')
+    expect(etatPari({ ...pari, ferme_le: '2026-12-05T11:00:00', verdict_le: '2026-12-05T11:00:00' }, maintenant)).toBe('clos')
     expect(etatPari({ ...pari, statut: 'resolu' }, maintenant)).toBe('resolu')
   })
   it('donne les droits', () => {
@@ -17,6 +17,20 @@ describe('paris', () => {
     expect(droitsPari(propose, 'u2', maintenant).peutConfirmer).toBe(true)
     expect(droitsPari(propose, 'u1', maintenant).peutAnnuler).toBe(true)
     expect(droitsPari({ ...pari, ferme_le: '2026-12-01' }, 'u2', maintenant).peutMiser).toBe(false)
+  })
+  it('scelle les réponses d’un pari long, qu’on peut trancher avant la date', () => {
+    const long = { ...pari, ferme_le: '2026-12-01T12:00:00', verdict_le: '2036-12-01T12:00:00' }
+    expect(etatPari(long, maintenant)).toBe('scelle')
+    expect(droitsPari(long, 'u2', maintenant)).toMatchObject({ peutMiser: false, peutProposer: true })
+    expect(echeance('dix', maintenant).getFullYear()).toBe(2036)
+    expect([finChoisie('2026-12-04', maintenant), finChoisie('', maintenant), finChoisie('2090-01-01', maintenant)]).toEqual([null, null, null])
+    expect(finChoisie('2031-07-14', maintenant).getFullYear()).toBe(2031)
+  })
+  it('annonce les rappels selon la durée', () => {
+    expect(phraseLongue(echeance('mois', maintenant), maintenant)).toBe(null)
+    expect(phraseLongue(finChoisie('2027-01-20', maintenant), maintenant)).toContain('Un rappel une semaine avant')
+    expect(phraseLongue(echeance('an', maintenant), maintenant)).toContain('chaque mois')
+    expect(phraseLongue(echeance('dix', maintenant), maintenant)).toContain('chaque année')
   })
   it('répartit les choix', () => {
     const mises = [{ pari_id: 'p', joueur_id: 'a', choix: 1 }, { pari_id: 'p', joueur_id: 'b', choix: 1 }, { pari_id: 'x', joueur_id: 'a', choix: 2 }]

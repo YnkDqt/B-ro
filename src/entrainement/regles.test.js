@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { EXERCICES, exercicesDe, jeuxEnSolo } from './exercices.js'
 import { derouler, nomCible, recordBattu, statistiques } from './regles.js'
 
 const T20 = { d: [20, 3] }
@@ -20,6 +21,30 @@ describe('derouler', () => {
   })
   it('trois fléchettes par double', () => {
     expect(derouler('doubles', fois(21, { n: 1 }))).toMatchObject({ fleches: 63, touches: 21, fini: true })
+  })
+})
+
+describe('autres jeux', () => {
+  it('bowling et yams suivent le moteur des parties, seul', () => {
+    expect(derouler('bowling', fois(12, { q: 10 }))).toMatchObject({ score: 300, fini: true, perdu: false })
+    expect(derouler('bowling', [{ q: 3 }]).fini).toBe(false)
+    expect(derouler('yams', [{ k: 'yams', v: 50 }])).toMatchObject({ score: 50, fini: false })
+  })
+  it('au mölkky, seul, on va jusqu’à 50 ou à trois ratés', () => {
+    expect(derouler('molkky', [{ q: 12 }])).toMatchObject({ fini: false, perdu: false })
+    expect(derouler('molkky', [...fois(4, { q: 12 }), { q: 2 }])).toMatchObject({ fleches: 5, fini: true, perdu: false })
+    expect(derouler('molkky', fois(3, { q: 0 }))).toMatchObject({ fini: true, perdu: true })
+  })
+  it('compte les réussis, les coups et les scores écrits', () => {
+    expect(derouler('basket-francs', [...fois(7, { n: 1 }), ...fois(3, { n: 0 })])).toMatchObject({ fleches: 10, touches: 7, fini: true })
+    expect(derouler('minigolf-9', fois(9, { n: 2 }))).toMatchObject({ fleches: 9, score: 18, fini: true })
+    expect(derouler('flipper', [{ n: 1250000 }])).toMatchObject({ fleches: 1, score: 1250000, fini: true })
+  })
+  it('range les jeux, le dernier travaillé d’abord', () => {
+    const jeux = jeuxEnSolo([{ genre: 'yams' }, { genre: '501' }, { genre: 'yams' }])
+    expect(jeux.slice(0, 2).map((j) => [j.cle, j.nb])).toEqual([['yams', 2], ['flechettes', 1]])
+    expect(exercicesDe('monopoly')).toEqual([])
+    expect(Object.keys(EXERCICES).every((id) => /^[a-z0-9-]{2,30}$/.test(id) && jeux.some((j) => j.cle === EXERCICES[id].jeu))).toBe(true)
   })
 })
 
