@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { concoursAMontrer } from '../concours/calcul.js'
 import { CarteConcours } from '../concours/CarteConcours.jsx'
+import { etatSaison } from '../pronos/calcul.js'
+import { CartePronos } from '../pronos/CartePronos.jsx'
 import { CartePartie } from '../parties/CartePartie.jsx'
 import { melanger } from '../parties/tirage.js'
 import { useAction } from '../noyau/useAction.js'
@@ -53,6 +55,7 @@ export function PageJeux({ app }) {
       {concoursAMontrer(donnees.concours, userId).map((c) => <CarteConcours key={c.id} concours={c} app={app} />)}
       {donnees.parties.map((p) => <CartePartie key={p.id} partie={p} app={app} />)}
       {aVenir(donnees.olympiades, { aujourdhui: jourLocal() }).map((o) => <CarteOlympiade key={o.id} olympiade={o} app={app} />)}
+      {donnees.pronos.filter((s) => etatSaison(s) !== 'finie').map((s) => <CartePronos key={s.id} saison={s} app={app} />)}
       {tournoisEnCours(donnees.tournois).map((t) => <CarteTournoi key={t.id} tournoi={t} app={app} />)}
       <Field libelle="Cherche, ou écris le tien" maxLength={30} value={texte} placeholder="Fléchettes, tarot, perudo…" autoComplete="off" onChange={(e) => setTexte(e.target.value)} />
       {nouveau.length > 1 && jeux.length === 0 && <Btn variante="primaire" disabled={occupe} onClick={() => agir(creer())}>Ajouter « {nouveau} »</Btn>}
@@ -68,6 +71,7 @@ export function PageJeux({ app }) {
           <Btn aria-expanded={affiner} onClick={() => setAffiner(!affiner)}>{affiner ? 'Fermer' : affine ? 'Affiné' : 'Affiner'}</Btn>
         </div>
       )}
+      {(!texte || /^(foot|prono)/i.test(texte.trim())) && <Btn variante="lien" onClick={() => allerA('pronos')}>Pronos foot de la saison</Btn>}
       {!texte && affiner && (
         <div className="pile">
           <Question titre="Vous êtes combien ?"><Choix libelle="Nombre de joueurs" options={NOMBRES} valeur={filtre.nombre} onChange={changer((nombre) => setFiltre({ ...filtre, nombre }))} /></Question>

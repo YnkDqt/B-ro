@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
--- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 28).
--- À jouer après 01 à 28. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 29).
+-- À jouer après 01 à 29. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -2043,6 +2043,142 @@ begin
       raise exception 'ÉCHEC etranger_concours : %', q;
     exception when raise_exception then if sqlerrm not in ('pas_membre', 'concours_disparu') then raise; end if; end;
   end loop;
+end $$;
+
+-- ===== 29 : pronos foot =====
+-- M lance une saison avec E (compte) et Léo (sans compte) ; P reste dehors. Groupe « Concours » du bloc 28.
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid := current_setting('test.og')::uuid; m uuid := public.mon_joueur(current_setting('test.og')::uuid); l uuid; e uuid; s uuid; x jsonb; q text; ch jsonb; p1 text;
+  eq text[] := array['A','B','C','D','E','F','G','H','I','J','K','L','M','N']; vide text[] := array['A','','','','','','','']; bas text[] := array['','','','']; vi jsonb := '[{"texte":"Oui","bonus":4},{"texte":" Plat ","bonus":2},{},{},{},{"texte":"Non","bonus":1}]';
+begin
+  select id into l from public.joueurs where groupe_id = g and nom = 'Léo';
+  select id into e from public.joueurs where groupe_id = g and user_id = '00000000-0000-0000-0000-0000000000e1';
+  ch := jsonb_build_array(jsonb_build_object('nom', 'Ligue', 'equipes', eq), jsonb_build_object('nom', 'Coupe', 'equipes', eq));
+  foreach q in array array[
+    format('select public.enregistrer_saison_pronos(%L, null, ''27/28'', %L, now() - interval ''1 hour'', %L)', g, array[m, l], ch),
+    format('select public.enregistrer_saison_pronos(%L, null, ''27/28'', %L, now() + interval ''1 hour'', %L)', g, array[m, gen_random_uuid()], ch),
+    format('select public.enregistrer_saison_pronos(%L, null, ''27/28'', %L, now() + interval ''1 hour'', %L)', g, array[m, l], '[{"nom":"Ligue","equipes":["A","B"]}]')] loop
+    begin
+      execute q;
+      raise exception 'ÉCHEC pronos_creation : %', q;
+    exception when raise_exception then if sqlerrm not in ('pronos_date', 'joueur_hors_groupe', 'pronos_equipes') then raise; end if; end;
+  end loop;
+  s := public.enregistrer_saison_pronos(g, null, ' 27/28 ', array[m, l, e], now() + interval '12 hours', ch);
+  x := public.lire_pronos(s);
+  p1 := x #>> '{championnats,0,id}';
+  perform set_config('test.ps', s::text, true); perform set_config('test.p1', p1, true); perform set_config('test.p2', x #>> '{championnats,1,id}', true);
+  perform set_config('test.pm', m::text, true); perform set_config('test.pl', l::text, true); perform set_config('test.pe', e::text, true);
+  -- Mon prono, puis celui de Léo ; celui de E reste interdit.
+  perform public.enregistrer_prono(p1::uuid, m, array['A','C','B','','F','','',''], array['','','','N'], vi, array['Buteur','','','Coach']);
+  perform public.enregistrer_prono(p1::uuid, l, array['B','A','','','','','',''], bas, '[{},{},{},{},{},{}]', bas);
+  foreach q in array array[
+    format('select public.enregistrer_prono(%L, %L, %L, %L, %L, %L)', p1, e, vide, bas, vi, bas),
+    format('select public.enregistrer_prono(%L, %L, %L, %L, %L, %L)', p1, m, array['A','A','','','','','',''], bas, vi, bas),
+    format('select public.enregistrer_prono(%L, %L, %L, %L, %L, %L)', p1, m, array['Z','','','','','','',''], bas, vi, bas),
+    format('select public.enregistrer_prono(%L, %L, %L, %L, %L, %L)', p1, m, vide, bas, '[{"texte":"a","bonus":4},{"texte":"b","bonus":4},{},{},{},{}]', bas),
+    format('select public.noter_championnat(%L, %L)', p1, eq),
+    format('select public.finir_pronos(%L, true)', s)] loop
+    begin
+      execute q;
+      raise exception 'ÉCHEC pronos_invalides : %', q;
+    exception when raise_exception then if sqlerrm not in ('prono_pour_un_autre', 'pronos_invalides', 'pronos_bonus', 'pronos_ouverts') then raise; end if; end;
+  end loop;
+  foreach q in array array['select 1 from public.pronos', 'update public.pronos_saisons set nom = ''Pirate''', 'select public.rappeler_pronos()', format('select public.classement_pronos(%L)', s)] loop
+    begin
+      execute q;
+      raise exception 'ÉCHEC pronos_direct : %', q;
+    exception when insufficient_privilege then null; end;
+  end loop;
+end $$;
+-- E : ne voit que l'avancement des autres, remplit les siens.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated"}', true); end $$;
+do $$
+declare s uuid := current_setting('test.ps')::uuid; x jsonb; q text;
+begin
+  x := public.lire_pronos(s);
+  if x::text like '%Buteur%' or x::text like '%"haut"%' or x ->> 'classement' is not null
+     or not x #> '{championnats,0,pronos}' @> jsonb_build_array(jsonb_build_object('joueur', current_setting('test.pm'), 'remplis', 10)) then raise exception 'ÉCHEC pronos_secret %', x; end if;
+  perform public.enregistrer_prono(current_setting('test.p1')::uuid, current_setting('test.pe')::uuid, array['C','A','B','D','','','',''], array['','','',''], '[{},{},{},{},{},{}]', array['buteur','','','']);
+  if public.lire_pronos(s) #>> '{championnats,0,pronos}' not like '%"D"%' then raise exception 'ÉCHEC pronos_miens'; end if;
+  foreach q in array array[format('select public.supprimer_pronos(%L)', s),
+    format('select public.enregistrer_saison_pronos(%L, %L, ''27/28'', %L, now() + interval ''1 day'', ''[{}]'')', current_setting('test.og'), s, array[current_setting('test.pm'), current_setting('test.pe')])] loop
+    begin
+      execute q;
+      raise exception 'ÉCHEC pronos_pas_a_moi : %', q;
+    exception when raise_exception then if sqlerrm <> 'pronos_refuses' then raise; end if; end;
+  end loop;
+end $$;
+-- P, étranger : rien.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true); end $$;
+do $$ begin
+  if exists (select 1 from public.pronos_saisons where id = current_setting('test.ps')::uuid) or exists (select 1 from public.pronos_championnats where id = current_setting('test.p1')::uuid) then raise exception 'ÉCHEC pronos_etranger'; end if;
+  perform public.lire_pronos(current_setting('test.ps')::uuid);
+  raise exception 'ÉCHEC pronos_etranger_lit';
+exception when raise_exception then if sqlerrm <> 'pronos_disparus' then raise; end if; end $$;
+-- Le rappel part à qui n'a pas fini ; puis la date passe : tout se voit, plus rien ne change, et les points tombent.
+reset role;
+do $$ begin
+  insert into public.abonnements_push (endpoint, user_id, p256dh, auth) values ('https://test.invalid/pronos', '00000000-0000-0000-0000-0000000000e1', 'x', 'y');
+  perform public.rappeler_pronos();
+  if (select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-0000000000e1' and titre = 'Pronos foot : dernier jour') <> 1 then raise exception 'ÉCHEC pronos_rappel'; end if;
+end $$;
+update public.pronos_saisons set limite = now() - interval '1 minute' where id = current_setting('test.ps')::uuid;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated"}', true); end $$;
+do $$
+declare s uuid := current_setting('test.ps')::uuid; c uuid := current_setting('test.p1')::uuid; m text := current_setting('test.pm'); e text := current_setting('test.pe'); l text := current_setting('test.pl'); x jsonb; p jsonb;
+  eq text[] := array['A','B','C','D','E','F','G','H','I','J','K','L','M','N'];
+begin
+  begin
+    perform public.enregistrer_prono(c, e::uuid, array['A','','','','','','',''], array['','','',''], '[{},{},{},{},{},{}]', array['','','','']);
+    raise exception 'ÉCHEC pronos_trop_tard';
+  exception when raise_exception then if sqlerrm <> 'pronos_fermes' then raise; end if; end;
+  begin
+    perform public.noter_championnat(c, eq[1:13] || 'A'::text);
+    raise exception 'ÉCHEC pronos_reel_faux';
+  exception when raise_exception then if sqlerrm <> 'pronos_invalides' then raise; end if; end;
+  perform public.noter_championnat(c, eq);
+  perform public.juger_pronos(c, jsonb_build_object(m, '{"v0":true,"v1":true,"v5":false,"c0":true,"c3":true}'::jsonb, e, '{"c0":true}'::jsonb));
+  perform public.juger_pronos(c, jsonb_build_object(m, '{"c3":null}'::jsonb));
+  x := public.lire_pronos(s);
+  select v into p from jsonb_array_elements(x #> '{championnats,0,pronos}') v where v ->> 'joueur' = m;
+  -- M : A premier 5, C et B à une place 2 et 2, F (5e, vraie 6e) 2, N dernier 3 ; visions 4 + 2 + 0 ; buteur 2.
+  if p -> 'points' <> '{"haut":[5,2,2,0,2,0,0,0],"bas":[0,0,0,3],"visions":[4,2,null,null,null,0],"cracks":[2,null,null,null],"total":22}' then raise exception 'ÉCHEC pronos_points %', p -> 'points'; end if;
+  if x -> 'classement' <> jsonb_build_array(jsonb_build_object('joueur', m, 'titres', 1, 'points', 22), jsonb_build_object('joueur', e, 'titres', 0, 'points', 10), jsonb_build_object('joueur', l, 'titres', 0, 'points', 4)) then raise exception 'ÉCHEC pronos_classement %', x -> 'classement'; end if;
+  begin
+    perform public.finir_pronos(s, true);
+    raise exception 'ÉCHEC pronos_finis_par_un_autre';
+  exception when raise_exception then if sqlerrm <> 'pronos_refuses' then raise; end if; end;
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$
+declare s uuid := current_setting('test.ps')::uuid; g uuid := current_setting('test.og')::uuid; m text := current_setting('test.pm'); v uuid; eq text[] := array['A','B','C','D','E','F','G','H','I','J','K','L','M','N'];
+begin
+  begin
+    perform public.finir_pronos(s, true);
+    raise exception 'ÉCHEC pronos_incomplets';
+  exception when raise_exception then if sqlerrm <> 'pronos_incomplets' then raise; end if; end;
+  perform public.noter_championnat(current_setting('test.p2')::uuid, eq);
+  perform public.finir_pronos(s, true);
+  if (select palmares #>> '{0,joueur}' from public.pronos_saisons where id = s) <> m then raise exception 'ÉCHEC pronos_palmares'; end if;
+  begin
+    perform public.noter_championnat(current_setting('test.p2')::uuid, eq);
+    raise exception 'ÉCHEC pronos_finis';
+  exception when raise_exception then if sqlerrm <> 'pronos_finis' then raise; end if; end;
+  perform public.finir_pronos(s, false);
+  if (select palmares from public.pronos_saisons where id = s) is not null then raise exception 'ÉCHEC pronos_rouverts'; end if;
+  v := public.enregistrer_palmares(g, null, '22/23', jsonb_build_array(jsonb_build_object('joueur', m, 'titres', 3, 'points', 83.8)));
+  perform public.enregistrer_palmares(g, v, '23/24', jsonb_build_array(jsonb_build_object('joueur', m, 'titres', 2, 'points', 80)));
+  begin
+    perform public.enregistrer_palmares(g, null, '23/24', jsonb_build_array(jsonb_build_object('joueur', m)));
+    raise exception 'ÉCHEC palmares_double';
+  exception when raise_exception then if sqlerrm <> 'pronos_deja_la' then raise; end if; end;
+  if public.mes_pronos(g)::text not like '%Buteur%' then raise exception 'ÉCHEC pronos_export'; end if;
+  perform public.supprimer_pronos(v);
+  if exists (select 1 from public.pronos_saisons where id = v) then raise exception 'ÉCHEC pronos_supprimes'; end if;
 end $$;
 
 -- ===== Anonyme =====

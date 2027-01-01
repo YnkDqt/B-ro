@@ -31,7 +31,7 @@ describe('journal', () => {
     }
     const donnees = {
       resultats: [duo('m', 'l', 10, 8, '2026-12-05T10:00:00Z')], performances: [{ id: 'p', joueur_id: 'l', saisi_le: '2026-12-05T12:00:00Z' }, { id: 'pp', joueur_id: 'm', saisi_le: '2026-12-05T13:00:00Z', statut: 'conteste', perso: true }], historique: [{ id: 'p' }], annonces: [],
-      olympiades: [], concours: [],
+      olympiades: [], pronos: [], concours: [],
       tournois: [{ id: 't', discipline_id: 'd', formule: 'arbre', camps: [['m'], ['l'], ['k']], cree_par: 'u1', cree_le: '2026-11-01T10:00:00Z', resultats: [] }],
       annuels: [{ user_id: 'u1', id: 'a', annee: 2026, genre: 'total', nom: 'Courir', cible: 100, suffixe: 'km', unite: 'points', cree_le: '2026-12-02T10:00:00Z', atteint_le: '2026-12-06T10:00:00Z', groupes: ['g'] }, { user_id: 'u1', id: 'b', groupes: [] }],
       mots: [{ id: 'w', objectif_id: 'a', auteur: 'u1', texte: 'Respect.', cree_le: '2026-11-02T10:00:00Z' }], atteints: [], objectifs: [], paris: [{ id: 'q', question: 'Pluie ?', options: ['Oui', 'Non'], statut: 'resolu', gagnante: 2, cree_par: 'u1', cree_le: '2026-12-04T10:00:00Z' }],

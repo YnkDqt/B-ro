@@ -6,6 +6,7 @@ import { dateCourte, titreJour } from '../noyau/temps.js'
 import { etatOlympiade, periode, premiers } from '../olympiades/calcul.js'
 import { phraseObjectif } from '../objectifs/regles.js'
 import { defisAMontrer, libelleDefi, titreDefi } from '../paris/regles.js'
+import { quand, vainqueurs } from '../pronos/calcul.js'
 import { phraseAnnonce } from '../records/annonces.js'
 import { cleNom } from '../records/catalogue.js'
 import { cotesDe } from '../resultats/phrases.js'
@@ -93,6 +94,14 @@ export function evenements({ groupe, donnees, moiId }) {
       genre: 'vie', id: `concours-${c.id}`, date: c.fini_le, joueurId: joueurDuUser(c.anime_par), mots: [c.nom, 'concours', ...c.camps.flatMap((k) => k.joueurs).map(nommer(groupe))].join(' '),
       titre: `Concours : ${c.nom}`, texte: 'Le podium et toutes les réponses.', vers: ['concours', { id: c.id }],
     })),
+    ...donnees.pronos.filter((s) => s.limite).flatMap((s) => {
+      const gagnants = vainqueurs(s)
+      const base = { genre: 'vie', mots: [s.nom, 'pronos foot', ...s.joueurs.map(nommer(groupe))].join(' '), vers: ['saisonPronos', { id: s.id }] }
+      return [
+        { ...base, id: `pronos-${s.id}`, date: s.cree_le, joueurId: joueurDuUser(s.cree_par), titre: `Pronos foot ${s.nom}`, texte: `${s.joueurs.length} joueurs, à remplir jusqu’au ${quand(s.limite)}.` },
+        gagnants.length > 0 && { ...base, id: `pronos-finis-${s.id}`, date: s.fini_le, joueurId: gagnants[0], titre: `Pronos foot ${s.nom} : ${enumerer(gagnants.map(nom))} en haut`, texte: 'Le palmarès est à jour.' },
+      ]
+    }),
     ...donnees.annonces.flatMap((a) => {
       const base = { genre: 'marque', joueurId: a.joueur_id, mots: mots(a.discipline_id, [a.joueur_id]), vers: ['fiche', { id: a.discipline_id }] }
       const dire = (quoi, date) => ({ ...base, id: `annonce-${a.id}-${quoi}`, date, ...phraseAnnonce(a, { record: discipline(a.discipline_id), nom, moiId, quoi }) })

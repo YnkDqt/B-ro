@@ -12,6 +12,8 @@ import { jourLocal } from '../noyau/temps.js'
 import { aVenir } from '../olympiades/calcul.js'
 import { CarteOlympiade } from '../olympiades/CarteOlympiade.jsx'
 import { CartePartie } from '../parties/CartePartie.jsx'
+import { etatSaison } from '../pronos/calcul.js'
+import { CartePronos } from '../pronos/CartePronos.jsx'
 import { DetailPerf } from '../records/DetailPerf.jsx'
 import { CarteSoiree } from '../resultats/CarteSoiree.jsx'
 import { BandeMatch } from '../resultats/BandeMatch.jsx'
@@ -30,6 +32,7 @@ import { DansLeGroupe } from './DansLeGroupe.jsx'
 const NB_NOUVELLES = 3
 const NB_PARTIES = 2
 const NB_ANNONCES = 3
+const JOURS_PRONOS = 45
 
 /** Trois blocs : ce qui t'attend, les dernières nouvelles, toi dans le groupe. Pour ajouter quelque chose : le bouton « + ». */
 export function PageAccueil({ app }) {
@@ -45,6 +48,7 @@ export function PageAccueil({ app }) {
   const tournois = tournoisEnCours(donnees.tournois)
   const olympiades = aVenir(donnees.olympiades, { aujourdhui: jourLocal(), bientot: true })
   const concours = concoursAMontrer(donnees.concours, userId)
+  const pronos = donnees.pronos.filter((s) => etatSaison(s) === 'ouverte' && s.joueurs.includes(moi.id) && new Date(s.limite) - new Date() < JOURS_PRONOS * 86400000)
   const reprendre = peutReprendre({ groupe, donnees, moiId: moi.id })
 
   return (
@@ -56,9 +60,10 @@ export function PageAccueil({ app }) {
           <Btn variante="encre" onClick={() => allerA('bande')}>Ajouter mes potes</Btn>
         </div>
       )}
-      {(donnees.parties.length > 0 || tournois.length > 0 || olympiades.length > 0 || concours.length > 0 || reprendre || soireeAffichee(donnees.soiree)) && (
+      {(donnees.parties.length > 0 || tournois.length > 0 || olympiades.length > 0 || concours.length > 0 || pronos.length > 0 || reprendre || soireeAffichee(donnees.soiree)) && (
         <div className="accueil__section">
           {concours.map((c) => <CarteConcours key={c.id} concours={c} app={app} />)}
+          {pronos.map((s) => <CartePronos key={s.id} saison={s} app={app} />)}
           {olympiades.map((o) => <CarteOlympiade key={o.id} olympiade={o} app={app} />)}
           {donnees.parties.slice(0, NB_PARTIES).map((p) => <CartePartie key={p.id} partie={p} app={app} />)}
           {donnees.parties.length > NB_PARTIES && <Btn variante="lien" onClick={() => allerA('jeux')}>Voir les {donnees.parties.length} parties en cours</Btn>}

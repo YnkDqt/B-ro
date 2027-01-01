@@ -38,6 +38,7 @@ export function PageAjouter({ app }) {
         <Btn onClick={() => allerA('olympiade')}>Des olympiades</Btn>
         <Btn onClick={() => allerA('defi')}>Défier un pote</Btn>
         <Btn onClick={() => allerA('pari')}>Parier</Btn>
+        <Btn onClick={() => allerA('pronos')}>Pronos foot</Btn>
         {!enCours && <Btn onClick={() => setSoiree(true)}>Lancer une soirée</Btn>}
       </div>
       <Btn variante="lien" onClick={() => allerA('entrainement')}>M’entraîner en solo</Btn>
