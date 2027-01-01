@@ -79,7 +79,7 @@ Pas de connecteur MCP ni d'IA en V1.
 23. Refus (31/12/2026) : quand un pote refuse une marque, elle ne prend pas le record du groupe, mais reste dans les records perso de la personne.
 24. Profils (01/01/2027) : avant de dire « c'est moi », on voit ce que le profil contient ; un seul profil repris par compte et par groupe ; seul qui a créé le groupe peut séparer un compte d'un profil pris par erreur.
 25. Un record perso n'attend personne ; seul le record du groupe se valide. On coche les groupes où il va (01/01/2027).
-26. Jeux (01/01/2027) : une grande bibliothèque par thèmes (Au bar, Dehors, Raquettes, Cartes et société, Console), beaucoup de jeux visibles à la fois pour se laisser tenter.
+26. Jeux (01/01/2027) : une grande bibliothèque par thèmes (Cartes et société en premier, puis Au bar, Dehors, Raquettes, Console), beaucoup de jeux visibles à la fois pour se laisser tenter.
 
 À intégrer au modèle (phase 1) : table `camps` (rang, score) ; Elo des paires par clé de camp ; règles Elo à écrire pour défi, mêlée à la performance, 3 camps ou plus, ex æquo (départage par date de saisie) ; une performance sans preuve n'est jamais un record ; l'historique des records se calcule depuis les performances avec preuve, sans table de saisie.
 

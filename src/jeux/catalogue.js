@@ -29,8 +29,8 @@ export const JEUX = [
 
 /** Les thèmes de la bibliothèque, dans l'ordre, et leur couleur (une clé de ui/couleurs.js). « Autres » : les jeux écrits par le groupe. */
 export const THEMES = [
-  { nom: 'Au bar', couleur: 'jaune' }, { nom: 'Dehors', couleur: 'vert' }, { nom: 'Raquettes', couleur: 'bleu' },
-  { nom: 'Cartes et société', couleur: 'violet' }, { nom: 'Console', couleur: 'rose' }, { nom: 'Autres', couleur: 'turquoise' },
+  { nom: 'Cartes et société', couleur: 'violet' }, { nom: 'Au bar', couleur: 'jaune' }, { nom: 'Dehors', couleur: 'vert' },
+  { nom: 'Raquettes', couleur: 'bleu' }, { nom: 'Console', couleur: 'rose' }, { nom: 'Autres', couleur: 'turquoise' },
 ]
 
 /** Jeux rangés par thème, ceux du groupe d'abord : [{ nom, couleur, jeux }], sans thème vide. */
