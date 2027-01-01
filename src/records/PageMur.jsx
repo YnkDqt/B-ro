@@ -3,6 +3,8 @@ import { joueurDe, nommer } from '../groupes/joueurs.js'
 import { monEcart } from '../moi/bilan.js'
 import { useMoi } from '../moi/useMoi.js'
 import { dateCourte } from '../noyau/temps.js'
+import { BlocChampions } from '../palmares/BlocChampions.jsx'
+import { championnats } from '../palmares/championnats.js'
 import { Btn, Field, PageTitle, Tuile } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
 import { catalogue, chercher, parCategorie } from './catalogue.js'
@@ -22,7 +24,7 @@ function CaseRecord({ record, actuel, persos, app }) {
   )
 }
 
-/** Le mur : les records tenus, par famille puis par distance ; une recherche ; les idées, repliées. */
+/** Le mur : les champions, les records tenus, par famille puis par distance ; une recherche ; les idées, repliées. */
 export function PageMur({ app }) {
   const { groupe, donnees, allerA } = app
   const [texte, setTexte] = useState('')
@@ -30,6 +32,7 @@ export function PageMur({ app }) {
   const { persos } = useMoi(app)
   const trouves = chercher(catalogue(groupe), texte).map((record) => ({ ...record, actuel: recordActuel(donnees.historique, record.id) }))
   const tenus = trouves.filter((r) => r.actuel)
+  const rois = chercher(championnats(app), texte)
   const libres = trouves.filter((r) => !r.actuel)
   const cherche = texte.trim() !== ''
   const ouvertes = idees || cherche
@@ -38,13 +41,14 @@ export function PageMur({ app }) {
     <div className="page page--large">
       <PageTitle>Les records</PageTitle>
       <Field libelle="Cherche un record" type="search" maxLength={30} value={texte} placeholder="10 km, pompes…" autoComplete="off" onChange={(e) => setTexte(e.target.value)} />
+      <BlocChampions liste={rois} app={app} />
       {parCategorie(tenus).map((g) => (
         <section key={g.nom} className="pile">
           <h2>{g.nom}</h2>
           <div className="mur">{g.records.map(({ actuel, ...r }) => <CaseRecord key={r.id} record={r} actuel={actuel} persos={persos} app={app} />)}</div>
         </section>
       ))}
-      {tenus.length === 0 && <p className="discret">{cherche ? 'Aucun record tenu à ce nom.' : 'Personne ne tient encore de record. Le premier qui en note un avec une photo le prend.'}</p>}
+      {tenus.length === 0 && !(cherche && rois.length) && <p className="discret">{cherche ? 'Aucun record tenu à ce nom.' : 'Personne ne tient encore de record. Le premier qui en note un avec une photo le prend.'}</p>}
       <div className="rangee">
         <Btn variante="primaire" onClick={() => allerA('record')}>Nouveau record</Btn>
         <Btn onClick={() => allerA('reglerRecords')}>Catégories</Btn>

@@ -6,19 +6,20 @@ import { champions } from './calcul.js'
 
 // Le détail s'ouvre parfois sous la barre du bas : on fait défiler juste ce qu'il faut.
 const montrer = (element) => element?.scrollIntoView({ block: 'nearest' })
+const viser = (element) => element?.scrollIntoView({ block: 'start' })
 
 /**
  * Qui a le plus de titres, puis la frise : une case par année, à la couleur du champion.
  * lignes : [{ id, nom, gagnants, texte, onCorriger, onOuvrir }], la plus récente d'abord. Avec onOuvrir, la case ouvre sa page ;
- * sinon elle déplie le texte et « Corriger ». onAjouter : met la case « + Année passée » en tête.
+ * sinon elle déplie le texte et « Corriger ». onAjouter : met la case « + Année passée » en tête. vise : la page s'ouvre ici.
  */
-export function Champions({ lignes, app, onAjouter }) {
+export function Champions({ lignes, app, onAjouter, vise = false }) {
   const { groupe, moi } = app
   const [ouverte, setOuverte] = useState(null)
   const nom = nommer(groupe, moi.id, 'Toi')
   const titres = champions(lignes)
   return (
-    <section className="pile">
+    <section ref={vise ? viser : null} className="pile champions">
       {titres.length > 0 && <h2>Les champions</h2>}
       {titres.length > 0 && (
         <div>

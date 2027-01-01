@@ -54,3 +54,12 @@ export function champions(lignes) {
   for (const l of lignes) for (const j of l.gagnants) par.set(j, [...(par.get(j) ?? []), l.nom])
   return [...par].map(([joueur, annees]) => ({ joueur, annees })).sort((a, b) => b.annees.length - a.annees.length)
 }
+
+/** Le plus titré (plusieurs à égalité) et le tenant du titre, ou null si personne n'a encore gagné. lignes : comme pour champions. */
+export function regne(lignes) {
+  const gagnees = lignes.filter((l) => l.gagnants.length)
+  if (!gagnees.length) return null
+  const tous = champions(gagnees)
+  const titres = tous[0].annees.length
+  return { rois: tous.filter((c) => c.annees.length === titres).map((c) => c.joueur), titres, annees: gagnees.length, tenant: gagnees[0] }
+}

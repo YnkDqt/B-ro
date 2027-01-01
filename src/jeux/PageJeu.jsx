@@ -12,7 +12,7 @@ import { enBref } from './fiches.js'
 import { Regles } from './Regles.jsx'
 import { ReglesMaison } from './ReglesMaison.jsx'
 
-/** Un jeu : compter en direct, noter un résultat, lire les règles. params.id : discipline ou idée. */
+/** Un jeu : compter en direct, noter un résultat, lire les règles. params.id : discipline ou idée ; params.champions : s'ouvre sur ses champions. */
 export function PageJeu({ app, params }) {
   const { groupe, donnees, allerA, retour } = app
   const [id, setId] = useState(params.id)
@@ -54,7 +54,7 @@ export function PageJeu({ app, params }) {
       </div>
       {attente && <p role="status"><b>{attente.nom} est finie.</b> Le champion entre au palmarès dès qu’un pote confirme le classement.</p>}
       {enCours && !saison && <BlocSaison saison={enCours} jeu={jeu} app={app} />}
-      <AnneesDuJeu jeu={jeu} app={app} />
+      <AnneesDuJeu jeu={jeu} app={app} vise={params.champions} />
       <Regles modele={modele} maison={jeu.regles} />
       {!modele && !jeu.regles && <p className="discret">L’app ne connaît pas encore les règles de ce jeu. Écris les vôtres, tout le groupe les verra.</p>}
       <Btn onClick={() => setEcrire(true)}>{jeu.regles ? 'Changer nos règles' : 'Écrire nos règles à nous'}</Btn>

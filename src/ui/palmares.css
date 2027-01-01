@@ -1,4 +1,5 @@
 /* La frise des champions : une case par année. Le détail s'ouvre sous la ligne de sa case, les cases suivantes comblent le trou (dense). */
+.champions { scroll-margin-top: var(--e4); }
 .frise { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: dense; gap: var(--e2); }
 .frise__annee { display: flex; flex-direction: column; justify-content: space-between; gap: var(--e1); min-height: 76px; padding: var(--e2) var(--e3); border-radius: var(--rayon); color: var(--encre); }
 .frise__annee .gros { font-size: 26px; white-space: normal; overflow-wrap: anywhere; }
