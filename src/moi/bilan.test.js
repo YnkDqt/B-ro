@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aApporter, chiffres, recordsPerso, situation } from './bilan.js'
+import { aApporter, chiffres, coteACote, monEcart, recordsPerso, situation } from './bilan.js'
 
 const course = (id, groupe_id, nom = '10 km') => ({ id, groupe_id, nom, mode: 'performance', unite: 'temps', sens: 'min', categorie: 'Course à pied', suffixe: null })
 const disciplines = [course('d1', 'g1'), course('d2', 'g2', '10 KM'), { id: 'd3', groupe_id: 'g1', nom: 'Pompes', mode: 'performance', unite: 'points', sens: 'max', suffixe: null }]
@@ -37,8 +37,8 @@ describe('aApporter', () => {
   const groupe = (plus) => ({ id: 'g3', nom: 'Boulot', disciplines: [], idees_cachees: [], ...plus })
   const miens = persos(perf('a', 'd1', 3000, '2026-01-01', { preuve_chemin: 'x', preuve_par: 'u1' }), perf('b', 'd3', 40, '2026-01-02'))
   it('propose mes marques, sur l’idée du groupe ou un record à créer', () => {
-    expect(aApporter(miens, groupe()).map((p) => [p.record.nom, p.cible.idee, p.photo])).toEqual([['Pompes', true, null], ['10 km', true, 'x']])
-    expect(aApporter(miens, groupe({ disciplines: [{ ...course('d9'), archivee: false }] }))[1].cible.id).toBe('d9')
+    expect(aApporter(miens, groupe()).map((p) => [p.record.nom, p.cible.idee, p.photo])).toEqual([['10 km', true, 'x'], ['Pompes', true, null]])
+    expect(aApporter(miens, groupe({ disciplines: [{ ...course('d9'), archivee: false }] }))[0].cible.id).toBe('d9')
   })
   it('laisse de côté ce qui est déjà noté ici, retiré, ou mesuré autrement', () => {
     expect(aApporter(miens, groupe({ id: 'g1' }))).toEqual([])
@@ -61,8 +61,22 @@ describe('situation', () => {
   it('dit ce qui manque à une marque déjà notée ici', () => {
     const ici = (plus, valeur) => situation(persos(perf('a', 'd1', 3000, '2026-01-01', plus))[0], { groupe: { id: 'g1', nom: 'Bande', disciplines }, historique: valeur ? [{ discipline_id: 'd1', valeur, joueur_id: 'l', en_cours: true }] : [], moiId: 'm', nom: () => 'Léo' })
     expect(ici()).toBe('Il manque ta photo pour prendre le record de Bande')
-    expect(ici({ preuve_chemin: 'x', statut: 'en_attente' }, 3100)).toBe('Un pote doit confirmer pour le record de Bande')
+    expect(ici({ preuve_chemin: 'x', statut: 'en_attente' }, 3100)).toBe('Record de Bande : en attente d’un pote')
     expect(ici({}, 2920)).toBe('À 1:20 de Léo')
+  })
+})
+
+describe('comparer', () => {
+  const miens = persos(perf('a', 'd1', 3000, '2026-01-01'), perf('b', 'd3', 40, '2026-01-02'))
+  it('dit ce qui manque à ma marque', () => {
+    const actuel = (valeur, joueur_id = 'l') => ({ valeur, joueur_id })
+    expect([2967, 3100, 3000].map((v) => monEcart(miens, disciplines[0], actuel(v), 'm'))).toEqual(['Toi 50:00. Il te manque 33\u00a0s', 'Toi 50:00. Tu fais mieux', 'Toi 50:00. Même marque'])
+    expect([monEcart(miens, disciplines[0], actuel(3000, 'm'), 'm'), monEcart(miens, disciplines[0], null, 'm'), monEcart([], disciplines[0], actuel(1), 'm')]).toEqual([null, null, null])
+  })
+  it('met nos records côte à côte', () => {
+    const siens = persos(perf('c', 'd2', 2967, '2026-01-01'), perf('d', 'd3', 30, '2026-01-02'))
+    expect(coteACote(miens, siens).map((f) => [f.record.nom, f.devant, f.mot])).toEqual([['10 KM', 'lui', 'Il te manque 33\u00a0s'], ['Pompes', 'moi', 'Tu as 10 d’avance']])
+    expect(coteACote(miens.slice(0, 1), siens)).toHaveLength(1)
   })
 })
 

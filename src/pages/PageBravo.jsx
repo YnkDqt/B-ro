@@ -4,7 +4,7 @@ import { useAction } from '../noyau/useAction.js'
 import { Btn, Erreur } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
 
-/** Plein écran après chaque chose racontée. params : { joueurId, sur, gros, unite, titre, texte, bonus, tenu, mot, vers, versParams, revanche }. */
+/** Plein écran après chaque chose racontée. params : { joueurId, sur, gros, unite, titre, texte, bonus, tenu, notes, mot, vers, versParams, revanche }. */
 export function PageBravo({ app, params: p }) {
   const { agir, erreur, occupe } = useAction((id) => { app.recharger(); app.allerA('partie', { id }) })
   const rejouer = () => (p.revanche.partie ? agir(ouvrirPartie(app.groupe.id, p.revanche.partie)) : app.allerA(p.revanche.page, p.revanche.params))
@@ -16,13 +16,14 @@ export function PageBravo({ app, params: p }) {
         <h1>{p.titre}</h1>
         {p.bonus > 0 && <p><b>Objectif atteint : +{p.bonus} points dans la saison.</b></p>}
         {p.tenu && <p><b>Objectif de l’année tenu : {p.tenu}.</b></p>}
+        {p.notes?.map((n) => <b key={n}>{n}</b>)}
         <p>{p.texte}</p>
       </div>
       <div className="pile">
         <Erreur>{erreur}</Erreur>
         {p.revanche && <Btn variante="encre" disabled={occupe} onClick={rejouer}>Revanche</Btn>}
         <Btn variante={p.revanche ? 'lien' : 'encre'} onClick={() => app.allerA(p.vers ?? 'accueil', p.versParams)}>{p.mot ?? 'Retour à l’accueil'}</Btn>
-        <Btn variante="lien" onClick={() => app.allerA('jouer')}>{p.revanche ? 'Jouer à autre chose' : 'Jouer'}</Btn>
+        <Btn variante="lien" onClick={() => app.allerA('ajouter')}>Ajouter autre chose</Btn>
       </div>
     </div>
   )

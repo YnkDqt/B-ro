@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { attendus, cotesDe, duelContre, phrasePour, revancheDe, rivalDe, titreDuel } from './phrases.js'
+import { attendus, cotesDe, duelContre, ordreArrivee, phrasePour, revancheDe, rivalDe, titreDuel } from './phrases.js'
 
 const camp = (numero, rang, score, js) => ({ numero, rang, score, camp_joueurs: js.map((joueur_id) => ({ joueur_id })) })
 const nom = (id) => ({ m: 'toi', a: 'Alex', l: 'Léo', k: 'Karim' })[id]
@@ -28,6 +28,10 @@ describe('confirmation et duels', () => {
     expect(attendus([['a'], ['l']], joueurs, 'm').map((j) => j.id)).toEqual(['a'])
   })
   const duels = [{ joueur_id: 'm', adversaire_id: 'a', gagnes: 1, perdus: 3, nb: 4, dernier: '1' }, { joueur_id: 'm', adversaire_id: 'l', gagnes: 4, perdus: 0, nb: 4, dernier: '2' }]
+  it('donne l’ordre d’arrivée complet, ex æquo ensemble', () => {
+    expect(ordreArrivee({ camps: [camp(1, 3, null, ['k']), camp(2, 1, null, ['m']), camp(3, 1, null, ['l'])] }, nom)).toBe('1. toi et Léo, 3. Karim')
+    expect(ordreArrivee(perdu, nom)).toBeNull()
+  })
   it('choisit le rival', () => {
     expect(rivalDe(duels, 'm', joueurs.slice(1)).id).toBe('l')
     expect(rivalDe([], 'm', joueurs.slice(1))).toBeNull()

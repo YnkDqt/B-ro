@@ -37,7 +37,7 @@ export function AToiDeJouer({ app, attente, onOuvrir }) {
 
   return (
     <section className="accueil__section">
-      <h2>À toi de jouer</h2>
+      <h2>On t’attend</h2>
       <Erreur>{erreur}</Erreur>
       {resultats.map((r) => question(r.id,
         <><b>{compte(r.saisi_par)}</b> a noté : {phrasePour(r, moi.id, nom)} ({discipline(r.discipline_id)?.nom}, {ilYA(r.joue_le)}). C’est vrai ?</>,

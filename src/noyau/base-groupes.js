@@ -1,6 +1,8 @@
 // Accès base : groupes, membres, joueurs, disciplines, invitations.
 import { rpc, supabase } from './supabase.js'
 
+const premiere = (r) => ({ ...r, data: r.data?.[0] ?? null })
+
 /** Groupes où la personne est membre actif, avec son rôle ; les archivés à la fin. */
 export async function listerMesGroupes(userId) {
   const { data, error } = await supabase.from('membres').select('role, groupes (id, nom, archive_le, suite_de, idees_cachees)')
@@ -15,7 +17,7 @@ export async function listerMesGroupes(userId) {
 export async function chargerGroupe(groupeId) {
   const [membres, joueurs, disciplines] = await Promise.all([
     supabase.from('membres').select('user_id, role, statut, rejoint_le, parti_seul').eq('groupe_id', groupeId),
-    supabase.from('v_joueurs').select('id, user_id, nom, invite, actif, couleur').eq('groupe_id', groupeId),
+    supabase.from('v_joueurs').select('id, user_id, nom, invite, actif, couleur, nom_avant').eq('groupe_id', groupeId),
     supabase.from('disciplines').select('id, nom, score_victoire, archivee, mode, unite, categorie, sens, suffixe, regles, modele').eq('groupe_id', groupeId).order('nom'),
   ])
   const erreur = membres.error ?? joueurs.error ?? disciplines.error
@@ -24,7 +26,12 @@ export async function chargerGroupe(groupeId) {
 }
 
 export const creerGroupe = (nom) => rpc('creer_groupe', { p_nom: nom })
-export const rejoindreGroupe = (code) => rpc('rejoindre_groupe', { p_code: code })
+/** sansProfil : le lien porte le nom d'un pote, mais ce n'est pas moi. */
+export const rejoindreGroupe = (code, sansProfil = false) => rpc('rejoindre_groupe', { p_code: code, p_sans_profil: sansProfil })
+/** Avant de rejoindre : { groupe, membre, pote, parties, records, derniere } ; pote : le nom porté par le lien, ou null. */
+export const apercuInvitation = (code) => rpc('apercu_invitation', { p_code: code }).then(premiere)
+/** Ce que contient le profil d'un pote : { nom, parties, records, derniere }. */
+export const apercuPote = (joueurId) => rpc('apercu_pote', { p_joueur: joueurId }).then(premiere)
 /** joueurId : invitation au nom d'un pote déjà écrit (il reprend son historique en s'inscrivant) ; null : lien général. */
 export const creerInvitation = (groupeId, joueurId = null) => rpc('creer_invitation', { p_groupe: groupeId, p_joueur: joueurId })
 export const ajouterPotes = (groupeId, noms) => rpc('ajouter_potes', { p_groupe: groupeId, p_noms: noms })
@@ -32,6 +39,8 @@ export const renommerPote = (joueurId, nom) => rpc('renommer_pote', { p_joueur: 
 export const retirerPote = (joueurId) => rpc('retirer_pote', { p_joueur: joueurId })
 export const remettrePote = (joueurId) => rpc('remettre_pote', { p_joueur: joueurId })
 export const reprendrePote = (joueurId) => rpc('reprendre_pote', { p_joueur: joueurId })
+/** Sépare un compte d'un profil pris par erreur : le profil reprend ce nom, la personne garde sa place avec un profil neuf. */
+export const detacherMembre = (joueurId, nom) => rpc('detacher_membre', { p_joueur: joueurId, p_nom: nom })
 export const changerCouleur = (joueurId, couleur) => rpc('changer_couleur', { p_joueur: joueurId, p_couleur: couleur })
 export const retirerMembre = (groupeId, userId) => rpc('retirer_membre', { p_groupe: groupeId, p_user: userId })
 /** Rend son accès à un inscrit que j'ai retiré (pas à qui est parti de lui-même). */

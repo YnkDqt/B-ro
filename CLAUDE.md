@@ -29,10 +29,10 @@ GitHub Actions à chaque push : `npm run lint`, `npm test`, `npm run build`. Un 
 Voir `docs/02-charte-graphique.md`. Couleurs et espacements uniquement par variables CSS. Mobile-first, barre d'onglets en bas, bascule à 768 px, pas d'emojis décoratifs.
 Ajout à la charte : `--line-strong` (sombre #716BA6, clair #85809F) pour les bordures de champs et boutons secondaires (≥ 3:1). Texte ≥ 4,5:1.
 Polices **hébergées dans l'app** (paquets `@fontsource/barlow` et `@fontsource/barlow-condensed`), pas de Google Fonts.
-Maquette validée le 30/12/2026 (remplace la première) : https://claude.ai/artifact/3GzicGWajKd7rrVCXSmNEd
+Maquette validée le 01/01/2027 (remplace les précédentes) : https://claude.ai/artifact/G3a9BM2WbK6B7gNgN46RZQ
 - La barre orange du logo sépare deux adversaires ; chaque personne a sa couleur (`styleJoueur`). Gros chiffres, phrases courtes qui chambrent.
-- Téléphone : barre en bas : Accueil, Journal, **Jouer** (central), Records, Classement. En haut : logo, nom du groupe (ouvre la bande), Réglages, profil. Défis et paris dans l'Accueil et « Jouer ». Une partie se compte en plein écran.
-- Ordinateur : rail latéral gauche (logo, nom du groupe, bouton « Jouer », mêmes entrées, profil en bas).
+- Téléphone : barre en bas : Accueil, Journal, **+** (central), Records, Jeux. Classement par l'accueil. En haut : logo, nom du groupe (ouvre la bande), Réglages, profil. Accueil en trois blocs : on t'attend, dernières nouvelles, toi dans le groupe. Le + ouvre partie, record, défi, pari. Une partie se compte en plein écran.
+- Ordinateur : rail latéral gauche (logo, nom du groupe, bouton +, mêmes entrées et Classement, profil en bas).
 - Noter un match : jeu, qui a gagné, contre qui, score facultatif, Enregistrer. Objectif : moins de 15 secondes.
 - Mur des records : par catégorie libre, records à prendre compris ; une fiche par record (historique, objectifs).
 
@@ -77,6 +77,9 @@ Pas de connecteur MCP ni d'IA en V1.
 21. Objectifs perso de l'année (31/12/2026) : battre une marque, cumuler un total ou le faire une fois ; chacun choisit s'il le partage avec le groupe, qui suit alors son avancement. Aucun point au classement (les « objectifs à points » de la décision 15 restent à part).
 22. Mots et bilan (31/12/2026) : on encourage ou on chambre sur un objectif partagé, visible du groupe seul, 5 mots par jour au plus ; seul le propriétaire remet un membre retiré ; l'espace d'un pote ne montre que le groupe commun ; les séances de fléchettes en solo restent privées et sans points.
 23. Refus (31/12/2026) : quand un pote refuse une marque, elle ne prend pas le record du groupe, mais reste dans les records perso de la personne.
+24. Profils (01/01/2027) : avant de dire « c'est moi », on voit ce que le profil contient ; un seul profil repris par compte et par groupe ; seul qui a créé le groupe peut séparer un compte d'un profil pris par erreur.
+25. Un record perso n'attend personne ; seul le record du groupe se valide. On coche les groupes où il va (01/01/2027).
+26. Jeux (01/01/2027) : une grande bibliothèque par thèmes (Cartes et société en premier, puis Au bar, Dehors, Raquettes, Console), beaucoup de jeux visibles à la fois pour se laisser tenter.
 
 À intégrer au modèle (phase 1) : table `camps` (rang, score) ; Elo des paires par clé de camp ; règles Elo à écrire pour défi, mêlée à la performance, 3 camps ou plus, ex æquo (départage par date de saisie) ; une performance sans preuve n'est jamais un record ; l'historique des records se calcule depuis les performances avec preuve, sans table de saisie.
 

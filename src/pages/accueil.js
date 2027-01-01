@@ -20,12 +20,12 @@ export function aFaire({ groupe, donnees, userId, moiId, maintenant = new Date()
   }
 }
 
-/** Vrai si je viens d'arriver sans avoir rien joué, alors que des potes sans compte existent : l'un d'eux est peut-être moi. */
+/** Vrai si je viens d'arriver sans avoir rien joué ni pris de profil, alors que des potes sans compte existent : l'un d'eux est peut-être moi. */
 export function peutReprendre({ groupe, donnees, moiId }) {
   const actif = donnees.elo.some((e) => e.joueur_id === moiId) || donnees.performances.some((p) => p.joueur_id === moiId)
     || donnees.resultats.some((r) => r.camps.some((c) => c.camp_joueurs.some((j) => j.joueur_id === moiId)))
     || donnees.defis.some((d) => [d.auteur_id, d.cible_id].includes(moiId)) || donnees.mises.some((m) => m.joueur_id === moiId)
-  return groupe.role !== 'proprietaire' && !actif && groupe.joueurs.some((j) => j.actif && j.invite)
+  return groupe.role !== 'proprietaire' && !actif && !groupe.joueurs.find((j) => j.id === moiId)?.nom_avant && groupe.joueurs.some((j) => j.actif && j.invite)
 }
 
 const JOURS_NOUVEAU = 14

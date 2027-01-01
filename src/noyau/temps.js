@@ -28,6 +28,12 @@ export function jourLocal(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
+/** Jour choisi dans un champ date → date à enregistrer : midi ce jour-là, ou null pour aujourd'hui. */
+export const dateChoisie = (jour) => (jour === jourLocal() ? null : new Date(`${jour}T12:00:00`).toISOString())
+
+/** Message si ce jour ne va pas (vide ou à venir), sinon null. */
+export const erreurJour = (jour) => (!jour || jour > jourLocal() ? 'Choisis une date passée ou aujourd’hui.' : null)
+
 /** Titre d'un jour dans le journal : « Aujourd’hui », « Hier », « Samedi 26 décembre ». */
 export function titreJour(date, maintenant = new Date()) {
   const jour = jourLocal(new Date(date))

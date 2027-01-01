@@ -1,15 +1,19 @@
 // Accès base : résultats, confirmation, Elo et classements.
 import { rpc, supabase } from './supabase.js'
 
-/** 50 derniers résultats non annulés du groupe, avec camps et variations Elo. */
-export async function chargerResultats(groupeId) {
+export const RECENTS = 50
+const TOUT = 1000
+
+/** Derniers résultats non annulés du groupe, avec camps et variations Elo. tout : les 1000 derniers, pour chercher dans le journal. */
+export async function chargerResultats(groupeId, tout = false) {
   const { data, error } = await supabase.from('resultats')
     .select('id, discipline_id, statut, saisi_par, saisi_le, joue_le, motif, auto, camps (numero, rang, score, camp_joueurs (joueur_id))')
-    .eq('groupe_id', groupeId).neq('statut', 'annule').order('joue_le', { ascending: false }).limit(50)
+    .eq('groupe_id', groupeId).neq('statut', 'annule').order('joue_le', { ascending: false }).limit(tout ? TOUT : RECENTS)
   if (error) return { resultats: [], variations: [], erreur: error }
   const ids = data.filter((r) => r.statut === 'confirme').map((r) => r.id)
   if (ids.length === 0) return { resultats: data, variations: [], erreur: null }
-  const v = await supabase.from('elo_variations').select('resultat_id, joueur_id, delta').in('resultat_id', ids)
+  const lire = supabase.from('elo_variations').select('resultat_id, joueur_id, delta')
+  const v = await (tout ? lire.eq('groupe_id', groupeId).order('joue_le', { ascending: false }).limit(TOUT) : lire.in('resultat_id', ids))
   return { resultats: data, variations: v.data ?? [], erreur: v.error }
 }
 
@@ -32,8 +36,9 @@ export async function chargerMatchsAnnee(groupeId, annee) {
   return { matchs: data ?? [], erreur: error }
 }
 
-export const saisirResultat = (groupeId, disciplineId, camps) =>
-  rpc('saisir_resultat', { p_groupe: groupeId, p_discipline: disciplineId, p_camps: camps })
+/** joueLe : date d'une partie passée, ou null pour maintenant. */
+export const saisirResultat = (groupeId, disciplineId, camps, joueLe = null) =>
+  rpc('saisir_resultat', { p_groupe: groupeId, p_discipline: disciplineId, p_camps: camps, p_joue_le: joueLe })
 export const confirmerResultat = (id) => rpc('confirmer_resultat', { p_resultat: id })
 export const contesterResultat = (id, motif) => rpc('contester_resultat', { p_resultat: id, p_motif: motif })
 export const corrigerResultat = (id, camps, disciplineId) =>

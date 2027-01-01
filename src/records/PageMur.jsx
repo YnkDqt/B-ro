@@ -1,49 +1,65 @@
 import { useState } from 'react'
 import { joueurDe, nommer } from '../groupes/joueurs.js'
+import { monEcart } from '../moi/bilan.js'
+import { useMoi } from '../moi/useMoi.js'
 import { dateCourte } from '../noyau/temps.js'
-import { Btn, Choix, PageTitle } from '../ui/atomes.jsx'
+import { Btn, Field, PageTitle, Tuile } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
-import { catalogue, categories } from './catalogue.js'
+import { catalogue, chercher, parCategorie } from './catalogue.js'
 import { recordActuel } from './regles.js'
 import { Valeur } from './Valeur.jsx'
 import { detailTrail } from './valeurs.js'
 
-const TOUT = 'Tout'
-
-/** Une case du mur : la couleur du détenteur, ou des pointillés si personne ne l'a. */
-export function CaseRecord({ record, app }) {
-  const { groupe, moi, donnees, allerA } = app
-  const actuel = recordActuel(donnees.historique, record.id)
-  if (!actuel) {
-    return (
-      <button type="button" className="mur__record mur__record--libre" onClick={() => (record.idee ? allerA('marque', { record }) : allerA('fiche', { id: record.id }))}>
-        <span><b>{record.nom}</b><span className="discret">Personne pour l’instant</span></span><span className="gros">À prendre</span>
-      </button>
-    )
-  }
+/** Un record tenu, à la couleur de son détenteur, avec ma marque en face si ce n'est pas moi. */
+function CaseRecord({ record, actuel, persos, app }) {
+  const { groupe, moi, allerA } = app
+  const ecart = monEcart(persos, record, actuel, moi.id)
   return (
     <button type="button" className="mur__record" style={styleJoueur(joueurDe(groupe, actuel.joueur_id))} onClick={() => allerA('fiche', { id: record.id })}>
-      <span><b>{record.nom}</b><span>{nommer(groupe, moi.id, 'Toi')(actuel.joueur_id)}, {[dateCourte(actuel.realise_le), detailTrail(actuel)].filter(Boolean).join(', ')}</span></span>
+      <span><b>{record.nom}</b><span>{nommer(groupe, moi.id, 'Toi')(actuel.joueur_id)}, {[dateCourte(actuel.realise_le), detailTrail(actuel)].filter(Boolean).join(', ')}</span>{ecart && <span>{ecart}</span>}</span>
       <Valeur valeur={actuel.valeur} record={record} />
     </button>
   )
 }
 
+/** Le mur : les records tenus, par famille puis par distance ; une recherche ; les idées, repliées. */
 export function PageMur({ app }) {
-  const [categorie, setCategorie] = useState(TOUT)
-  const tout = catalogue(app.groupe)
-  const pris = (r) => Number(Boolean(recordActuel(app.donnees.historique, r.id)))
-  const visibles = tout.filter((r) => categorie === TOUT || r.categorie === categorie)
-    .sort((a, b) => pris(b) - pris(a) || Number(Boolean(a.idee)) - Number(Boolean(b.idee)))
+  const { groupe, donnees, allerA } = app
+  const [texte, setTexte] = useState('')
+  const [idees, setIdees] = useState(false)
+  const { persos } = useMoi(app)
+  const trouves = chercher(catalogue(groupe), texte).map((record) => ({ ...record, actuel: recordActuel(donnees.historique, record.id) }))
+  const tenus = trouves.filter((r) => r.actuel)
+  const libres = trouves.filter((r) => !r.actuel)
+  const cherche = texte.trim() !== ''
+  const ouvertes = idees || cherche
+  const ouvrir = ({ actuel: _, ...record }) => (record.idee ? allerA('marque', { record }) : allerA('fiche', { id: record.id }))
   return (
     <div className="page page--large">
-      <PageTitle>Le mur des records</PageTitle>
-      <Choix libelle="Catégorie" options={[TOUT, ...categories(tout)].map((c) => ({ id: c, nom: c }))} valeur={categorie} onChange={setCategorie} />
+      <PageTitle>Les records</PageTitle>
+      <Field libelle="Cherche un record" type="search" maxLength={30} value={texte} placeholder="10 km, pompes…" autoComplete="off" onChange={(e) => setTexte(e.target.value)} />
+      {parCategorie(tenus).map((g) => (
+        <section key={g.nom} className="pile">
+          <h2>{g.nom}</h2>
+          <div className="mur">{g.records.map(({ actuel, ...r }) => <CaseRecord key={r.id} record={r} actuel={actuel} persos={persos} app={app} />)}</div>
+        </section>
+      ))}
+      {tenus.length === 0 && <p className="discret">{cherche ? 'Aucun record tenu à ce nom.' : 'Personne ne tient encore de record. Le premier qui en note un avec une photo le prend.'}</p>}
       <div className="rangee">
-        <Btn variante="primaire" className="plein" onClick={() => app.allerA('record')}>Ajouter un record</Btn>
-        <Btn onClick={() => app.allerA('reglerRecords')}>Catégories</Btn>
+        <Btn variante="primaire" onClick={() => allerA('record')}>Nouveau record</Btn>
+        <Btn onClick={() => allerA('reglerRecords')}>Catégories</Btn>
       </div>
-      <div className="mur">{visibles.map((r) => <CaseRecord key={r.id} record={r} app={app} />)}</div>
+      {libres.length > 0 && (
+        <section className="pile">
+          {!cherche && <Btn aria-expanded={ouvertes} onClick={() => setIdees(!idees)}>{ouvertes ? 'Cacher les idées' : `Idées de records à prendre (${libres.length})`}</Btn>}
+          {ouvertes && parCategorie(libres).map((g) => (
+            <div key={g.nom} className="pile">
+              <h3>{g.nom}</h3>
+              <div className="rangee">{g.records.map((r) => <Tuile key={r.id} titre={r.nom} onClick={() => ouvrir(r)} />)}</div>
+            </div>
+          ))}
+        </section>
+      )}
     </div>
   )
 }

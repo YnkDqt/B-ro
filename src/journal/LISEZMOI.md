@@ -1,5 +1,5 @@
 # journal
 Ce qui se passe dans le groupe, jour par jour. `evenements.js` (pur, testé) réunit matchs, records, objectifs réussis, défis, paris, soirée et arrivées, et choisit le titre d'un match (série, revanche, score serré…).
 `Fil` affiche une liste d'événements (Accueil : les derniers ; `PageJournal` : tout, avec filtres). Toucher un match ou une marque ouvre son détail.
-Limite : les 50 derniers matchs chargés par `chargerResultats`.
+`chargerResultats` ne charge que les 50 derniers matchs ; `useToutLeJournal` lit tout l'historique dès qu'on cherche. `correspond` (pur) cherche chaque mot dans le jeu, les potes et le titre.
 « Tous tes groupes » (`useAutresGroupes`, `reunir`) lit les autres groupes actifs à la demande ; toucher une nouvelle passe dans son groupe.

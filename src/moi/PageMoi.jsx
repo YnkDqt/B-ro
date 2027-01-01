@@ -5,6 +5,7 @@ import { nommer } from '../groupes/joueurs.js'
 import { messageErreur } from '../noyau/erreurs.js'
 import { dateCourte } from '../noyau/temps.js'
 import { peutReprendre } from '../pages/accueil.js'
+import { parCategorie } from '../records/catalogue.js'
 import { Valeur } from '../records/Valeur.jsx'
 import { detailTrail } from '../records/valeurs.js'
 import { Btn, Erreur } from '../ui/atomes.jsx'
@@ -41,23 +42,25 @@ export function PageMoi({ app }) {
           <>
             <h2>Tes records perso</h2>
             {persos.length === 0 && <p className="discret">Rien encore. Un 10 km, des pompes, un lancer de tong : note ta première marque, elle te suivra dans tous tes groupes.</p>}
-            {persos.length > 0 && (
-              <div>
-                {persos.map((p) => (
+            {persos.length > 0 && <p className="discret">À toi tout de suite, personne n’a à valider. Seul le record d’un groupe attend un pote.</p>}
+            {parCategorie(persos.map((p) => ({ ...p, categorie: p.record.categorie }))).map((g) => (
+              <div key={g.nom}>
+                <h3>{g.nom}</h3>
+                {g.records.map((p) => (
                   <button key={p.cle} type="button" className="ligne ligne--haute" onClick={() => setOuvert(p)}>
                     <span className="ligne__libelle"><b>{p.record.nom}</b><small className="discret">{detailTrail(p.meilleure) && `${detailTrail(p.meilleure)}. `}{situation(p, { groupe, historique: donnees.historique, moiId: moi.id, nom })}, {dateCourte(p.meilleure.realise_le)}</small></span>
                     <Valeur valeur={p.meilleure.valeur} record={p.record} />
                   </button>
                 ))}
               </div>
-            )}
+            ))}
             {liste.length > 0 && (
               <>
                 <Btn onClick={() => setApport(true)}>Apporter {liste.length > 1 ? `${liste.length} records` : '1 record'} dans {groupe.nom}</Btn>
                 {peutReprendre({ groupe, donnees, moiId: moi.id }) && <p className="discret">Tes potes avaient déjà écrit ton nom ? Dis-le d’abord sur l’accueil : après, ce ne sera plus possible.</p>}
               </>
             )}
-            {!groupe.archive_le && <Btn variante="primaire" onClick={() => allerA('record')}>Noter une marque</Btn>}
+            {!groupe.archive_le && <Btn variante="primaire" onClick={() => allerA('record')}>Nouveau record</Btn>}
 
             <h2>Tes objectifs {annee}</h2>
             <Annuels app={app} liste={annuels} />

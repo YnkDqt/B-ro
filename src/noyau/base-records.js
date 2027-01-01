@@ -26,11 +26,12 @@ export async function adressePreuve(chemin) {
   return { url: data?.signedUrl ?? null, erreur: error }
 }
 
-export async function chargerPerformances(groupeId) {
+/** Les marques du groupe (les 50 dernières ; tout : les 1000 dernières), l'historique des records et les champions. */
+export async function chargerPerformances(groupeId, tout = false) {
   const [perfs, historique, champions] = await Promise.all([
     supabase.from('performances')
       .select('id, discipline_id, joueur_id, valeur, distance_km, denivele_m, duree_s, realise_le, saisi_par, saisi_le, statut, motif, auto, preuve_chemin, preuve_par, confirme_par')
-      .eq('groupe_id', groupeId).neq('statut', 'annule').order('saisi_le', { ascending: false }).limit(50),
+      .eq('groupe_id', groupeId).neq('statut', 'annule').order('saisi_le', { ascending: false }).limit(tout ? 1000 : 50),
     supabase.from('v_records_historique').select('id, discipline_id, joueur_id, nom, valeur, distance_km, denivele_m, duree_s, unite, realise_le, saisi_le, en_cours')
       .eq('groupe_id', groupeId).order('saisi_le', { ascending: false }),
     supabase.from('v_champions').select('saison, joueur_id, nom, total').eq('groupe_id', groupeId).order('saison', { ascending: false }),

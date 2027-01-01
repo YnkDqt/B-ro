@@ -27,6 +27,15 @@ export const JEUX = [
   jeu('foot', 'Foot sur console', 'Console', ['fifa', 'fc', 'pes', 'ea fc', 'ea sports fc']),
 ]
 
+/** Les thèmes de la bibliothèque, dans l'ordre, et leur couleur (une clé de ui/couleurs.js). « Autres » : les jeux écrits par le groupe. */
+export const THEMES = [
+  { nom: 'Cartes et société', couleur: 'violet' }, { nom: 'Au bar', couleur: 'jaune' }, { nom: 'Dehors', couleur: 'vert' },
+  { nom: 'Raquettes', couleur: 'bleu' }, { nom: 'Console', couleur: 'rose' }, { nom: 'Autres', couleur: 'turquoise' },
+]
+
+/** Jeux rangés par thème, ceux du groupe d'abord : [{ nom, couleur, jeux }], sans thème vide. */
+export const parTheme = (jeux) => THEMES.map((t) => ({ ...t, jeux: jeux.filter((j) => (modeleDe(j)?.famille ?? 'Autres') === t.nom) })).filter((t) => t.jeux.length)
+
 /** Fiche de l'app pour un jeu du groupe (même renommé, grâce à modele), ou null. */
 export const modeleDe = (discipline) =>
   JEUX.find((j) => (discipline.modele ? j.cle === discipline.modele : j.noms.includes(cleNom(discipline.nom)))) ?? null
