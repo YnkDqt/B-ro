@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
 import { creerInvitation } from '../noyau/base-groupes.js'
 import { messageErreur } from '../noyau/erreurs.js'
+import { PARTAGE } from '../partage/tactile.js'
 import { Btn, Erreur, Modal } from '../ui/atomes.jsx'
 import { lienInvitation, lienWhatsApp, texteInvitation } from './invitation.js'
-
-// Sur ordinateur, la fenêtre de partage du système peut geler le navigateur (vu dans Vivaldi) : réservé aux écrans tactiles.
-const PARTAGE = Boolean(navigator.share) && window.matchMedia('(pointer: coarse)').matches
 
 /** Le lien d'invitation, toujours visible, à envoyer par WhatsApp, à copier ou à partager. joueur : pote sans compte à qui il rendra ses matchs, ou null pour tout le monde. */
 export function ModaleInviter({ groupe, joueur, onFermer }) {

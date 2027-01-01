@@ -6,6 +6,7 @@ import { ilYA } from '../noyau/temps.js'
 import { DetailResultat } from '../resultats/DetailResultat.jsx'
 import { duelContre, titreDuel } from '../resultats/phrases.js'
 import { campsDe } from '../resultats/regles.js'
+import { titresDe } from '../titres/titres.js'
 import { Btn, Empty } from '../ui/atomes.jsx'
 import { Duel } from '../ui/joueur.jsx'
 import { joueurDe } from './joueurs.js'
@@ -28,6 +29,7 @@ export function PagePote({ app, params }) {
     const sien = camps.find((c) => c.joueurs.includes(pote.id))
     return mien && sien && mien !== sien ? { r, mien, sien } : null
   }).filter(Boolean)
+  const titres = titresDe(donnees.titres, pote.id)
   const annee = anneeActive(donnees.annuels)
   const annuels = pote.user_id ? dansGroupe(donnees.annuels, groupe.id, annee).filter((o) => o.user_id === pote.user_id) : []
 
@@ -36,6 +38,7 @@ export function PagePote({ app, params }) {
       <Duel a={moi} b={pote} nomA="Toi" scoreA={duel.gagnes} scoreB={duel.perdus} />
       <div className="page">
         <h1>{titreDuel(duel, pote.nom)}</h1>
+        {titres.length > 0 && <p className="fort">Champion du monde : {titres.map((t) => groupe.disciplines.find((d) => d.id === t.discipline_id)?.nom).join(', ')}.</p>}
         {pote.actif && (
           <>
             <Btn variante="primaire" onClick={() => allerA('match', { a: [moi.id], b: [pote.id] })}>Noter un match contre {pote.nom}</Btn>

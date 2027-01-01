@@ -8,6 +8,7 @@ const LIENS = [
   { page: 'reglerJeux', nom: 'Les jeux', texte: 'Ajouter, renommer, retirer, vos règles' },
   { page: 'reglerRecords', nom: 'Records et catégories', texte: 'Créer, renommer, déplacer, retirer' },
   { page: 'objectifs', nom: 'Objectifs à points', texte: 'Des points en plus dans la saison' },
+  { page: 'gages', nom: 'Les gages', texte: 'La liste des gages surprises' },
   { page: 'groupe', nom: 'Mes groupes', texte: 'Changer, créer, archiver, refaire une édition' },
   { page: 'profil', nom: 'Toi', texte: 'Pseudo, couleur, photo, notifications, thème' },
 ]

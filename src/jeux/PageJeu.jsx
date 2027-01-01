@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { CarteTitre } from '../titres/CarteTitre.jsx'
+import { titreDuJeu } from '../titres/titres.js'
 import { Btn, Empty, PageTitle } from '../ui/atomes.jsx'
 import { modeleDe, tousLesJeux } from './catalogue.js'
 import { Regles } from './Regles.jsx'
@@ -12,11 +14,13 @@ export function PageJeu({ app, params }) {
   const jeu = tousLesJeux(groupe.disciplines, donnees.resultats).find((j) => j.id === id)
   if (!jeu) return <div className="page"><Empty titre="Ce jeu n’est plus là." action={<Btn onClick={() => allerA('jeux')}>Voir les jeux</Btn>} /></div>
   const modele = modeleDe(jeu)
+  const titre = titreDuJeu(donnees.titres, jeu.id)
   const joue = donnees.elo.some((e) => e.discipline_id === jeu.id)
 
   return (
     <div className="page">
       <PageTitle action={<Btn onClick={retour}>Retour</Btn>}>{jeu.nom}</PageTitle>
+      {titre && <CarteTitre titre={titre} app={app} />}
       <div className="pile">
         <Btn variante="primaire" onClick={() => allerA('compter', { jeu: jeu.id })}>Compter les points</Btn>
         <div className="rangee">

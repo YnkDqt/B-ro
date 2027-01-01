@@ -186,6 +186,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .bravo .gros { font-size: 150px; line-height: 0.88; overflow-wrap: anywhere; white-space: normal; }
 .bravo .gros--long { font-size: 84px; }
 .bravo h1 { line-height: 1; }
+.bravo .discret { color: inherit; }
+.bravo .photo { border-color: var(--encre); }
 
 /* ---------- Saisie ---------- */
 .duo { display: flex; gap: var(--e3); }
@@ -283,6 +285,14 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .trait-couleur { flex: none; width: 24px; height: 40px; background: var(--j); clip-path: polygon(40% 0, 100% 0, 60% 100%, 0 100%); }
 .lien-invitation { overflow-wrap: anywhere; padding: var(--e2) var(--e3); background: var(--bg); border-radius: var(--rayon); }
 
+/* Un titre : la couleur de qui le tient, la photo du jour où il l'a gagné. */
+.titre { display: flex; flex-direction: column; width: 100%; border-radius: var(--rayon); overflow: hidden; color: var(--encre); }
+.titre .preuve { border-radius: 0; max-height: 240px; object-fit: cover; }
+.titre__texte { padding: var(--e3) var(--e4) var(--e4); display: flex; flex-direction: column; gap: var(--e1); }
+.titre .gros { font-size: 40px; white-space: normal; }
+.partage__image { display: block; max-width: 100%; max-height: 52vh; margin: 0 auto; border-radius: var(--rayon); }
+.bravo .preuve { max-height: 300px; object-fit: cover; }
+
 /* Ligne qui mène à une page. */
 .chevron { font-size: 30px; line-height: 1; color: var(--muted); }
 
@@ -344,7 +354,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   .affiche { padding: 48px 32px; align-items: flex-start; }
   .affiche h1 { max-width: 12ch; font-size: 88px; }
   .bravo { padding: 40px 32px; }
-  .bravo .btn { max-width: 420px; width: 100%; }
+  .bravo .btn, .bravo .photo, .bravo .preuve { max-width: 420px; width: 100%; }
   .fiche__tete { padding: 28px 32px; }
   .modale { max-width: 520px; margin: auto; border-radius: var(--rayon); padding: var(--e5); }
 }

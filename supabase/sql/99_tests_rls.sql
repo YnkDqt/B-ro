@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
--- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 19).
--- À jouer après 01 à 19. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 20).
+-- À jouer après 01 à 20. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -1168,6 +1168,144 @@ do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000
 do $$ begin perform public.partager_objectif_perso(current_setting('test.op')::uuid, current_setting('test.g')::uuid, false); end $$;
 do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
 do $$ begin if exists (select 1 from public.v_objectifs_perso where nom = 'Courir') then raise exception 'ÉCHEC perso_partage_repris'; end if; end $$;
+
+-- ===== 20 : « Je vais le battre », photo d'une partie, enjeux, gages, titres =====
+-- M crée un groupe, E le rejoint, Léo n'a pas de compte ; P reste dehors.
+reset role;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid; l uuid; moi uuid; d uuid;
+begin
+  g := public.creer_groupe('Ambiance');
+  perform public.ajouter_potes(g, array['Léo']);
+  select id into l from public.joueurs where groupe_id = g and nom = 'Léo';
+  select id into moi from public.joueurs where groupe_id = g and user_id = auth.uid();
+  insert into public.disciplines (groupe_id, nom) values (g, 'Monopoly') returning id into d;
+  perform set_config('test.ag', g::text, true); perform set_config('test.al', l::text, true); perform set_config('test.am', moi::text, true); perform set_config('test.aj', d::text, true);
+  insert into public.disciplines (groupe_id, nom, mode, unite, sens) values (g, '5 km', 'performance', 'temps', 'min') returning id into d;
+  perform set_config('test.ar', d::text, true);
+  insert into storage.objects (bucket_id, name, owner, owner_id) values ('preuves', g || '/a1.jpg', auth.uid(), auth.uid()::text), ('preuves', g || '/a2.jpg', auth.uid(), auth.uid()::text);
+  begin
+    perform public.annoncer_record(d, 7);
+    raise exception 'ÉCHEC annonce_sans_record';
+  exception when raise_exception then if sqlerrm <> 'annonce_refusee' then raise; end if; end;
+  perform public.saisir_performance(g, d, moi, 1400, null, g || '/a1.jpg');
+  begin
+    perform public.annoncer_record(d, 7);
+    raise exception 'ÉCHEC annonce_contre_soi';
+  exception when raise_exception then if sqlerrm <> 'annonce_refusee' then raise; end if; end;
+  perform set_config('test.ac', public.creer_invitation(g), true);
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid := current_setting('test.ag')::uuid; d uuid := current_setting('test.ar')::uuid; e uuid; a uuid; p uuid;
+begin
+  perform public.rejoindre_groupe(current_setting('test.ac'));
+  e := public.mon_joueur(g);
+  perform set_config('test.ae', e::text, true);
+  a := public.annoncer_record(d, 7);
+  begin
+    perform public.annoncer_record(d, 30);
+    raise exception 'ÉCHEC annonce_double';
+  exception when raise_exception then if sqlerrm <> 'annonce_deja_la' then raise; end if; end;
+  perform public.saisir_performance(g, d, e, 1450);
+  if (select etat from public.v_annonces where id = a) <> 'en_cours' then raise exception 'ÉCHEC annonce_pas_tenue'; end if;
+  p := public.saisir_performance(g, d, e, 1390);
+  perform set_config('test.ap', p::text, true); perform set_config('test.aa', a::text, true);
+  if (select valeur from public.v_annonces where id = a) <> 1400 then raise exception 'ÉCHEC annonce_valeur'; end if;
+  begin
+    insert into public.annonces (groupe_id, discipline_id, joueur_id, valeur, limite) values (g, d, e, 1, now());
+    raise exception 'ÉCHEC annonce_directe';
+  exception when insufficient_privilege then null; end;
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$
+declare
+  g uuid := current_setting('test.ag')::uuid; j uuid := current_setting('test.aj')::uuid; m uuid := current_setting('test.am')::uuid; l uuid := current_setting('test.al')::uuid;
+  pa uuid; r uuid; r2 uuid; t record;
+begin
+  perform public.confirmer_performance(current_setting('test.ap')::uuid);
+  if (select etat from public.v_annonces where id = current_setting('test.aa')::uuid) <> 'tenue' then raise exception 'ÉCHEC annonce_tenue'; end if;
+  begin
+    perform public.retirer_annonce(current_setting('test.aa')::uuid);
+    raise exception 'ÉCHEC annonce_d_un_autre';
+  exception when raise_exception then if sqlerrm <> 'annonce_refusee' then raise; end if; end;
+
+  -- Gage surprise : tiré dans la liste du groupe, dû par le dernier, marqué fait par un autre.
+  perform public.ajouter_gage(g, '  Faire   la vaisselle ');
+  perform public.ajouter_gage(g, 'faire la vaisselle');
+  if (select count(*) from public.idees_gages where groupe_id = g) <> 1 then raise exception 'ÉCHEC gage_double'; end if;
+  pa := public.ouvrir_partie(g, '{"coups":[],"enjeu":"gage"}');
+  r := public.conclure_partie(pa, j, jsonb_build_array(jsonb_build_object('joueurs', jsonb_build_array(m), 'rang', 1), jsonb_build_object('joueurs', jsonb_build_array(l), 'rang', 2)));
+  if (select gage from public.v_gages where source = 'match' and source_id = r and joueur_id = l and not honore) is distinct from 'Faire la vaisselle' then raise exception 'ÉCHEC gage_surprise'; end if;
+  if (select count(*) from public.v_gages where source = 'match' and source_id = r) <> 1 then raise exception 'ÉCHEC gage_dernier'; end if;
+  perform public.honorer_gage('match', r, l);
+  if exists (select 1 from public.v_gages where source_id = r and not honore) then raise exception 'ÉCHEC gage_match_fait'; end if;
+  perform set_config('test.am1', r::text, true);
+end $$;
+-- Même transaction, même heure : ce premier match est reculé, pour que l'ordre soit sûr.
+reset role;
+update public.resultats set joue_le = now() - interval '2 hours' where id = current_setting('test.am1')::uuid;
+set local role authenticated;
+do $$
+declare
+  g uuid := current_setting('test.ag')::uuid; j uuid := current_setting('test.aj')::uuid; m uuid := current_setting('test.am')::uuid; l uuid := current_setting('test.al')::uuid;
+  pa uuid; r uuid := current_setting('test.am1')::uuid; r2 uuid; t record;
+begin
+  pa := public.ouvrir_partie(g, '{"coups":[],"enjeu":"chambres"}');
+  r2 := public.conclure_partie(pa, j, jsonb_build_array(jsonb_build_object('joueurs', jsonb_build_array(m), 'rang', 1), jsonb_build_object('joueurs', jsonb_build_array(l), 'rang', 1)));
+  if (select enjeu from public.resultats where id = r2) <> '{"genre":"chambres"}' or exists (select 1 from public.v_gages where source_id = r2) then raise exception 'ÉCHEC enjeu_chambres'; end if;
+
+  -- Titre : gagné, défendu sur une égalité, puis perdu face à Léo ; un match sans le tenant ne change rien.
+  select * into t from public.titres(g) where discipline_id = j;
+  if t.joueurs <> array[m] or t.defenses <> 1 or t.resultat_id <> r then raise exception 'ÉCHEC titre_defendu'; end if;
+
+  -- Photo : une seule, effacée par son auteur.
+  perform public.ajouter_photo(r, g || '/a2.jpg');
+  begin
+    perform public.ajouter_photo(r, g || '/a2.jpg');
+    raise exception 'ÉCHEC photo_double';
+  exception when raise_exception then if sqlerrm <> 'photo_deja_la' then raise; end if; end;
+  if (select photo_chemin from public.titres(g) where discipline_id = j) is null then raise exception 'ÉCHEC titre_photo'; end if;
+  perform public.saisir_resultat(g, j, jsonb_build_array(jsonb_build_object('joueurs', jsonb_build_array(l), 'rang', 1), jsonb_build_object('joueurs', jsonb_build_array(m), 'rang', 2)), now() - interval '1 hour');
+  if (select joueurs from public.titres(g) where discipline_id = j) <> array[l] then raise exception 'ÉCHEC titre_perdu'; end if;
+  perform public.saisir_resultat(g, j, jsonb_build_array(jsonb_build_object('joueurs', jsonb_build_array(current_setting('test.ae')), 'rang', 1), jsonb_build_object('joueurs', jsonb_build_array(m), 'rang', 2)), now() - interval '30 minutes');
+  if (select joueurs from public.titres(g) where discipline_id = j) <> array[l] then raise exception 'ÉCHEC titre_sans_tenant'; end if;
+end $$;
+-- E, membre, ne retire pas la photo d'un autre ; P, étranger, ne voit ni ne fait rien.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true); end $$;
+do $$ begin
+  perform public.retirer_photo(current_setting('test.am1')::uuid);
+  raise exception 'ÉCHEC photo_d_un_autre';
+exception when raise_exception then if sqlerrm <> 'photo_refusee' then raise; end if; end $$;
+do $$ begin perform public.quitter_groupe(current_setting('test.ag')::uuid); end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true); end $$;
+do $$
+declare q text; g text := current_setting('test.ag');
+begin
+  if exists (select 1 from public.v_annonces where groupe_id = g::uuid) or exists (select 1 from public.idees_gages where groupe_id = g::uuid)
+     or exists (select 1 from public.titres(g::uuid)) or exists (select 1 from public.v_gages where groupe_id = g::uuid) then raise exception 'ÉCHEC etranger_ambiance'; end if;
+  foreach q in array array[
+    format('select public.annoncer_record(%L, 7)', current_setting('test.ar')), format('select public.ajouter_gage(%L, ''Chanter'')', g),
+    format('select public.ajouter_photo(%L, %L)', current_setting('test.am1'), g || '/a2.jpg'), format('select public.retirer_annonce(%L)', current_setting('test.aa')),
+    format('select public.honorer_gage(''match'', %L, %L)', current_setting('test.am1'), current_setting('test.al'))] loop
+    begin
+      execute q;
+      raise exception 'ÉCHEC etranger_ambiance : %', q;
+    exception when raise_exception then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
+  end loop;
+end $$;
+-- Nouvelle édition : la liste de gages suit. Photo retirée : plus de chemin.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$
+declare n uuid;
+begin
+  n := public.refaire_groupe(current_setting('test.ag')::uuid, 'Ambiance 2', false);
+  if (select count(*) from public.idees_gages where groupe_id = n) <> 1 then raise exception 'ÉCHEC edition_gages'; end if;
+  perform public.retirer_photo(current_setting('test.am1')::uuid);
+  if (select photo_chemin from public.resultats where id = current_setting('test.am1')::uuid) is not null then raise exception 'ÉCHEC photo_retiree'; end if;
+end $$;
 
 -- ===== S7 : suppression de compte =====
 -- P supprime son compte : M devient propriétaire, l'historique reste sous « Ancien membre ».

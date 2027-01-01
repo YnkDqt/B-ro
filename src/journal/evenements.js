@@ -4,6 +4,7 @@ import { enumerer, nommer } from '../groupes/joueurs.js'
 import { titreJour } from '../noyau/temps.js'
 import { phraseObjectif } from '../objectifs/regles.js'
 import { defisAMontrer, libelleDefi, titreDefi } from '../paris/regles.js'
+import { phraseAnnonce } from '../records/annonces.js'
 import { cleNom } from '../records/catalogue.js'
 import { cotesDe } from '../resultats/phrases.js'
 
@@ -57,6 +58,11 @@ export function evenements({ groupe, donnees, moiId }) {
       const o = donnees.objectifs.find((x) => x.id === a.objectif_id)
       const d = o && discipline(o.discipline_id)
       return d && { id: `${a.objectif_id}-${a.joueur_id}`, genre: 'marque', date: a.realise_le, titre: `Objectif réussi pour ${nom(a.joueur_id)}`, texte: `${phraseObjectif(o, d)}, +${a.points} points`, joueurId: a.joueur_id, vers: ['fiche', { id: d.id }] }
+    }),
+    ...donnees.annonces.flatMap((a) => {
+      const base = { genre: 'marque', joueurId: a.joueur_id, mots: mots(a.discipline_id, [a.joueur_id]), vers: ['fiche', { id: a.discipline_id }] }
+      const dire = (quoi, date) => ({ ...base, id: `annonce-${a.id}-${quoi}`, date, ...phraseAnnonce(a, { record: discipline(a.discipline_id), nom, moiId, quoi }) })
+      return [dire('en_cours', a.cree_le), a.etat === 'tenue' && dire('tenue', a.tenue_le), a.etat === 'ratee' && dire('ratee', a.limite)]
     }),
     ...donnees.annuels.filter((o) => o.groupes.includes(groupe.id) && joueurDuUser(o.user_id)).flatMap((o) => {
       const joueurId = joueurDuUser(o.user_id)

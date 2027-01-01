@@ -10,3 +10,4 @@ Voix (501, 301, cricket), en anglais, sur le téléphone qui saisit :
 `usePartie.js` : affichage immédiat, envoi en file, nouvel essai sans réseau, relecture toutes les 2,5 s pour suivre sur un autre téléphone, version du serveur en cas de conflit, écran allumé. `partie.js` : pur, testé.
 « Enregistrer » appelle `conclure_partie`, qui passe par le même chemin qu'un match noté à la main (confirmation, Elo).
 Revanche : après une partie comptée, la même repart en un geste, l'autre côté commence ; depuis un vieux match, `PageCompter` s'ouvre avec les mêmes joueurs (`params.camps`).
+Avant de compter : équipes au hasard ou équilibrées selon l'Elo du jeu, et qui commence (`tirage.js`, pur, testé) ; l'enjeu (`etat.enjeu`, voir `src/paris/enjeux.js`).

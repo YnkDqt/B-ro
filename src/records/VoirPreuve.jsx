@@ -1,22 +1,11 @@
-import { useEffect, useState } from 'react'
-import { adressePreuve } from '../noyau/base-records.js'
 import { Btn, Modal } from '../ui/atomes.jsx'
+import { Photo } from './Photo.jsx'
 
-/** Affiche une preuve par une adresse temporaire (le bucket est privé). */
+/** Une preuve en grand. */
 export function VoirPreuve({ chemin, onFermer }) {
-  const [url, setUrl] = useState(null)
-  const [erreur, setErreur] = useState(false)
-  useEffect(() => {
-    if (!chemin) return
-    let actif = true
-    adressePreuve(chemin).then((r) => { if (actif) { setUrl(r.url); setErreur(Boolean(r.erreur)) } })
-    return () => { actif = false; setUrl(null) }
-  }, [chemin])
   return (
-    <Modal ouvert={Boolean(chemin)} titre="La photo" onFermer={onFermer} actions={<Btn onClick={onFermer}>Fermer</Btn>}>
-      {erreur && <p className="ko">Photo introuvable.</p>}
-      {!url && !erreur && <p className="discret">Chargement…</p>}
-      {url && <img src={url} alt="Preuve du record" className="preuve" />}
+    <Modal ouvert titre="La photo" onFermer={onFermer} actions={<Btn onClick={onFermer}>Fermer</Btn>}>
+      <Photo chemin={chemin} texte="Preuve du record" />
     </Modal>
   )
 }

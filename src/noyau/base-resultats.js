@@ -3,11 +3,12 @@ import { rpc, supabase } from './supabase.js'
 
 export const RECENTS = 50
 const TOUT = 1000
+export const CHAMPS_RESULTAT = 'id, discipline_id, statut, saisi_par, saisi_le, joue_le, motif, auto, photo_chemin, photo_par, enjeu, camps (numero, rang, score, camp_joueurs (joueur_id))'
 
 /** Derniers résultats non annulés du groupe, avec camps et variations Elo. tout : les 1000 derniers, pour chercher dans le journal. */
 export async function chargerResultats(groupeId, tout = false) {
   const { data, error } = await supabase.from('resultats')
-    .select('id, discipline_id, statut, saisi_par, saisi_le, joue_le, motif, auto, camps (numero, rang, score, camp_joueurs (joueur_id))')
+    .select(CHAMPS_RESULTAT)
     .eq('groupe_id', groupeId).neq('statut', 'annule').order('joue_le', { ascending: false }).limit(tout ? TOUT : RECENTS)
   if (error) return { resultats: [], variations: [], erreur: error }
   const ids = data.filter((r) => r.statut === 'confirme').map((r) => r.id)

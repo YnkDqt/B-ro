@@ -2,29 +2,38 @@ import { useState } from 'react'
 import { joueursActifs } from '../groupes/joueurs.js'
 import { ReprendrePote } from '../groupes/ReprendrePote.jsx'
 import { evenements } from '../journal/evenements.js'
+import { BandeMarque } from '../journal/BandeMarque.jsx'
+import { choisirSouvenir } from '../journal/souvenir.js'
 import { Fil } from '../journal/Fil.jsx'
 import { ProposerRecords } from '../moi/ProposerRecords.jsx'
 import { CartePartie } from '../parties/CartePartie.jsx'
 import { DetailPerf } from '../records/DetailPerf.jsx'
 import { CarteSoiree } from '../resultats/CarteSoiree.jsx'
+import { BandeMatch } from '../resultats/BandeMatch.jsx'
 import { DetailResultat } from '../resultats/DetailResultat.jsx'
 import { soireeAffichee } from '../resultats/bilan.js'
 import { Btn } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
+import { Annonces } from '../records/Annonces.jsx'
+import { annoncesEnCours } from '../records/annonces.js'
 import { aFaire, peutApporter, peutReprendre } from './accueil.js'
 import { AToiDeJouer } from './AToiDeJouer.jsx'
 import { DansLeGroupe } from './DansLeGroupe.jsx'
 
 const NB_NOUVELLES = 3
 const NB_PARTIES = 2
+const NB_ANNONCES = 3
 
 /** Trois blocs : ce qui t'attend, les dernières nouvelles, toi dans le groupe. Pour ajouter quelque chose : le bouton « + ». */
 export function PageAccueil({ app }) {
   const { groupe, groupes, moi, userId, donnees, allerA } = app
   const [ouvert, setOuvert] = useState(null) // { genre, id } : à revoir, depuis « On t'attend »
+  const [ancien, setAncien] = useState(false)
   const attente = aFaire({ groupe, donnees, userId, moiId: moi.id })
-  const dejaVus = new Set([...attente.resultats, ...attente.performances, ...attente.aRevoir].map((x) => x.id))
+  const visees = annoncesEnCours(donnees.annonces).slice(0, NB_ANNONCES)
+  const dejaVus = new Set([...attente.resultats, ...attente.performances, ...attente.aRevoir].map((x) => x.id).concat(visees.map((a) => `annonce-${a.id}-en_cours`)))
   const nouvelles = evenements({ groupe, donnees, moiId: moi.id }).filter((e) => !dejaVus.has(e.id))
+  const souvenir = choisirSouvenir(donnees.anniversaire)
   const detail = ouvert && (ouvert.genre === 'match' ? donnees.resultats : donnees.performances).find((x) => x.id === ouvert.id)
   const reprendre = peutReprendre({ groupe, donnees, moiId: moi.id })
 
@@ -50,13 +59,22 @@ export function PageAccueil({ app }) {
 
       <div className="accueil__colonnes">
         <section className="accueil__section">
+          {visees.length > 0 && <><h2>C’est dit</h2><Annonces liste={visees} app={app} /></>}
           <h2>Dernières nouvelles</h2>
           <Fil liste={nouvelles.slice(0, NB_NOUVELLES)} app={app} />
           {nouvelles.length > NB_NOUVELLES && <Btn onClick={() => allerA('journal')}>Tout le journal</Btn>}
+          {souvenir && (
+            <>
+              <h2>Il y a un an</h2>
+              {souvenir.genre === 'match' ? <BandeMatch resultat={souvenir.element} groupe={groupe} moiId={moi.id} onOuvrir={() => setAncien(true)} />
+                : <BandeMarque perf={souvenir.element} app={app} onOuvrir={() => allerA('fiche', { id: souvenir.element.discipline_id })} />}
+            </>
+          )}
         </section>
         <DansLeGroupe app={app} />
       </div>
 
+      {ancien && souvenir && <DetailResultat resultat={souvenir.element} app={app} onFermer={() => setAncien(false)} />}
       {detail && ouvert.genre === 'match' && <DetailResultat resultat={detail} app={app} onFermer={() => setOuvert(null)} />}
       {detail && ouvert.genre === 'marque' && <DetailPerf perf={detail} app={app} onFermer={() => setOuvert(null)} />}
     </div>

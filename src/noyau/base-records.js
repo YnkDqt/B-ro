@@ -42,10 +42,13 @@ export async function chargerPerformances(groupeId, tout = false) {
   }
 }
 
-/** Mes preuves (pour les effacer avant la suppression de compte). */
-export async function cheminsDeMesPreuves(userId) {
-  const { data } = await supabase.from('performances').select('preuve_chemin').eq('preuve_par', userId)
-  return (data ?? []).map((p) => p.preuve_chemin).filter(Boolean)
+/** Mes photos, records et parties (pour les effacer avant la suppression de compte). */
+export async function cheminsDeMesPhotos(userId) {
+  const [preuves, parties] = await Promise.all([
+    supabase.from('performances').select('preuve_chemin').eq('preuve_par', userId),
+    supabase.from('resultats').select('photo_chemin').eq('photo_par', userId),
+  ])
+  return [...(preuves.data ?? []).map((p) => p.preuve_chemin), ...(parties.data ?? []).map((r) => r.photo_chemin)].filter(Boolean)
 }
 
 /** marque : { valeur }, et { distance_km, denivele_m, duree_s } pour un trail. */

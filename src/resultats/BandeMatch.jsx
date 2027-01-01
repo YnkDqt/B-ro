@@ -15,7 +15,7 @@ export function BandeMatch({ resultat, groupe, moiId, onOuvrir }) {
   const jeu = groupe.disciplines.find((d) => d.id === resultat.discipline_id)?.nom
   return (
     <button type="button" className="bande" style={{ '--x': `${x}%` }} onClick={onOuvrir}>
-      <span className="bande__haut"><span>{jeu}{nul && ', égalité'}{statut && `, ${statut}`}</span><span>{ilYA(resultat.joue_le)}</span></span>
+      <span className="bande__haut"><span>{jeu}{nul && ', égalité'}{statut && `, ${statut}`}{resultat.photo_chemin && ', avec photo'}</span><span>{ilYA(resultat.joue_le)}</span></span>
       <span className="bande__corps" style={nul ? { background: fondCamp(couleurs(b)), color: 'var(--encre)' } : undefined}>
         <span className="bande__barre" />
         <span className="bande__couleur" style={{ background: fondCamp(couleurs(a), x) }} />
