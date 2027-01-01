@@ -5,7 +5,7 @@ import { anneesDuJeu, gagnants, suite } from './calcul.js'
 import { Champions } from './Champions.jsx'
 
 /** Sur la page d'un jeu : ses champions, année par année, et de quoi remonter le temps. */
-export function AnneesDuJeu({ jeu, app }) {
+export function AnneesDuJeu({ jeu, app, vise }) {
   const { groupe, moi, userId, donnees, allerA } = app
   const annees = anneesDuJeu(donnees.annees, donnees.resultats, jeu, donnees.saisons)
   const ecrire = !groupe.archive_le
@@ -15,7 +15,7 @@ export function AnneesDuJeu({ jeu, app }) {
   return (
     <>
       {annees.length > 0 && (
-        <Champions app={app} onAjouter={ecrire ? () => ouvrir() : null} lignes={annees.map((a) => ({
+        <Champions app={app} vise={vise} onAjouter={ecrire ? () => ouvrir() : null} lignes={annees.map((a) => ({
           id: a.id, nom: a.nom, gagnants: gagnants(a), texte: suite(a, nom, enumerer),
           onCorriger: ecrire && !a.match && (proprietaire || a.cree_par === userId) ? () => ouvrir(a) : null,
         }))} />

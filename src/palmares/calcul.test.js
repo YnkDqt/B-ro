@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { enumerer } from '../groupes/joueurs.js'
-import { anneeAProposer, anneeAvant, anneesDuJeu, avantLibre, champions, gagnants, suite } from './calcul.js'
+import { anneeAProposer, anneeAvant, anneesDuJeu, avantLibre, champions, gagnants, regne, suite } from './calcul.js'
+import { championnats } from './championnats.js'
 
 const janvier = new Date(2027, 0, 1)
 const cde = { id: 'd', nom: 'Championnat des Étoiles', modele: 'cde' }
@@ -37,5 +38,17 @@ describe('les années d’un jeu', () => {
   })
   it('compte les titres, partagés compris', () => {
     expect(champions([{ nom: '24/25', gagnants: ['y'] }, { nom: '23/24', gagnants: ['r', 'y'] }, { nom: '22/23', gagnants: [] }])).toEqual([{ joueur: 'y', annees: ['24/25', '23/24'] }, { joueur: 'r', annees: ['23/24'] }])
+  })
+  it('dit qui règne et qui tient le titre, à égalité compris', () => {
+    const l = (nom, ...gagnants) => ({ nom, gagnants })
+    expect(regne([l('26/27'), l('25/26', 'y'), l('24/25', 'r'), l('23/24', 'r')])).toEqual({ rois: ['r'], titres: 2, annees: 3, tenant: l('25/26', 'y') })
+    expect(regne([l('25/26', 'y'), l('24/25', 'r')]).rois).toEqual(['y', 'r'])
+    expect(regne([l('26/27')])).toBe(null)
+  })
+  it('réunit les jeux et les pronos, sans les records ni les jeux jamais gagnés', () => {
+    const groupe = { disciplines: [{ id: 'p', nom: 'Poker' }, { id: 'u', nom: 'Uno' }, { id: 'k', nom: '10 km', mode: 'performance' }] }
+    const annees = ['2025', '2024'].map((nom) => ({ id: nom, discipline_id: 'p', nom, places: [{ joueur: 'y', rang: 1 }] }))
+    const pronos = [{ nom: '26/27', palmares: [], fini_le: null }, { nom: '25/26', palmares: [{ joueur: 'r', champion: true }], fini_le: 'x' }]
+    expect(championnats({ groupe, donnees: { annees, resultats: [], saisons: [], pronos } }).map((c) => [c.nom, c.regne.rois, c.regne.titres])).toEqual([['Poker', ['y'], 2], ['Pronos foot', ['r'], 1]])
   })
 })
