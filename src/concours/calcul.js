@@ -21,7 +21,7 @@ export function lireQuestions(texte, deviner) {
 }
 
 /** Sans accent, majuscule, article ni ponctuation. */
-const simplifier = (t) => cleNom(t).replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(?:(?:de|d|du|des|le|la|l|les|un|une|the|a) )+/, '')
+export const simplifier = (t) => cleNom(t).replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(?:(?:de|d|du|des|le|la|l|les|un|une|the|a) )+/, '')
 
 /** Une seule lettre changée, ajoutée ou oubliée. */
 function presque(a, b) {

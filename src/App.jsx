@@ -55,6 +55,11 @@ import { PageConcours } from './concours/PageConcours.jsx'
 import { PageEpreuve } from './olympiades/PageEpreuve.jsx'
 import { PageOlympiade } from './olympiades/PageOlympiade.jsx'
 import { PageProgramme } from './olympiades/PageProgramme.jsx'
+import { PageLancerPronos } from './pronos/PageLancerPronos.jsx'
+import { PagePalmares } from './pronos/PagePalmares.jsx'
+import { PageProno } from './pronos/PageProno.jsx'
+import { PagePronos } from './pronos/PagePronos.jsx'
+import { PageSaisonPronos } from './pronos/PageSaisonPronos.jsx'
 import { PageTableau } from './tournois/PageTableau.jsx'
 import { PageTournoi } from './tournois/PageTournoi.jsx'
 import { Btn, Empty } from './ui/atomes.jsx'
@@ -81,6 +86,7 @@ const PAGES_GROUPE = {
   ajouter: PageAjouter, match: PageMatch, record: PageRecord, marque: PageMarque, defi: PageDefi, pari: PagePari,
   paris: PageParis, gages: PageGages, objectif: PageObjectif, objectifs: PageObjectifs, bravo: PageBravo, groupe: PageGroupe,
   jeux: PageJeux, jeu: PageJeu, compter: PageCompter, partie: PagePartie, pause: PagePause, tournoi: PageTournoi, tableau: PageTableau, olympiade: PageOlympiade, programme: PageProgramme, epreuve: PageEpreuve, animer: PageAnimer, concours: PageConcours,
+  pronos: PagePronos, saisonPronos: PageSaisonPronos, lancerPronos: PageLancerPronos, prono: PageProno, palmares: PagePalmares,
   reglages: PageReglages, reglerJeux: ReglerJeux, reglerRecords: ReglerRecords, entrainement: PageEntrainement, bilan: PageBilan,
 }
 

@@ -93,6 +93,7 @@ export function PageClassement({ app, params }) {
           })}
         </div>
       )}
+      {vue === SAISON && donnees.pronos.length > 0 && <Btn onClick={() => app.allerA('pronos')}>Les champions des pronos foot</Btn>}
       {vue === SAISON && <ListeObjectifs app={app} />}
       {vue === SAISON && donnees.champions.length > 0 && (
         <div className="pile">

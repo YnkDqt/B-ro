@@ -1,6 +1,6 @@
 # B/ro : état actuel
 
-_Mis à jour : 01/01/2027, revue globale, lots A, B et C (SQL 21), solo et paris longs (SQL 22), durée de saison (SQL 23), dates et auteurs (SQL 24), garder pour soi (SQL 25), paris entre quelques-uns et jeux en ligne (SQL 26), courses, concours et olympiades (SQL 27), concours avec un animateur (SQL 28)._
+_Mis à jour : 01/01/2027, revue globale, lots A, B et C (SQL 21), solo et paris longs (SQL 22), durée de saison (SQL 23), dates et auteurs (SQL 24), garder pour soi (SQL 25), paris entre quelques-uns et jeux en ligne (SQL 26), courses, concours et olympiades (SQL 27), concours avec un animateur (SQL 28), pronos foot (SQL 29)._
 
 ## Fait
 - V1 du 05/12 : comptes, groupes, matchs confirmés, Elo en base, records avec preuve privée, soirées, défis, paris, gages, notifications push (vérifiées sur Android), export et suppression de compte.
@@ -31,11 +31,12 @@ _Mis à jour : 01/01/2027, revue globale, lots A, B et C (SQL 21), solo et paris
 - **Courses et concours (01/01/2027)**, sans SQL : course, relais, vélo, natation, orientation et jeu de piste au chrono (départ et arrivées en direct, ou temps des montres), parcours avec distance et D+, allure et écarts ; temps saisissables aussi en notant ou corrigeant à la main ; thème « Concours » (Kahoot, quiz, blind test, goûts et odeurs, cuisine, karaoké). 94 jeux en tout.
 - **Olympiades (01/01/2027)**, SQL 27 : `src/olympiades`. Nom, dates, participants, équipes fixes au choix ; programme modifiable à tout moment par tous (ajouter, changer, déplacer, enlever) ; épreuves seul, en équipes fixes ou du moment, simples ou doubles. Un jeu de l'app est un match ordinaire et compte aussi au classement ; une épreuve inventée ne compte que dans l'olympiade. 10, 6, 4, 3, 2 puis 1 point ; classement individuel et par équipe ; Coupe de l'année (somme des olympiades) dans Classement et le bilan. Un match accepte désormais 20 camps (8 avant).
 - **Concours avec un animateur (01/01/2027)**, SQL 28 : `src/concours`. Liste de questions collée d'un coup, ouvertes une par une ou toutes ensemble, réponses écrites (ou à voix haute), correction aidée, tout révélé à la fin. Questions et réponses illisibles en direct : tout passe par `lire_concours`. Activité seule, match, ou épreuve d'olympiade (`epreuves.animateur` : il y gagne sa moyenne). Un animateur hors du groupe doit le rejoindre.
-- SQL 01 à 28 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
+- **Pronos foot (01/01/2027)**, SQL 29 : `src/pronos`. Une saison par an : chacun remplit en secret (8 premiers, 4 derniers, 3 positifs, 3 négatifs, 4 cracks par championnat), tout se révèle à la date limite. Le vrai classement se saisit quand on veut, les points suivent ; visions et cracks se jugent à la main. Gagne qui remporte le plus de championnats, puis le plus de points. Années passées : palmarès saisi à la main. Pronos illisibles en direct (`lire_pronos`). Rappels : tâche `bro-pronos`, 10 h UTC.
+- SQL 01 à 29 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
 - Vercel : https://b-ro-psi.vercel.app (`dev` = production tant que `main` n'existe pas).
 
 ## En attente côté Ynk
-- SQL 01 à 27 et 99 collés, « tout est vert », tout est en ligne jusqu'à la PR 21. **SQL 28 puis 99 à coller avant la mise en ligne des concours.**
+- SQL 01 à 28 et 99 collés, « tout est vert », tout est en ligne jusqu'à la PR 22. **SQL 29 puis 99 à coller avant la mise en ligne des pronos foot.**
 - À essayer en vrai : l'envoi de l'image sur WhatsApp depuis un téléphone, et la photo prise avec l'appareil.
 
 ## Points d'attention

@@ -1,0 +1,5 @@
+# pronos
+Les pronostics foot de la saison, une fois par an. `PagePronos` (saison en cours, champions, années), `PageLancerPronos` (date limite, joueurs, championnats et équipes), `PageSaisonPronos` avec `VueRemplir` (avant la date limite) ou `VueChampionnat` (après), `PageProno` (remplir un championnat), `SaisirReel` (le vrai classement), `PagePalmares` (une année passée, à la main), `CartePronos` (accueil, jeux). `Places` : ranger des équipes en les touchant.
+Base : `pronos_saisons`, `pronos_championnats`, `pronos` (29_pronos.sql). Les pronos n'ont aucune lecture directe : `lire_pronos` cache ceux des autres jusqu'à la date limite, et calcule les points. Les clubs de `championnats.js` ne sont qu'un point de départ, à corriger chaque été.
+Un championnat = 22 cases : 8 premiers, 4 derniers, 6 visions, 4 cracks. Gagne la saison qui remporte le plus de championnats, puis le plus de points ; à part du classement des matchs. Le créateur ou le propriétaire du groupe finit la saison ; n'importe quel membre tient les comptes.
+`calcul.js` (pur, testé) : remplir, classer, champions, dates proposées.
