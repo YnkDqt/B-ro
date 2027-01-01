@@ -17,6 +17,6 @@ self.addEventListener('notificationclick', (e) => {
   e.waitUntil((async () => {
     const fenetres = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     const ouverte = fenetres.find((c) => 'focus' in c)
-    return ouverte ? ouverte.focus() : self.clients.openWindow('/')
+    return ouverte ? ouverte.focus() : self.clients.openWindow('/?notification')
   })())
 })
