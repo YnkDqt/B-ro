@@ -21,14 +21,14 @@ _Mis à jour : 01/01/2027, revue globale, lots A, B et C (SQL 21), solo et paris
 - **Trail (31/12)**, SQL 18 : un record dont l'unité est « km-effort » se note en distance et dénivelé ; classement au km-effort (distance + 1 km par 100 m de montée), calculé en base ; les deux chiffres restent affichés. Temps facultatif : à effort égal, le plus rapide prend le record ; sans temps, on passe derrière.
 - **Revue globale, lot A (01/01/2027)**, SQL 19 : accueil en trois blocs ; bouton + (partie ou record) ; un record va dans mes records et dans les groupes cochés ; records rangés par distance, idées repliées ; recherche dans les records et tout le journal ; ordre d'arrivée complet ; date d'une partie passée ; « toi contre lui » ; bibliothèque de jeux par thèmes ; un seul profil repris par compte, avec aperçu, et séparation par qui a créé le groupe.
 - **Lot B (01/01/2027)**, SQL 20 : « Je vais le battre » annoncé au groupe, avec une date limite ; image à partager d'un match ou d'une marque ; photo d'une partie ; « Il y a un an » ; équipes au hasard ou équilibrées, et qui commence ; enjeu annoncé avant de compter (chambres, addition, gage surprise tiré dans la liste du groupe) ; champion du monde de chaque jeu, façon ceinture, co-champions compris.
-- **Lot C (01/01/2027)**, SQL 21 : bibliothèque de 64 jeux (joueurs, durée, trois étapes, « Affiner », « Choisis pour nous ») ; tournois seul ou en équipes, en tableau, championnat, ou les deux, tirage au hasard ou selon le classement (`src/tournois`) ; longues parties en pause avec mots et photos du plateau ; export JSON complété.
+- **Lot C (01/01/2027)**, SQL 21 : bibliothèque de 70 jeux (joueurs, durée, trois étapes, « Affiner », « Choisis pour nous ») ; tournois seul ou en équipes, en tableau, championnat, ou les deux, tirage au hasard ou selon le classement (`src/tournois`) ; longues parties en pause avec mots et photos du plateau ; export JSON complété.
 - **Solo et paris longs (01/01/2027)**, SQL 22 : 17 jeux à travailler seul (`src/entrainement/exercices.js`) ; paris jusqu'à 50 ans, réponses scellées après un mois, rappels annuels ou mensuels (tâche `bro-paris`, 10 h UTC).
 - **Durée de la saison (01/01/2027)**, SQL 23 : `groupes.saison` (un an par défaut, trois mois, sans fin), réglée par qui a créé le groupe ; tout est recompté à chaque changement. Le bilan dit qui a gagné quoi et qui tenait quel record.
 - SQL 01 à 23 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
 - Vercel : https://b-ro-psi.vercel.app (`dev` = production tant que `main` n'existe pas).
 
 ## En attente côté Ynk
-- SQL 01 à 22 et 99 collés, « tout est vert », tout est en ligne jusqu'à la PR 16. SQL 23 puis 99 à coller AVANT la mise en ligne (l'app lit `groupes.saison`).
+- SQL 01 à 23 et 99 collés, « tout est vert », tout est en ligne jusqu'à la PR 17.
 - À essayer en vrai : l'envoi de l'image sur WhatsApp depuis un téléphone, et la photo prise avec l'appareil.
 
 ## Points d'attention

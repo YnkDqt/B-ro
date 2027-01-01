@@ -8,7 +8,7 @@ import { FormulaireTarot } from './Tarot.jsx'
 const nombre = (t) => (/^-?\d{1,4}$/.test(t) ? Number(t) : null)
 
 /** Un champ par camp ; vide = 0. Le bouton ± remplace le signe moins, absent des claviers de téléphone. */
-function FormulairePoints({ camps, calcul, jouer }) {
+function FormulairePoints({ camps, calcul, jouer, ligne }) {
   const [textes, setTextes] = useState(() => camps.map(() => ''))
   const [ferme, setFerme] = useState(null)
   const [erreur, setErreur] = useState(null)
@@ -38,7 +38,7 @@ function FormulairePoints({ camps, calcul, jouer }) {
         </label>
       )))}
       <Erreur>{erreur}</Erreur>
-      <Btn type="submit" variante="primaire">Ajouter la manche</Btn>
+      <Btn type="submit" variante="primaire">{ligne ? 'Valider' : 'Ajouter la manche'}</Btn>
     </form>
   )
 }
@@ -47,23 +47,24 @@ const FORMULAIRES = { belote: FormulaireBelote, tarot: FormulaireTarot }
 
 /** Feuille de score : les totaux, la saisie de la manche, puis l'historique. */
 export function SaisieManches({ partie, etat, camps, jouer }) {
-  const { calcul, tours, cible, sens } = partie.options
+  const { calcul, tours, cible, sens, lignes } = partie.options
   const Formulaire = FORMULAIRES[calcul] ?? FormulairePoints
   const n = etat.lignes.length
   return (
     <>
       <Compteurs camps={camps} valeurs={etat.totaux} />
       <p className="discret">{[
-        tours > 0 ? `Manche ${Math.min(n + 1, tours)} sur ${tours}` : `Manche ${n + 1}`,
+        lignes ? `Étape ${Math.min(n + 1, tours)} sur ${tours}` : tours > 0 ? `Manche ${Math.min(n + 1, tours)} sur ${tours}` : `Manche ${n + 1}`,
         cible > 0 && `jusqu’à ${cible}`, sens === 'min' && 'le plus petit total gagne', etat.enJeu > 0 && `${etat.enJeu} points en jeu`,
       ].filter(Boolean).join(', ')}.</p>
-      {!etat.fini && <Formulaire key={n} camps={camps} calcul={calcul} jouer={jouer} />}
+      {!etat.fini && lignes && <h2>{lignes[n]}</h2>}
+      {!etat.fini && <Formulaire key={n} camps={camps} calcul={calcul} jouer={jouer} ligne={lignes?.[n]} />}
       {n > 0 && (
         <div className="defile">
           <table className="tableau">
-            <thead><tr><th scope="col">Manche</th>{camps.map((c) => <th key={c.nom} scope="col">{c.nom}</th>)}</tr></thead>
+            <thead><tr><th scope="col">{lignes ? 'Étape' : 'Manche'}</th>{camps.map((c) => <th key={c.nom} scope="col">{c.nom}</th>)}</tr></thead>
             <tbody>
-              {etat.lignes.map((l, i) => <tr key={i}><th scope="row">{i + 1}{l.mot && <small>{l.mot}</small>}</th>{l.pts.map((x, k) => <td key={camps[k].nom}>{x}</td>)}</tr>).reverse()}
+              {etat.lignes.map((l, i) => <tr key={i}><th scope="row">{lignes?.[i] ?? i + 1}{l.mot && <small>{l.mot}</small>}</th>{l.pts.map((x, k) => <td key={camps[k].nom}>{x}</td>)}</tr>).reverse()}
             </tbody>
           </table>
         </div>

@@ -68,7 +68,7 @@ function sets(partie, etat) {
 function manches(partie) {
   return {
     resumes: null,
-    lignes: etapes(partie).map(({ apres }, i) => ({ titre: String(i + 1), cases: apres.lignes.at(-1).pts.map((n, k) => ({ gros: n > 0 ? `+${n}` : moins(n), mot: `total ${moins(apres.totaux[k])}` })) })),
+    lignes: etapes(partie).map(({ apres }, i) => ({ titre: partie.options.lignes?.[i] ?? String(i + 1), cases: apres.lignes.at(-1).pts.map((n, k) => ({ gros: n > 0 ? `+${n}` : moins(n), mot: `total ${moins(apres.totaux[k])}` })) })),
   }
 }
 

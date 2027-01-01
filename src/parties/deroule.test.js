@@ -27,6 +27,7 @@ describe('deroule', () => {
     expect(colonne(deroule(p('echanges', [{ c: 0 }, { c: 0 }, { c: 1 }], { cible: 2, manches: 2 })), 1)).toEqual(['0', '1'])
     expect(colonne(deroule(p('tennis', Array(4).fill({ c: 0 }))), 0)).toEqual(['1'])
     expect(colonne(deroule(p('manches', [{ pts: [5, -2] }, { pts: [1, 3] }])), 1)).toEqual(['−2 total −2', '+3 total 1'])
+    expect(deroule(p('manches', [{ pts: [5, 3] }], { lignes: ['Trésor'], tours: 1 })).lignes[0].titre).toBe('Trésor')
     expect(colonne(deroule(p('molkky', [{ q: 12 }, { q: 0 }])), 1)).toEqual(['Raté total 0'])
     expect(colonne(deroule(p('bowling', [{ q: 10 }, { q: 3 }, { q: 7 }])), 1)).toEqual(['3 /'])
     expect(deroule(p('yams', [{ k: 'n1', v: 3 }])).lignes[0]).toEqual({ titre: 'Les 1', cases: [{ gros: '3' }, null] })
