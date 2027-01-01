@@ -24,6 +24,11 @@ describe('les années d’un jeu', () => {
     expect(lues.map((a) => [a.nom, gagnants(a)])).toEqual([['25/26', ['r']], ['16/17', ['y']]])
   })
   it('mais pas les matchs d’un jeu ordinaire', () => expect(anneesDuJeu(notees, [match('m', '2026-05-20T12:00:00Z')], { id: 'd', nom: 'Perudo' })).toHaveLength(1))
+  it('garde le nom de la saison qu’un match a finie, même sorti des derniers matchs', () => {
+    const saisons = [{ discipline_id: 'd', nom: 'Euro 2028', resultat: match('m', '2026-05-20T12:00:00Z') }, { discipline_id: 'd', nom: '26/27', resultat: null }]
+    expect(anneesDuJeu([], [match('m', '2026-05-20T12:00:00Z')], cde, saisons).map((a) => a.nom)).toEqual(['Euro 2028'])
+    expect(anneesDuJeu([], [], cde, saisons)).toHaveLength(1)
+  })
   it('dit la suite sans inventer de place', () => {
     const nom = (id) => id.toUpperCase()
     expect(suite({ places: [{ joueur: 'y', rang: 1 }, { joueur: 'r', rang: null }, { joueur: 'd', rang: null }] }, nom, enumerer)).toBe('Avec R et D')

@@ -1,6 +1,4 @@
 import { useState } from 'react'
-import { concoursAMontrer } from '../concours/calcul.js'
-import { CarteConcours } from '../concours/CarteConcours.jsx'
 import { joueursActifs } from '../groupes/joueurs.js'
 import { ReprendrePote } from '../groupes/ReprendrePote.jsx'
 import { evenements } from '../journal/evenements.js'
@@ -8,12 +6,6 @@ import { BandeMarque } from '../journal/BandeMarque.jsx'
 import { choisirSouvenir } from '../journal/souvenir.js'
 import { Fil } from '../journal/Fil.jsx'
 import { ProposerRecords } from '../moi/ProposerRecords.jsx'
-import { jourLocal } from '../noyau/temps.js'
-import { aVenir } from '../olympiades/calcul.js'
-import { CarteOlympiade } from '../olympiades/CarteOlympiade.jsx'
-import { CartePartie } from '../parties/CartePartie.jsx'
-import { etatSaison } from '../pronos/calcul.js'
-import { CartePronos } from '../pronos/CartePronos.jsx'
 import { DetailPerf } from '../records/DetailPerf.jsx'
 import { CarteSoiree } from '../resultats/CarteSoiree.jsx'
 import { BandeMatch } from '../resultats/BandeMatch.jsx'
@@ -23,16 +15,13 @@ import { Btn } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
 import { Annonces } from '../records/Annonces.jsx'
 import { annoncesEnCours } from '../records/annonces.js'
-import { CarteTournoi } from '../tournois/CarteTournoi.jsx'
-import { tournoisEnCours } from '../tournois/tableau.js'
 import { aFaire, peutApporter, peutReprendre } from './accueil.js'
 import { AToiDeJouer } from './AToiDeJouer.jsx'
 import { DansLeGroupe } from './DansLeGroupe.jsx'
+import { EnCours } from './EnCours.jsx'
 
 const NB_NOUVELLES = 3
-const NB_PARTIES = 2
 const NB_ANNONCES = 3
-const JOURS_PRONOS = 45
 
 /** Trois blocs : ce qui t'attend, les dernières nouvelles, toi dans le groupe. Pour ajouter quelque chose : le bouton « + ». */
 export function PageAccueil({ app }) {
@@ -45,10 +34,6 @@ export function PageAccueil({ app }) {
   const nouvelles = evenements({ groupe, donnees, moiId: moi.id }).filter((e) => !dejaVus.has(e.id))
   const souvenir = choisirSouvenir(donnees.anniversaire)
   const detail = ouvert && (ouvert.genre === 'match' ? donnees.resultats : donnees.performances).find((x) => x.id === ouvert.id)
-  const tournois = tournoisEnCours(donnees.tournois)
-  const olympiades = aVenir(donnees.olympiades, { aujourdhui: jourLocal(), bientot: true })
-  const concours = concoursAMontrer(donnees.concours, userId)
-  const pronos = donnees.pronos.filter((s) => etatSaison(s) === 'ouverte' && s.joueurs.includes(moi.id) && new Date(s.limite) - new Date() < JOURS_PRONOS * 86400000)
   const reprendre = peutReprendre({ groupe, donnees, moiId: moi.id })
 
   return (
@@ -60,14 +45,9 @@ export function PageAccueil({ app }) {
           <Btn variante="encre" onClick={() => allerA('bande')}>Ajouter mes potes</Btn>
         </div>
       )}
-      {(donnees.parties.length > 0 || tournois.length > 0 || olympiades.length > 0 || concours.length > 0 || pronos.length > 0 || reprendre || soireeAffichee(donnees.soiree)) && (
+      <EnCours app={app} court />
+      {(reprendre || soireeAffichee(donnees.soiree)) && (
         <div className="accueil__section">
-          {concours.map((c) => <CarteConcours key={c.id} concours={c} app={app} />)}
-          {pronos.map((s) => <CartePronos key={s.id} saison={s} app={app} />)}
-          {olympiades.map((o) => <CarteOlympiade key={o.id} olympiade={o} app={app} />)}
-          {donnees.parties.slice(0, NB_PARTIES).map((p) => <CartePartie key={p.id} partie={p} app={app} />)}
-          {donnees.parties.length > NB_PARTIES && <Btn variante="lien" onClick={() => allerA('jeux')}>Voir les {donnees.parties.length} parties en cours</Btn>}
-          {tournois.slice(0, NB_PARTIES).map((t) => <CarteTournoi key={t.id} tournoi={t} app={app} />)}
           {reprendre && <ReprendrePote app={app} />}
           <CarteSoiree app={app} />
         </div>

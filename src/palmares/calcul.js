@@ -5,7 +5,7 @@ const deux = (n) => String(n % 100).padStart(2, '0')
 /** 2026 → « 26/27 ». */
 export const nomSaison = (annee) => `${deux(annee)}/${deux(annee + 1)}`
 /** La saison de foot d'une date, d'août à juillet : mai 2027 → 2026. */
-const saisonDe = (date) => date.getFullYear() - (date.getMonth() < 7 ? 1 : 0)
+export const saisonDe = (date) => date.getFullYear() - (date.getMonth() < 7 ? 1 : 0)
 
 /** L'année d'avant : « 25/26 » → « 24/25 », « 2024 » → « 2023 » ; null pour un nom libre. */
 export function anneeAvant(nom) {
@@ -26,13 +26,15 @@ export function anneeAProposer(noms, enSaison, maintenant = new Date()) {
   return connus.length ? anneeAvant(connus[0]) : enSaison ? nomSaison(saisonDe(maintenant) - 1) : String(maintenant.getFullYear() - 1)
 }
 
-/** Les années d'un jeu, la plus récente d'abord : celles notées à la main et, pour un jeu qui dure une saison, ses classements finaux confirmés. */
-export function anneesDuJeu(annees, resultats, jeu) {
+/** Les années d'un jeu, la plus récente d'abord : celles notées à la main, les saisons finies par un match, et les autres classements finaux confirmés d'un jeu qui dure une saison. */
+export function anneesDuJeu(annees, resultats, jeu, saisons = []) {
   const notees = annees.filter((a) => a.discipline_id === jeu.id)
-  const jouees = surUneSaison(jeu) ? resultats.filter((r) => r.discipline_id === jeu.id && r.statut === 'confirme').map((r) => ({
-    id: r.id, nom: nomSaison(saisonDe(new Date(r.joue_le))), match: true,
+  const finies = saisons.filter((s) => s.discipline_id === jeu.id && s.resultat)
+  const libres = surUneSaison(jeu) ? resultats.filter((r) => r.discipline_id === jeu.id && !finies.some((s) => s.resultat.id === r.id)) : []
+  const jouees = [...finies.map((s) => ({ ...s.resultat, nom: s.nom })), ...libres].filter((r) => r.statut === 'confirme').map((r) => ({
+    id: r.id, nom: r.nom ?? nomSaison(saisonDe(new Date(r.joue_le))), match: true,
     places: r.camps.flatMap((c) => c.camp_joueurs.map((j) => ({ joueur: j.joueur_id, rang: c.rang }))).sort((a, b) => a.rang - b.rang),
-  })) : []
+  }))
   return [...notees, ...jouees.filter((j, i) => ![...notees, ...jouees.slice(0, i)].some((a) => a.nom === j.nom))].sort((a, b) => (a.nom < b.nom ? 1 : -1))
 }
 

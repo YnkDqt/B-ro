@@ -11,6 +11,7 @@ import { phraseAnnonce } from '../records/annonces.js'
 import { cleNom } from '../records/catalogue.js'
 import { cotesDe } from '../resultats/phrases.js'
 import { campsDe } from '../resultats/regles.js'
+import { enCours } from '../saisons/calcul.js'
 import { etatTournoi } from '../tournois/tableau.js'
 
 export const FILTRES = [
@@ -101,6 +102,10 @@ export function evenements({ groupe, donnees, moiId }) {
         { ...base, id: `pronos-${s.id}`, date: s.cree_le, joueurId: joueurDuUser(s.cree_par), titre: `Pronos foot ${s.nom}`, texte: `${s.joueurs.length} joueurs, à remplir jusqu’au ${quand(s.limite)}.` },
         gagnants.length > 0 && { ...base, id: `pronos-finis-${s.id}`, date: s.fini_le, joueurId: gagnants[0], titre: `Pronos foot ${s.nom} : ${enumerer(gagnants.map(nom))} en haut`, texte: 'Le palmarès est à jour.' },
       ]
+    }),
+    ...donnees.saisons.filter(enCours).map((s) => {
+      const jeu = discipline(s.discipline_id)?.nom ?? 'Jeu'
+      return { id: `saison-${s.id}`, genre: 'vie', date: s.cree_le, joueurId: joueurDuUser(s.cree_par), mots: mots(s.discipline_id, s.joueurs), titre: `C’est parti : ${jeu} ${s.nom}`, texte: `${s.joueurs.length} joueurs.`, vers: ['jeu', { id: s.discipline_id }] }
     }),
     ...donnees.annonces.flatMap((a) => {
       const base = { genre: 'marque', joueurId: a.joueur_id, mots: mots(a.discipline_id, [a.joueur_id]), vers: ['fiche', { id: a.discipline_id }] }

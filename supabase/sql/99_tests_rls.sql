@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
--- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 30).
--- À jouer après 01 à 30. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 31).
+-- À jouer après 01 à 31. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -2249,6 +2249,88 @@ do $$ begin
     raise exception 'ÉCHEC annee_joueur_efface';
   exception when raise_exception or foreign_key_violation then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
 end $$;
+
+-- ===== 31 : une saison en cours =====
+-- M (propriétaire) lance, E (membre) note la fin, P reste dehors. Le jeu, rangé plus haut, ressort.
+update public.disciplines set archivee = false where id = current_setting('test.ad')::uuid;
+set local role authenticated;
+do $$
+declare g uuid := current_setting('test.og')::uuid; m uuid := current_setting('test.pm')::uuid; l uuid := current_setting('test.pl')::uuid; e uuid := current_setting('test.pe')::uuid; d uuid := current_setting('test.ad')::uuid; s uuid; v uuid; q text;
+begin
+  s := public.enregistrer_saison_jeu(d, null, ' 26/27 ', array[m, l], current_date + 30, true);
+  perform public.enregistrer_saison_jeu(d, s, '26/27', array[m, l, e], current_date, true);
+  if (select joueurs from public.saisons_jeu where id = s and nom = '26/27' and fin = current_date) <> array[m, l, e] then raise exception 'ÉCHEC saison_changee'; end if;
+  foreach q in array array[
+    format('select public.enregistrer_saison_jeu(%L, null, ''27/28'', %L, null, true)', d, array[m, l]),
+    format('select public.enregistrer_saison_jeu(%L, %L, ''16/17'', %L, null, true)', d, s, array[m, l]),
+    format('select public.enregistrer_saison_jeu(%L, %L, ''27/28'', %L, null, true)', d, s, array[m]),
+    format('select public.enregistrer_saison_jeu(%L, %L, ''27/28'', %L, null, true)', d, s, array[m, m]),
+    format('select public.enregistrer_saison_jeu(%L, %L, ''27/28'', %L, null, true)', d, s, array[m, gen_random_uuid()])] loop
+    begin
+      execute q;
+      raise exception 'ÉCHEC saison_invalide : %', q;
+    exception when raise_exception then if sqlerrm not in ('saison_deja_la', 'annee_deja_la', 'saison_invalide', 'joueur_hors_groupe') then raise; end if; end;
+  end loop;
+  foreach q in array array['update public.saisons_jeu set nom = ''Pirate''', 'select public.rappeler_saisons()', format('select public.ma_saison_jeu(%L, false)', s)] loop
+    begin
+      execute q;
+      raise exception 'ÉCHEC saison_directe : %', q;
+    exception when insufficient_privilege then null; end;
+  end loop;
+  if public.exporter_mes_donnees()::text not like '%saisons%26/27%' then raise exception 'ÉCHEC saison_export'; end if;
+  perform set_config('test.sj', s::text, true);
+end $$;
+-- Le jour de la fin, les joueurs qui ont un compte sont prévenus.
+reset role;
+do $$ begin
+  insert into public.abonnements_push (endpoint, user_id, p256dh, auth) values ('https://test.invalid/saison', '00000000-0000-0000-0000-0000000000e1', 'x', 'y');
+  perform public.rappeler_saisons();
+  if (select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-0000000000e1' and titre = 'Jeu des étoiles 26/27') <> 1 then raise exception 'ÉCHEC saison_rappel'; end if;
+end $$;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true); end $$;
+do $$
+declare s uuid := current_setting('test.sj')::uuid; q text;
+begin
+  if exists (select 1 from public.saisons_jeu where id = s) then raise exception 'ÉCHEC saison_etranger'; end if;
+  foreach q in array array[format('select public.supprimer_saison_jeu(%L)', s), format('select public.finir_saison_jeu(%L, null, null, ''[]'')', s), format('select public.enregistrer_saison_jeu(%L, null, ''30/31'', null, null, true)', current_setting('test.ad'))] loop
+    begin
+      execute q;
+      raise exception 'ÉCHEC saison_etranger_ecrit : %', q;
+    exception when raise_exception then if sqlerrm not in ('saison_disparue', 'pas_membre') then raise; end if; end;
+  end loop;
+end $$;
+-- E ne règle pas la saison d'un autre, mais en note la fin : au palmarès d'abord, puis comme un match.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated"}', true); end $$;
+do $$
+declare s uuid := current_setting('test.sj')::uuid; d uuid := current_setting('test.ad')::uuid; m uuid := current_setting('test.pm')::uuid; e uuid := current_setting('test.pe')::uuid; r uuid; a uuid; q text;
+begin
+  foreach q in array array[format('select public.supprimer_saison_jeu(%L)', s), format('select public.enregistrer_saison_jeu(%L, %L, ''27/28'', %L, null, true)', d, s, array[m, e])] loop
+    begin
+      execute q;
+      raise exception 'ÉCHEC saison_pas_a_moi : %', q;
+    exception when raise_exception then if sqlerrm <> 'saison_refusee' then raise; end if; end;
+  end loop;
+  if public.finir_saison_jeu(s, null, null, jsonb_build_array(jsonb_build_object('joueur', m, 'rang', 1), jsonb_build_object('joueur', e, 'rang', 2))) is not null then raise exception 'ÉCHEC saison_sans_match'; end if;
+  select annee_id into a from public.saisons_jeu where id = s;
+  if (select nom from public.annees_jeu where id = a) is distinct from '26/27' then raise exception 'ÉCHEC saison_palmares'; end if;
+  begin
+    perform public.finir_saison_jeu(s, null, null, '[]');
+    raise exception 'ÉCHEC saison_deux_fois';
+  exception when raise_exception then if sqlerrm <> 'saison_finie' then raise; end if; end;
+  -- Le classement effacé, la saison reprend ; elle finit alors comme un match, et reprend encore s'il est annulé.
+  perform public.supprimer_annee(a);
+  r := public.finir_saison_jeu(s, jsonb_build_array(jsonb_build_object('rang', 1, 'joueurs', jsonb_build_array(e)), jsonb_build_object('rang', 2, 'joueurs', jsonb_build_array(m))), null, null);
+  if not exists (select 1 from public.saisons_jeu x join public.resultats y on y.id = x.resultat_id where x.id = s and y.id = r) then raise exception 'ÉCHEC saison_match'; end if;
+  perform public.annuler_resultat(r);
+  perform public.finir_saison_jeu(s, null, null, jsonb_build_array(jsonb_build_object('joueur', m, 'rang', 1)));
+end $$;
+-- Finie, elle laisse la place à la suivante, que son auteur peut enlever.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$ begin
+  perform public.supprimer_saison_jeu(public.enregistrer_saison_jeu(current_setting('test.ad')::uuid, null, '27/28', array[current_setting('test.pm'), current_setting('test.pl')]::uuid[], null, false));
+end $$;
+reset role;
 
 -- ===== Anonyme =====
 reset role;

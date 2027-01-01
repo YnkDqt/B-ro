@@ -38,6 +38,12 @@ export function titreJour(date, maintenant = new Date()) {
   return texte[0].toUpperCase() + texte.slice(1)
 }
 
+/** « 31 mai », « 1er mai 2028 » : l'année seulement si elle diffère. jour : « 2027-05-31 ». */
+export function dateLongue(jour, maintenant = new Date()) {
+  const d = new Date(`${jour}T12:00:00`)
+  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', ...(d.getFullYear() !== maintenant.getFullYear() && { year: 'numeric' }) }).replace(/^1 /, '1er ')
+}
+
 /** « 12 déc. » ; l'année seulement si elle diffère. */
 export function dateCourte(date, maintenant = new Date()) {
   const d = new Date(date)

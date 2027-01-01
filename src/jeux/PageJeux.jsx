@@ -1,16 +1,7 @@
 import { useState } from 'react'
-import { concoursAMontrer } from '../concours/calcul.js'
-import { CarteConcours } from '../concours/CarteConcours.jsx'
-import { etatSaison } from '../pronos/calcul.js'
-import { CartePronos } from '../pronos/CartePronos.jsx'
-import { CartePartie } from '../parties/CartePartie.jsx'
 import { melanger } from '../parties/tirage.js'
 import { useAction } from '../noyau/useAction.js'
-import { aVenir } from '../olympiades/calcul.js'
-import { CarteOlympiade } from '../olympiades/CarteOlympiade.jsx'
-import { jourLocal } from '../noyau/temps.js'
-import { CarteTournoi } from '../tournois/CarteTournoi.jsx'
-import { tournoisEnCours } from '../tournois/tableau.js'
+import { EnCours } from '../pages/EnCours.jsx'
 import { Btn, Choix, Erreur, Field, PageTitle, Question, Tuile } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
 import { chercherJeux, modeleDe, parTheme, quiConviennent, surUneSaison, tousLesJeux } from './catalogue.js'
@@ -22,7 +13,7 @@ const NOMBRES = [{ id: null, nom: 'Peu importe' }, ...[2, 3, 4, 5, 6, 8, 10].map
 
 /** « On joue à quoi ? » : la bibliothèque, par thème ; dans chacun, les jeux du groupe puis ceux que l'app connaît. */
 export function PageJeux({ app }) {
-  const { groupe, userId, donnees, allerA, recharger } = app
+  const { groupe, donnees, allerA, recharger } = app
   const [texte, setTexte] = useState('')
   const [theme, setTheme] = useState(TOUT)
   const [filtre, setFiltre] = useState({ nombre: null, duree: null })
@@ -52,11 +43,7 @@ export function PageJeux({ app }) {
   return (
     <div className="page">
       <PageTitle>On joue à quoi ?</PageTitle>
-      {concoursAMontrer(donnees.concours, userId).map((c) => <CarteConcours key={c.id} concours={c} app={app} />)}
-      {donnees.parties.map((p) => <CartePartie key={p.id} partie={p} app={app} />)}
-      {aVenir(donnees.olympiades, { aujourdhui: jourLocal() }).map((o) => <CarteOlympiade key={o.id} olympiade={o} app={app} />)}
-      {donnees.pronos.filter((s) => etatSaison(s) !== 'finie').map((s) => <CartePronos key={s.id} saison={s} app={app} />)}
-      {tournoisEnCours(donnees.tournois).map((t) => <CarteTournoi key={t.id} tournoi={t} app={app} />)}
+      <EnCours app={app} />
       <Field libelle="Cherche, ou écris le tien" maxLength={30} value={texte} placeholder="Fléchettes, tarot, perudo…" autoComplete="off" onChange={(e) => setTexte(e.target.value)} />
       {nouveau.length > 1 && jeux.length === 0 && <Btn variante="primaire" disabled={occupe} onClick={() => agir(creer())}>Ajouter « {nouveau} »</Btn>}
       <Erreur>{erreur}</Erreur>
