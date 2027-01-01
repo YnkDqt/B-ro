@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CarteConcours } from '../concours/CarteConcours.jsx'
 import { joueurDe, nommer } from '../groupes/joueurs.js'
 import { enTemps, modeleDe } from '../jeux/catalogue.js'
 import { noterEpreuve } from '../noyau/base-olympiades.js'
@@ -11,7 +12,7 @@ import { Btn, Empty, Erreur, PageTitle, Question } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
 import { Puces } from '../ui/joueur.jsx'
 import { campsEpreuve, GENRES } from './calcul.js'
-import { campsPrevus, comptable, depuisPersonnes, enPersonnes } from './camps.js'
+import { campsPrevus, comptable, depuisPersonnes, enPersonnes, sansAnimateur } from './camps.js'
 
 /** Jouer une épreuve : la compter dans l'app, ou donner l'ordre. params : { olympiade, id }. */
 export function PageEpreuve({ app, params }) {
@@ -21,9 +22,11 @@ export function PageEpreuve({ app, params }) {
   return <Noter app={app} olympiade={o} epreuve={epreuve} />
 }
 
-function Noter({ app, olympiade: o, epreuve: e }) {
+function Noter({ app, olympiade, epreuve: e }) {
   const { groupe, moi, donnees, allerA, retour, recharger } = app
+  const o = { id: olympiade.id, ...sansAnimateur(olympiade, e) }
   const notes = campsEpreuve(e)
+  const concours = donnees.concours.find((c) => c.epreuve_id === e.id && c.statut !== 'fini')
   const [camps, setCamps] = useState(() => { const c = campsPrevus(e, o, notes); return e.genre === 'melange' && !c.length ? [[], []] : c })
   const [places, setPlaces] = useState(() => [...(notes ?? [])].sort((a, b) => a.rang - b.rang).map((c) => ({ joueur: c.joueurs.join(), place: c.rang, score: null })))
   const { agir, erreur, setErreur, occupe } = useAction(() => { recharger(); retour() })
@@ -50,7 +53,8 @@ function Noter({ app, olympiade: o, epreuve: e }) {
   return (
     <div className="page page--saisie">
       <PageTitle action={<Btn onClick={retour}>Retour</Btn>}>{e.nom}</PageTitle>
-      <p className="discret">{GENRES.find((g) => g.id === e.genre).nom}{e.compte_double && ', compte double'}{e.note && `. ${e.note}`}</p>
+      <p className="discret">{GENRES.find((g) => g.id === e.genre).nom}{e.compte_double && ', compte double'}{e.animateur && `. ${nommer(groupe, moi.id, 'Toi')(e.animateur)} à l’animation`}{e.note && `. ${e.note}`}</p>
+      {concours ? <CarteConcours concours={concours} app={app} /> : !notes && (!e.animateur || e.animateur === moi.id) && <Btn onClick={() => allerA('animer', { epreuve: e.id })}>Animer : questions et réponses dans l’app</Btn>}
       {e.genre === 'melange' && (
         <Question titre="Qui est avec qui ?">
           {camps.map((c, i) => (

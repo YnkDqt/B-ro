@@ -110,6 +110,10 @@ export const THEMES = [
   { nom: 'Console', couleur: 'rose' }, { nom: 'En ligne', couleur: 'corail' }, { nom: 'Autres', couleur: 'turquoise' },
 ]
 
+const ANIMABLES = ['gouts', 'quiz', 'blindtest', 'karaoke', 'cuisine']
+/** Les jeux où quelqu'un pose les questions ou note les autres sans jouer. */
+export const jeuxAnimables = (jeux) => ANIMABLES.flatMap((cle) => jeux.filter((j) => modeleDe(j)?.cle === cle))
+
 /** Jeux rangés par thème, ceux du groupe d'abord : [{ nom, couleur, jeux }], sans thème vide. */
 export const parTheme = (jeux) => THEMES.map((t) => ({ ...t, jeux: jeux.filter((j) => (modeleDe(j)?.famille ?? 'Autres') === t.nom) })).filter((t) => t.jeux.length)
 

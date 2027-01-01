@@ -6,3 +6,14 @@
 .epreuve--notee { border-left: 8px solid var(--j, var(--trait)); }
 .epreuve .rangee { margin-top: var(--e1); }
 .equipe { border-left: 8px solid var(--j, var(--trait)); padding-left: var(--e3); display: flex; flex-direction: column; gap: var(--e2); }
+
+/* Concours : les questions, et les réponses à corriger. */
+.epreuve--encours { border: 2px solid var(--orange); }
+.question__titre { display: flex; flex-direction: column; gap: var(--e1); text-align: left; min-height: 48px; justify-content: center; }
+.question__titre b { font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; }
+.reponse { border-left: 8px solid var(--j, var(--trait)); padding: var(--e1) 0 var(--e1) var(--e3); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e2); }
+.reponse > span { display: flex; flex-direction: column; min-width: 0; flex: 1 1 40%; }
+.reponse .rangee { margin: 0; }
+.reponse__texte { font-size: 20px; overflow-wrap: anywhere; }
+.reponse__texte--juste { text-decoration: underline; text-decoration-color: var(--orange); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.reponse--lue { flex-wrap: nowrap; }

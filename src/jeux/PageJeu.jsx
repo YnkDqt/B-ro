@@ -3,7 +3,7 @@ import { exercicesDe } from '../entrainement/exercices.js'
 import { CarteTitre } from '../titres/CarteTitre.jsx'
 import { titreDuJeu } from '../titres/titres.js'
 import { Btn, Empty, PageTitle } from '../ui/atomes.jsx'
-import { modeleDe, surUneSaison, enTemps, tousLesJeux } from './catalogue.js'
+import { jeuxAnimables, modeleDe, surUneSaison, enTemps, tousLesJeux } from './catalogue.js'
 import { enBref } from './fiches.js'
 import { Regles } from './Regles.jsx'
 import { ReglesMaison } from './ReglesMaison.jsx'
@@ -33,6 +33,7 @@ export function PageJeu({ app, params }) {
             <p className="discret">Vous jouez là-bas, le résultat reste ici : à la fin, touche les joueurs du premier au dernier. Ça compte comme un match.</p>
           </>
         ) : <Btn variante="primaire" onClick={() => allerA('compter', { jeu: jeu.id })}>{temps ? 'Lancer le chrono' : 'Compter les points'}</Btn>}
+        {jeuxAnimables([jeu]).length > 0 && <Btn variante="primaire" onClick={() => allerA('animer', { jeu: jeu.id })}>Animer : questions et réponses dans l’app</Btn>}
         <div className="rangee">
           {!saison && <Btn className="plein" onClick={() => allerA('match', { jeu: jeu.id })}>Noter un résultat</Btn>}
           {!saison && !temps && <Btn className="plein" onClick={() => allerA('tournoi', { jeu: jeu.id })}>Faire un tournoi</Btn>}

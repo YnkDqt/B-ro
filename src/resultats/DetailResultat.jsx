@@ -43,6 +43,7 @@ export function DetailResultat({ resultat: r, app, onFermer }) {
   const statut = motStatut(r, groupe, nom)
   const rejouable = !groupe.archive_le && groupe.disciplines.some((d) => d.id === r.discipline_id && !d.archivee) && camps.every((c) => c.joueurs.every((id) => joueurDe(groupe, id)?.actif))
   const jeu = groupe.disciplines.find((d) => d.id === r.discipline_id)
+  const concours = donnees.concours.find((c) => c.resultat_id === r.id)
   const auteur = groupe.joueurs.find((j) => j.user_id === r.saisi_par)
 
   /** Ma photo part avec le match. */
@@ -74,6 +75,7 @@ export function DetailResultat({ resultat: r, app, onFermer }) {
           </div>
         )
       })}
+      {concours && <Btn onClick={() => allerA('concours', { id: concours.id })}>Voir les questions et les réponses</Btn>}
       {suivi?.lignes.length > 0 && <Btn aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}>{ouvert ? 'Cacher le déroulé' : 'Revoir le match'}</Btn>}
       {ouvert && suivi && <Deroule titre={suivi.titre} lignes={suivi.lignes} noms={nomsCamps(partie, groupe, moi.id)} />}
       {lue && !contester && <NotesPartie partieId={lue.id} app={app} />}

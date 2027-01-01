@@ -10,7 +10,7 @@ import { ecrireScore } from '../resultats/scores.js'
 import { Btn, Choix, ConfirmDialog, Empty, Erreur, PageTitle } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
 import { BAREME, campsEpreuve, etatOlympiade, GENRES, periode, pointsPour, premiers } from './calcul.js'
-import { nomCamp } from './camps.js'
+import { nomCamp, sansAnimateur } from './camps.js'
 import { ModaleEpreuve } from './ModaleEpreuve.jsx'
 
 /** Suivre une olympiade : qui mène, et le programme, modifiable à tout moment. params.id : l'olympiade. */
@@ -37,6 +37,7 @@ export function PageProgramme({ app, params }) {
   function carte(e, i) {
     const camps = campsEpreuve(e)?.toSorted((a, b) => a.rang - b.rang)
     const temps = enTemps(groupe.disciplines.find((d) => d.id === e.discipline_id))
+    const concours = donnees.concours.find((c) => c.epreuve_id === e.id && c.statut === 'fini')
     const ouvrir = () => (camps && e.resultat ? setDetail(e.id) : allerA('epreuve', { olympiade: o.id, id: e.id }))
     return (
       <li key={e.id} className={`epreuve${camps ? ' epreuve--notee' : ''}`} style={camps && styleJoueur(joueurDe(groupe, camps[0].joueurs[0]))}>
@@ -45,13 +46,17 @@ export function PageProgramme({ app, params }) {
         {camps?.map((c) => (
           <div key={c.joueurs.join()} className="ligne">
             <span className="gros">{c.rang}</span>
-            <span className="ligne__libelle"><b>{nomCamp(c.joueurs, o.equipes, nom)}</b>{(c.score ?? null) !== null && <span className="discret"> {ecrireScore(c.score, temps)}</span>}</span>
+            <span className="ligne__libelle"><b>{nomCamp(c.joueurs, sansAnimateur(o, e).equipes, nom)}</b>{(c.score ?? null) !== null && <span className="discret"> {ecrireScore(c.score, temps)}</span>}</span>
             <b>+{pointsPour(c.rang, e.compte_double)}</b>
           </div>
         ))}
-        {(ouverte || (camps && e.resultat)) && (
+        {e.animateur && (
+          <div className="ligne"><span className="ligne__libelle"><b>{nom(e.animateur)}</b><span className="discret"> à l’animation</span></span>{etat.anime[e.id] !== undefined && <b>+{etat.anime[e.id].toLocaleString('fr-FR')}</b>}</div>
+        )}
+        {(ouverte || (camps && e.resultat) || concours) && (
           <div className="rangee">
-            <Btn variante={camps ? 'secondaire' : 'primaire'} onClick={ouvrir}>{camps ? (e.resultat ? 'Voir le match' : 'Corriger') : 'Jouer ou noter'}</Btn>
+            {(ouverte || (camps && e.resultat)) && <Btn variante={camps ? 'secondaire' : 'primaire'} onClick={ouvrir}>{camps ? (e.resultat ? 'Voir le match' : 'Corriger') : 'Jouer ou noter'}</Btn>}
+            {concours && <Btn onClick={() => allerA('concours', { id: concours.id })}>Les réponses</Btn>}
             {ouverte && <Btn aria-label={`Modifier : ${e.nom}`} onClick={() => setRegler({ id: e.id })}>Modifier</Btn>}
           </div>
         )}
@@ -73,7 +78,7 @@ export function PageProgramme({ app, params }) {
         <section className="pile">
           {etat.equipes.length > 0 && <Choix libelle="Classement" options={[{ id: 'equipes', nom: 'Équipes' }, { id: 'seul', nom: 'Individuel' }]} valeur={vue} onChange={setVue} />}
           <Rangs lignes={lignesPoints(parEquipes ? etat.equipes : etat.individuel)} app={app} />
-          <p className="discret petit">{BAREME.slice(0, 3).join(', ')} points pour les trois premiers, puis {BAREME.slice(3).join(', ')} et 1. {parEquipes ? 'À chaque épreuve, une équipe gagne la moyenne des points de ses membres.' : 'En équipe, chacun gagne les points de son équipe.'} À égalité, le plus d’épreuves gagnées passe devant.</p>
+          <p className="discret petit">{BAREME.slice(0, 3).join(', ')} points pour les trois premiers, puis {BAREME.slice(3).join(', ')} et 1. {parEquipes ? 'À chaque épreuve, une équipe gagne la moyenne des points de ses membres.' : 'En équipe, chacun gagne les points de son équipe.'} Qui anime une épreuve y gagne sa propre moyenne. À égalité, le plus d’épreuves gagnées passe devant.</p>
         </section>
       )}
       <section className="pile">

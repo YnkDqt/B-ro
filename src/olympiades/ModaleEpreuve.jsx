@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { chercherJeux, tousLesJeux } from '../jeux/catalogue.js'
 import { jeuEnBase } from '../jeux/jeuEnBase.js'
+import { nommer } from '../groupes/joueurs.js'
 import { deplacerEpreuve, enregistrerEpreuve, retirerEpreuve } from '../noyau/base-olympiades.js'
 import { useAction } from '../noyau/useAction.js'
 import { Btn, Choix, Erreur, Field, Modal, Question, Tuile } from '../ui/atomes.jsx'
@@ -10,8 +11,8 @@ const NB_IDEES = 8
 
 /** Ajouter une épreuve au programme, ou la changer, la déplacer, l'enlever. epreuve : null pour une nouvelle. */
 export function ModaleEpreuve({ olympiade, epreuve, app, onFermer }) {
-  const { groupe, donnees, recharger } = app
-  const [s, setS] = useState({ nom: epreuve?.nom ?? '', note: epreuve?.note ?? '', genre: epreuve?.genre ?? (olympiade.equipes.length ? 'equipes' : 'seul'), double: epreuve?.compte_double ?? false })
+  const { groupe, moi, donnees, recharger } = app
+  const [s, setS] = useState({ nom: epreuve?.nom ?? '', note: epreuve?.note ?? '', genre: epreuve?.genre ?? (olympiade.equipes.length ? 'equipes' : 'seul'), double: epreuve?.compte_double ?? false, animateur: epreuve?.animateur ?? null })
   const [jeu, setJeu] = useState(() => groupe.disciplines.find((d) => d.id === epreuve?.discipline_id) ?? null)
   const { agir, erreur, setErreur, occupe } = useAction(() => { onFermer(); recharger() })
   const { agir: bouger, erreur: erreurOrdre, occupe: enMouvement } = useAction(recharger)
@@ -41,6 +42,10 @@ export function ModaleEpreuve({ olympiade, epreuve, app, onFermer }) {
       )}
       <Question titre="On joue comment ?"><Choix libelle="Seul ou en équipes" options={GENRES.filter((g) => g.id !== 'equipes' || olympiade.equipes.length)} valeur={s.genre} onChange={(genre) => maj({ genre })} /></Question>
       <Question titre="Elle compte"><Choix libelle="Points" options={[{ id: false, nom: 'Normal' }, { id: true, nom: 'Double' }]} valeur={s.double} onChange={(double) => maj({ double })} /></Question>
+      <Question titre="Quelqu’un anime sans jouer ?">
+        <Choix libelle="Animateur" options={[{ id: null, nom: 'Personne' }, ...olympiade.participants.map((id) => ({ id, nom: nommer(groupe, moi.id, 'Toi')(id) }))]} valeur={s.animateur} onChange={(animateur) => maj({ animateur })} />
+        {s.animateur && <p className="discret">Pour que ce soit juste, qui anime gagne sa propre moyenne des autres épreuves.</p>}
+      </Question>
       <Field libelle="Une précision (facultatif)" maxLength={280} value={s.note} placeholder="Samedi 10 h, sur la plage" onChange={(e) => maj({ note: e.target.value })} />
       <Erreur>{erreur ?? erreurOrdre}</Erreur>
       <Btn variante="primaire" disabled={occupe} onClick={() => agir(enregistrer())}>{epreuve ? 'Enregistrer' : 'Ajouter au programme'}</Btn>
