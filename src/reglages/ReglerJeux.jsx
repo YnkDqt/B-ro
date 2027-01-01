@@ -48,7 +48,8 @@ export function ReglerJeux({ app }) {
 
   return (
     <div className="page">
-      <PageTitle action={<Btn onClick={retour}>Retour</Btn>}>Les jeux</PageTitle>
+      <PageTitle action={<Btn onClick={retour}>Retour</Btn>}>Nos jeux</PageTitle>
+      <p className="discret">Seulement ceux de {groupe.nom} : les jeux que vous avez joués ou ajoutés ici. « Modifier » sert à renommer un jeu, préremplir son score, écrire vos règles ou le retirer.</p>
       <form className="pile" noValidate onSubmit={(e) => { e.preventDefault(); agir(jeuEnBase(groupe, { nom, idee: true }).then(({ id, message }) => ({ data: id, erreur: message ? { message } : null }))) }}>
         <Field libelle="Ajouter un jeu" maxLength={30} value={nom} placeholder="Perudo, échecs, palet…" autoComplete="off" onChange={(e) => setNom(e.target.value)} />
         <Erreur>{erreur}</Erreur>
