@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { AjoutRapide } from '../groupes/AjoutRapide.jsx'
-import { joueursActifs } from '../groupes/joueurs.js'
+import { joueursActifs, joueursAvec } from '../groupes/joueurs.js'
 import { enregistrerSaison } from '../noyau/base-pronos.js'
 import { useAction } from '../noyau/useAction.js'
 import { Btn, Erreur, Field, PageTitle, Question } from '../ui/atomes.jsx'
@@ -25,8 +25,7 @@ export function PageLancerPronos({ app, params }) {
   const { agir, erreur, setErreur, occupe } = useAction((id) => { recharger(); if (avant) retour(); else allerA('saisonPronos', { id }) })
   const maj = (champs) => { setErreur(null); setS((x) => ({ ...x, ...champs })) }
   const majChampionnat = (i, champs) => maj({ championnats: s.championnats.map((c, k) => (k === i ? { ...c, ...champs } : c)) })
-  const connus = joueursActifs(groupe, moi.id)
-  const joueurs = [...connus, ...groupe.joueurs.filter((j) => s.joueurs.includes(j.id) && !connus.some((c) => c.id === j.id))]
+  const joueurs = joueursAvec(groupe, moi.id, s.joueurs)
 
   function enregistrer() {
     if (s.nom.trim().length < 2) return setErreur('Donne un nom à la saison, comme « 27/28 ».')

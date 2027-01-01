@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { exercicesDe } from '../entrainement/exercices.js'
+import { AnneesDuJeu } from '../palmares/AnneesDuJeu.jsx'
 import { CarteTitre } from '../titres/CarteTitre.jsx'
 import { titreDuJeu } from '../titres/titres.js'
 import { Btn, Empty, PageTitle } from '../ui/atomes.jsx'
-import { jeuxAnimables, modeleDe, surUneSaison, enTemps, tousLesJeux } from './catalogue.js'
+import { jeuxAnimables, modeleDe, surUneSaison, enTemps, trouverJeu } from './catalogue.js'
 import { enBref } from './fiches.js'
 import { Regles } from './Regles.jsx'
 import { ReglesMaison } from './ReglesMaison.jsx'
@@ -13,7 +14,7 @@ export function PageJeu({ app, params }) {
   const { groupe, donnees, allerA, retour } = app
   const [id, setId] = useState(params.id)
   const [ecrire, setEcrire] = useState(false)
-  const jeu = tousLesJeux(groupe.disciplines, donnees.resultats).find((j) => j.id === id)
+  const jeu = trouverJeu(groupe.disciplines, donnees.resultats, id)
   if (!jeu) return <div className="page"><Empty titre="Ce jeu n’est plus là." action={<Btn onClick={() => allerA('jeux')}>Voir les jeux</Btn>} /></div>
   const modele = modeleDe(jeu)
   const saison = surUneSaison(jeu)
@@ -41,6 +42,7 @@ export function PageJeu({ app, params }) {
           {joue && <Btn className="plein" onClick={() => allerA('classement', { jeu: jeu.id })}>Le classement</Btn>}
         </div>
       </div>
+      <AnneesDuJeu jeu={jeu} app={app} />
       <Regles modele={modele} maison={jeu.regles} />
       {!modele && !jeu.regles && <p className="discret">L’app ne connaît pas encore les règles de ce jeu. Écris les vôtres, tout le groupe les verra.</p>}
       <Btn onClick={() => setEcrire(true)}>{jeu.regles ? 'Changer nos règles' : 'Écrire nos règles à nous'}</Btn>
