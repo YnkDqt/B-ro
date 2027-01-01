@@ -3,6 +3,7 @@ import { joueurDe, nommer, pageJoueur } from '../groupes/joueurs.js'
 import { debutSaison, saisonDe } from '../noyau/temps.js'
 import { ListeObjectifs } from '../objectifs/ListeObjectifs.jsx'
 import { recordsParJoueur } from '../records/regles.js'
+import { CarteTitre } from '../titres/CarteTitre.jsx'
 import { Btn, Choix, PageTitle } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
 import { Courbe } from '../ui/Courbe.jsx'
@@ -67,7 +68,7 @@ export function PageClassement({ app, params }) {
       {vue === SAISON && <ListeObjectifs app={app} />}
       {vue === SAISON && donnees.champions.length > 0 && (
         <div className="pile">
-          <h2>Les champions</h2>
+          <h2>Les saisons gagnées</h2>
           {donnees.champions.map((c) => (
             <div key={`${c.saison}-${c.joueur_id}`} className="ligne">
               <span className="trait-couleur" style={styleJoueur(joueurDe(groupe, c.joueur_id))} />
@@ -75,6 +76,13 @@ export function PageClassement({ app, params }) {
               <span className="gros">{texteDelta(Number(c.total))}</span>
             </div>
           ))}
+        </div>
+      )}
+      {vue === SAISON && donnees.titres.length > 0 && (
+        <div className="pile">
+          <h2>Champions du monde</h2>
+          <p className="discret">Un titre par jeu. Pour le prendre, il faut gagner contre celui qui le tient.</p>
+          <div className="mur">{donnees.titres.map((t) => <CarteTitre key={t.discipline_id} titre={t} app={app} onOuvrir={() => app.allerA('jeu', { id: t.discipline_id })} />)}</div>
         </div>
       )}
       <Notice ouvert={notice} onFermer={() => setNotice(false)} />

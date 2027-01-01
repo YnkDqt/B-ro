@@ -74,11 +74,11 @@ export function PageMatch({ app, params }) {
     const { id: jeuId, message } = await jeuEnBase(groupe, jeu ?? { nom: nomJeu, idee: true })
     if (message) { setOccupe(false); return setErreur(message) }
     const camps = s.ordre ? campsDepuisPlaces(s.places) : construireCamps({ equipes, gagnant: s.nul ? 'egalite' : 0, scores })
-    const { erreur: err } = await (resultat ? corrigerResultat(resultat.id, camps, jeuId) : saisirResultat(groupe.id, jeuId, camps, dateChoisie(jour)))
+    const { data: id, erreur: err } = await (resultat ? corrigerResultat(resultat.id, camps, jeuId) : saisirResultat(groupe.id, jeuId, camps, dateChoisie(jour)))
     setOccupe(false)
     if (err) return setErreur(messageErreur(err))
     recharger()
-    allerA('bravo', bravoMatch({ camps, jeu: jeu?.nom ?? nomJeu.trim(), jeuId, groupe, moiId: moi.id, revanche: resultat ? undefined : revancheDe(jeuId, camps) }))
+    allerA('bravo', bravoMatch({ resultatId: resultat?.id ?? id, camps, jeu: jeu?.nom ?? nomJeu.trim(), jeuId, groupe, moiId: moi.id, revanche: resultat ? undefined : revancheDe(jeuId, camps) }))
   }
 
   return (

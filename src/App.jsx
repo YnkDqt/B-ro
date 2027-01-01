@@ -38,6 +38,7 @@ import { useActions } from './pages/useActions.js'
 import { useDonnees } from './pages/useDonnees.js'
 import { usePage } from './pages/usePage.js'
 import { PagePari } from './paris/PagePari.jsx'
+import { PageGages } from './paris/PageGages.jsx'
 import { PageParis } from './paris/PageParis.jsx'
 import { PageCompter } from './parties/PageCompter.jsx'
 import { PagePartie } from './parties/PagePartie.jsx'
@@ -70,7 +71,7 @@ if (CODE_INVITATION) window.history.replaceState(null, '', window.location.pathn
 const PAGES_GROUPE = {
   accueil: PageAccueil, journal: PageJournal, records: PageMur, fiche: PageFiche, classement: PageClassement, bande: PageBande, pote: PagePote, moi: PageMoi, annee: PageAnnee, fixer: PageFixer,
   ajouter: PageAjouter, match: PageMatch, record: PageRecord, marque: PageMarque, defi: PageDefi, pari: PagePari,
-  paris: PageParis, objectif: PageObjectif, objectifs: PageObjectifs, bravo: PageBravo, groupe: PageGroupe,
+  paris: PageParis, gages: PageGages, objectif: PageObjectif, objectifs: PageObjectifs, bravo: PageBravo, groupe: PageGroupe,
   jeux: PageJeux, jeu: PageJeu, compter: PageCompter, partie: PagePartie,
   reglages: PageReglages, reglerJeux: ReglerJeux, reglerRecords: ReglerRecords, entrainement: PageEntrainement, bilan: PageBilan,
 }

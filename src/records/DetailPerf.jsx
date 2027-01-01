@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { nommer } from '../groupes/joueurs.js'
 import { ajouterPreuve, annulerPerformance, confirmerPerformance, contesterPerformance, effacerFichierPreuve, retirerPreuve } from '../noyau/base-records.js'
 import { dateCourte } from '../noyau/temps.js'
 import { useAction } from '../noyau/useAction.js'
+import { carteMarque } from '../partage/cartes.js'
+import { ModalePartager } from '../partage/ModalePartager.jsx'
 import { FormulaireContester } from '../resultats/FormulaireContester.jsx'
 import { Btn, ConfirmDialog, Erreur, Modal } from '../ui/atomes.jsx'
 import { ChoixPhoto } from './ChoixPhoto.jsx'
@@ -17,9 +19,12 @@ export function DetailPerf({ perf: p, app, onFermer }) {
   const [contester, setContester] = useState(false)
   const [effacer, setEffacer] = useState(false)
   const [voir, setVoir] = useState(false)
+  const [partage, setPartage] = useState(false)
   const [photo, setPhoto] = useState(null)
   const { agir, erreur, setErreur, occupe } = useAction(() => { onFermer(); app.recharger() })
   const record = groupe.disciplines.find((d) => d.id === p.discipline_id)
+  const estRecord = app.donnees.historique.some((h) => h.id === p.id && h.en_cours)
+  const carte = useMemo(() => record && carteMarque({ perf: p, record, groupe, estRecord }), [p, record, groupe, estRecord])
   const droits = droitsSurPerf(p, groupe.joueurs, userId)
   const nomCompte = (uid) => nommer(groupe, moi.id)(groupe.joueurs.find((j) => j.user_id === uid)?.id)
   const statut = {
@@ -41,6 +46,7 @@ export function DetailPerf({ perf: p, app, onFermer }) {
   }
 
   if (voir) return <VoirPreuve chemin={p.preuve_chemin} onFermer={() => setVoir(false)} />
+  if (partage) return <ModalePartager carte={carte} onFermer={() => setPartage(false)} />
   if (effacer) {
     return (
       <ConfirmDialog ouvert titre={`Effacer ${afficherValeur(p.valeur, record)} ?`} libelleConfirmer="Effacer"
@@ -64,6 +70,7 @@ export function DetailPerf({ perf: p, app, onFermer }) {
           {p.preuve_chemin && <Btn onClick={() => setVoir(true)}>Voir la photo</Btn>}
           {droits.peutConfirmer && <Btn variante="primaire" disabled={occupe} onClick={() => agir(confirmerPerformance(p.id))}>Oui, c’est vrai</Btn>}
           {droits.peutConfirmer && <Btn onClick={() => setContester(true)}>Non, à revoir</Btn>}
+          {carte && <Btn onClick={() => setPartage(true)}>Partager en image</Btn>}
           <Btn onClick={onFermer}>Fermer</Btn>
           {droits.peutRetirerPreuve && <Btn variante="danger" disabled={occupe} onClick={() => agir(retirer())}>Retirer ma photo</Btn>}
           {droits.peutAnnuler && <Btn variante="danger" disabled={occupe} onClick={() => setEffacer(true)}>Effacer cette marque</Btn>}

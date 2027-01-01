@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { deconnecter } from '../noyau/auth.js'
-import { cheminsDeMesPreuves, effacerFichierPreuve } from '../noyau/base-records.js'
+import { cheminsDeMesPhotos, effacerFichierPreuve } from '../noyau/base-records.js'
 import { supprimerMonCompte } from '../noyau/base.js'
 import { messageErreur } from '../noyau/erreurs.js'
 import { Btn, Card, ConfirmDialog } from '../ui/atomes.jsx'
@@ -13,7 +13,7 @@ export function SupprimerCompte({ userId }) {
   async function supprimer() {
     setOuvert(false)
     setEtat('Suppression…')
-    for (const chemin of await cheminsDeMesPreuves(userId)) {
+    for (const chemin of await cheminsDeMesPhotos(userId)) {
       const { erreur } = await effacerFichierPreuve(chemin)
       if (erreur) return setEtat('Une photo n’a pas pu être effacée. Rien n’a été supprimé, réessaie.')
     }

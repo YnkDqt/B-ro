@@ -6,6 +6,7 @@ import { Regles } from '../jeux/Regles.jsx'
 import { abandonnerPartie, conclurePartie } from '../noyau/base-parties.js'
 import { messageErreur } from '../noyau/erreurs.js'
 import { useAction } from '../noyau/useAction.js'
+import { enjeuDe } from '../paris/enjeux.js'
 import { bravoMatch, inverser } from '../resultats/phrases.js'
 import { Btn, Empty, Erreur, Modal } from '../ui/atomes.jsx'
 import { BoutonVoix } from './BoutonVoix.jsx'
@@ -33,9 +34,9 @@ export function PagePartie({ app, params }) {
   const voix = useVoix(flechettes && statut === 'en_cours' && partie.coups.length === 0)
   const [modale, setModale] = useState(null)
   const etat = useMemo(() => (partie ? rejouer(partie) : null), [partie])
-  const { agir, erreur, occupe } = useAction(({ camps, jeuId }) => {
+  const { agir, erreur, occupe } = useAction(({ camps, jeuId, resultatId }) => {
     recharger()
-    allerA('bravo', bravoMatch({ camps, jeu: partie.nom, jeuId, groupe, moiId: moi.id, revanche: { partie: { ...partie, jeu: { ...partie.jeu, id: jeuId, idee: false }, camps: inverser(partie.camps), coups: [] } } }))
+    allerA('bravo', bravoMatch({ resultatId, camps, jeu: partie.nom, jeuId, groupe, moiId: moi.id, revanche: { partie: { ...partie, jeu: { ...partie.jeu, id: jeuId, idee: false }, camps: inverser(partie.camps), coups: [] } } }))
   })
   const { agir: abandonner, erreur: erreurAbandon, occupe: abandonEnCours } = useAction(() => { recharger(); allerA('accueil') })
 
@@ -60,14 +61,14 @@ export function PagePartie({ app, params }) {
   async function conclure() {
     const { id: jeuId, message } = await jeuEnBase(groupe, discipline ?? { ...partie.jeu, idee: true })
     if (message) return { erreur: { message } }
-    const { erreur: err } = await conclurePartie(params.id, jeuId, finaux)
-    return { data: { camps: finaux, jeuId }, erreur: err }
+    const { data: resultatId, erreur: err } = await conclurePartie(params.id, jeuId, finaux)
+    return { data: { camps: finaux, jeuId, resultatId }, erreur: err }
   }
 
   return (
     <div className="partie">
       <div className="partie__haut">
-        <div><b className="fort">{partie.nom}</b><span className="discret petit">{partie.compteur}</span></div>
+        <div><b className="fort">{partie.nom}</b><span className="discret petit">{partie.compteur}{partie.enjeu && `. Enjeu : ${enjeuDe(partie.enjeu)?.nom.toLowerCase()}`}</span></div>
         {flechettes && <BoutonVoix voix={voix} />}
         <Btn onClick={() => setModale('regles')}>Règles</Btn>
         <Btn onClick={() => setModale('fin')}>Fin</Btn>

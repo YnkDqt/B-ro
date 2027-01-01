@@ -1,6 +1,6 @@
 # B/ro : état actuel
 
-_Mis à jour : 01/01/2027, revue globale, lot A (SQL 19)._
+_Mis à jour : 01/01/2027, revue globale, lots A et B (SQL 20)._
 
 ## Fait
 - V1 du 05/12 : comptes, groupes, matchs confirmés, Elo en base, records avec preuve privée, soirées, défis, paris, gages, notifications push (vérifiées sur Android), export et suppression de compte.
@@ -20,11 +20,13 @@ _Mis à jour : 01/01/2027, revue globale, lot A (SQL 19)._
 - **Historique aux fléchettes (31/12)**, sans SQL : moyenne par match (courbe), meilleur tour, 180, plus haute fin, dans « Moi » (tous groupes) et chez un pote (groupe commun).
 - **Trail (31/12)**, SQL 18 : un record dont l'unité est « km-effort » se note en distance et dénivelé ; classement au km-effort (distance + 1 km par 100 m de montée), calculé en base ; les deux chiffres restent affichés. Temps facultatif : à effort égal, le plus rapide prend le record ; sans temps, on passe derrière.
 - **Revue globale, lot A (01/01/2027)**, SQL 19 : accueil en trois blocs ; bouton + (partie ou record) ; un record va dans mes records et dans les groupes cochés ; records rangés par distance, idées repliées ; recherche dans les records et tout le journal ; ordre d'arrivée complet ; date d'une partie passée ; « toi contre lui » ; bibliothèque de jeux par thèmes ; un seul profil repris par compte, avec aperçu, et séparation par qui a créé le groupe.
-- SQL 01 à 19 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
+- **Lot B (01/01/2027)**, SQL 20 : « Je vais le battre » annoncé au groupe, avec une date limite ; image à partager d'un match ou d'une marque ; photo d'une partie ; « Il y a un an » ; équipes au hasard ou équilibrées, et qui commence ; enjeu annoncé avant de compter (chambres, addition, gage surprise tiré dans la liste du groupe) ; champion du monde de chaque jeu, façon ceinture, co-champions compris.
+- SQL 01 à 20 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
 - Vercel : https://b-ro-psi.vercel.app (`dev` = production tant que `main` n'existe pas).
 
 ## En attente côté Ynk
-- SQL 01 à 18 et 99 collés, « tout est vert ». SQL 19 puis 99 à coller AVANT de mettre le lot A en ligne (l'app lit `v_joueurs.nom_avant`).
+- SQL 01 à 19 et 99 collés, « tout est vert », lot A en ligne. SQL 20 puis 99 à coller AVANT de mettre le lot B en ligne (l'app lit `v_annonces`, `idees_gages`, `titres` et la photo des matchs).
+- À essayer en vrai : l'envoi de l'image sur WhatsApp depuis un téléphone, et la photo prise avec l'appareil.
 
 ## Points d'attention
 - Une marque perso est une performance notée dans un groupe. Sans photo elle ne prend pas le record du groupe ; refusée par le groupe elle reste un record perso (mais n'avance pas un objectif de l'année, calculé en base) ; effacée du groupe elle disparaît de « Moi » (confirmation demandée). La ligne reste en base (`statut = 'annule'`).
@@ -35,9 +37,9 @@ _Mis à jour : 01/01/2027, revue globale, lot A (SQL 19)._
 - Tout est par groupe (accueil, journal, records, classement). Seuls « Moi » et « Tous tes groupes » dans le journal les réunissent ; un groupe quitté n'y apparaît plus.
 - Le partage du système (`navigator.share`) gèle Vivaldi sur ordinateur : réservé aux écrans tactiles.
 - Une séance de fléchettes en solo n'est en base qu'à la fin. Courbe de saison : 1000 dernières variations. Preuves supprimées par l'API Storage seulement.
+- L'export JSON ne contient pas encore la distance et le dénivelé des trails, ni les annonces, photos de partie et enjeux.
 - iPhone pas testé. Toute table lue par une Edge Function doit avoir son `grant … to service_role`. Vérification JWT désactivée sur `notifier` (elle n'envoie que la file).
 
 ## Prochaine étape
-- Lot B : « Je vais le battre » annoncé au groupe, image à partager, photo d'une partie, « Il y a un an », tirage au sort et équipes équilibrées, enjeux et gages, titres automatiques avec photo.
 - Lot C : tournois, longues parties à reprendre (photo du plateau, notes), bibliothèque élargie (règles courtes, joueurs, durée, « Choisis pour nous »).
 - Essai iPhone par un membre, puis fusion vers `main` sur demande.

@@ -1,5 +1,6 @@
 // Tout ce que la voix sait dire aux fléchettes, en anglais comme un arbitre. Chaque phrase a un identifiant, qui est aussi le nom de son fichier son.
 // Une phrase ajoutée ou changée ici se refabrique avec scripts/voix (voir son LISEZMOI). Pur et testé.
+import { majuscule } from '../groupes/joueurs.js'
 
 /** Au moins une fléchette ratée dans le tour. */
 export const PIQUES = [
@@ -33,7 +34,6 @@ export function enLettres(n) {
   return DIZAINES[Math.floor(n / 10)] + (n % 10 ? `-${UNITES[n % 10]}` : '')
 }
 
-const majuscule = (t) => t[0].toUpperCase() + t.slice(1)
 const LISTES = { pique: PIQUES, pire: PIRES, bravo: BRAVOS }
 
 /** Identifiant → texte. s-60 : un score ; r-40 : ce qu'il faut pour finir ; m-3 : des marques au cricket ; pique-4 : la 5e pique ; ou une clé de FIXES. */

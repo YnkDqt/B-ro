@@ -84,8 +84,8 @@ export function revancheDe(jeuId, camps) {
   return autres.length ? { page: 'compter', params: { jeu: jeuId, camps: [a, b, ...autres] } } : { page: 'match', params: { jeu: jeuId, a, b } }
 }
 
-/** Écran de réussite après un match noté ou compté. revanche : { partie } à rouvrir, ou { page, params }. */
-export function bravoMatch({ camps, jeu, jeuId, groupe, moiId, revanche }) {
+/** Écran de réussite après un match noté ou compté. revanche : { partie } à rouvrir, ou { page, params }. resultatId : pour le titre, l'enjeu et la photo. */
+export function bravoMatch({ camps, jeu, jeuId, groupe, moiId, revanche, resultatId }) {
   const gagnants = camps.filter((c) => c.rang === 1).flatMap((c) => c.joueurs)
   const nul = camps.every((c) => c.rang === 1)
   const qui = attendus(camps.map((c) => c.joueurs), groupe.joueurs, moiId)
@@ -95,6 +95,6 @@ export function bravoMatch({ camps, jeu, jeuId, groupe, moiId, revanche }) {
     joueurId: gagnants[0], sur: jeu, gros: nul ? 'Égalité' : complet ? `${haut.score}/${bas.score}` : joueurDe(groupe, gagnants[0]).nom,
     titre: nul ? 'Personne ne lâche rien.' : `Victoire de ${enumerer(gagnants.map((id) => joueurDe(groupe, id).nom))}`,
     texte: qui.length ? `${enumerer(qui.map((j) => j.nom))} ${qui.length > 1 ? 'peuvent' : 'peut'} confirmer, et ça compte.` : 'Personne en face n’a de compte : ça compte tout de suite.',
-    mot: 'Voir le classement', vers: 'classement', versParams: { jeu: jeuId }, revanche,
+    mot: 'Voir le classement', vers: 'classement', versParams: { jeu: jeuId }, revanche, resultatId,
   }
 }

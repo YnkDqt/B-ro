@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { chargerAmbiance } from '../noyau/base-ambiance.js'
 import { chargerAnnuels } from '../noyau/base-annee.js'
 import { chargerObjectifs } from '../noyau/base-objectifs.js'
 import { chargerParisDefis } from '../noyau/base-paris.js'
@@ -9,7 +10,8 @@ import { debutSaison } from '../noyau/temps.js'
 
 const VIDE = {
   groupeId: null, tour: 0, resultats: [], variations: [], elo: [], saison: [], duels: [], deltas: [], performances: [], historique: [], champions: [],
-  soiree: null, bilan: [], paris: [], mises: [], defis: [], gages: [], objectifs: [], atteints: [], marques: [], parties: [], annuels: [], avancees: [], mots: [], erreur: null,
+  soiree: null, bilan: [], paris: [], mises: [], defis: [], gages: [], objectifs: [], atteints: [], marques: [], parties: [], annuels: [], avancees: [], mots: [],
+  annonces: [], ideesGages: [], titres: [], anniversaire: { matchs: [], marques: [] }, erreur: null,
 }
 
 /** Tout ce qui se passe dans un groupe, en une fois. */
@@ -17,7 +19,7 @@ export async function chargerDonnees(groupeId) {
   const debut = debutSaison()
   const parts = await Promise.all([
     chargerResultats(groupeId), chargerClassements(groupeId, debut), chargerPerformances(groupeId), chargerSoiree(groupeId),
-    chargerParisDefis(groupeId), chargerObjectifs(groupeId, debut), chargerParties(groupeId), chargerAnnuels(groupeId),
+    chargerParisDefis(groupeId), chargerObjectifs(groupeId, debut), chargerParties(groupeId), chargerAnnuels(groupeId), chargerAmbiance(groupeId),
   ])
   return { ...Object.assign({}, ...parts), erreur: parts.find((p) => p.erreur)?.erreur ?? null }
 }

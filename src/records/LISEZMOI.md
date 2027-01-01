@@ -5,3 +5,4 @@ Trail : un record dont l'unité est « km-effort » se note en distance et déni
 `Valeur` : la marque en gros, son unité en petit.
 Preuve : `image.js` réduit à 1600 px et réencode en JPEG (GPS supprimé), bucket privé `preuves/<groupe>/`, affichage par adresse temporaire (`VoirPreuve`).
 Purs et testés : `valeurs.js` (temps et nombres), `regles.js` (droits, détenteurs), `catalogue.js`. Les records sont calculés en base (`v_records_historique`).
+« Je vais le battre » : `ModaleAnnoncer` (1 semaine, 1 mois, 3 mois), `Annonces` (fiche, accueil), `annonces.js` (pur, testé) ; tenue ou ratée, c'est la base qui le dit (`v_annonces`). `Photo` affiche toute image du bucket privé.

@@ -26,7 +26,7 @@ describe('journal', () => {
       membres: [{ user_id: 'u1', statut: 'actif', rejoint_le: '2026-12-01T10:00:00Z' }],
     }
     const donnees = {
-      resultats: [duo('m', 'l', 10, 8, '2026-12-05T10:00:00Z')], performances: [{ id: 'p', joueur_id: 'l', saisi_le: '2026-12-05T12:00:00Z' }], historique: [{ id: 'p' }],
+      resultats: [duo('m', 'l', 10, 8, '2026-12-05T10:00:00Z')], performances: [{ id: 'p', joueur_id: 'l', saisi_le: '2026-12-05T12:00:00Z' }], historique: [{ id: 'p' }], annonces: [],
       annuels: [{ user_id: 'u1', id: 'a', annee: 2026, genre: 'total', nom: 'Courir', cible: 100, suffixe: 'km', unite: 'points', cree_le: '2026-12-02T10:00:00Z', atteint_le: '2026-12-06T10:00:00Z', groupes: ['g'] }, { user_id: 'u1', id: 'b', groupes: [] }],
       mots: [{ id: 'w', objectif_id: 'a', auteur: 'u1', texte: 'Respect.', cree_le: '2026-11-02T10:00:00Z' }], atteints: [], objectifs: [], paris: [{ id: 'q', question: 'Pluie ?', options: ['Oui', 'Non'], statut: 'resolu', gagnante: 2, cree_par: 'u1', cree_le: '2026-12-04T10:00:00Z' }],
       defis: [{ id: 'f', discipline_id: 'd', auteur_id: 'm', cible_id: 'l', etat: 'en_cours', cree_le: '2026-12-03T10:00:00Z' }], soiree: null,

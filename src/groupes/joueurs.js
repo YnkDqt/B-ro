@@ -15,6 +15,8 @@ export function joueursActifs(groupe, moiId) {
 /** Fonction identifiant → nom, avec « toi » pour la personne connectée. */
 export const nommer = (groupe, moiId, toi = 'toi') => (id) => (id === moiId ? toi : joueurDe(groupe, id)?.nom ?? 'Quelqu’un')
 
+export const majuscule = (texte) => texte[0].toUpperCase() + texte.slice(1)
+
 /** « Léo », « Léo et Karim », « Léo, Karim et Julie ». */
 export function enumerer(noms) {
   return noms.length < 2 ? noms[0] ?? '' : `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}`

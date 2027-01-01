@@ -4,6 +4,7 @@ import { lignesSaison } from '../classements/lignes.js'
 import { joueursActifs } from '../groupes/joueurs.js'
 import { recordsParJoueur } from '../records/regles.js'
 import { duelContre, rivalDe } from '../resultats/phrases.js'
+import { nomTitre, titresDe } from '../titres/titres.js'
 import { texteRang } from '../resultats/places.js'
 
 const MATCHS_POUR_CLASSER = 3
@@ -23,6 +24,7 @@ export function DansLeGroupe({ app }) {
   const rival = rivalDe(donnees.duels, moi.id, joueursActifs(groupe, moi.id))
   const duel = rival && duelContre(donnees.duels, moi.id, rival.id)
   const bilan = donnees.resultats.length > 0 && anneeDuBilan()
+  const titres = titresDe(donnees.titres, moi.id)
   const partage = place && saison.filter((l) => l.rang === place.rang).length > 1
   const ligne = (titre, detail, ...vers) => (
     <button key={titre} type="button" className="ligne ligne--haute" onClick={() => allerA(...vers)}>
@@ -36,6 +38,7 @@ export function DansLeGroupe({ app }) {
         {place ? ligne(`${texteRang(place.rang, partage)} sur ${saison.length} cette saison`, `${place.texte} points`, 'classement')
           : ligne('Pas encore classé', `Encore ${pluriel(Math.max(1, MATCHS_POUR_CLASSER - joues), 'match')} cette saison`, 'classement')}
         {ligne(tenus ? `${pluriel(tenus, 'record')} à ton nom` : 'Aucun record à ton nom', 'Tes records perso et tes chiffres', 'moi')}
+        {titres.length > 0 && ligne(titres.length > 1 ? `${titres.length} titres de champion du monde` : nomTitre(titres[0]), titres.map((t) => groupe.disciplines.find((d) => d.id === t.discipline_id)?.nom).join(', '), ...(titres.length > 1 ? ['classement'] : ['jeu', { id: titres[0].discipline_id }]))}
         {rival && ligne(`Ton duel avec ${rival.nom}`, `${duel.gagnes} à ${duel.perdus}`, 'pote', { id: rival.id })}
         {ligne(`Objectifs ${annee}`, rappel ? `« ${rappel.nom} » : rien d’ajouté depuis un mois` : enCours.length ? `${enCours.length} en cours` : objectifs.length ? 'Tous tenus. Respect.' : 'À quoi tu t’engages ?', 'annee', { annee })}
         {ligne('Défis et paris', 'Ceux du groupe, en cours et passés', 'paris')}

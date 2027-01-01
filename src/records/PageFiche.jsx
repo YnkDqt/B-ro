@@ -6,7 +6,10 @@ import { dateCourte } from '../noyau/temps.js'
 import { ListeObjectifs } from '../objectifs/ListeObjectifs.jsx'
 import { Btn, Empty } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
+import { Annonces } from './Annonces.jsx'
+import { annoncesEnCours } from './annonces.js'
 import { DetailPerf } from './DetailPerf.jsx'
+import { ModaleAnnoncer } from './ModaleAnnoncer.jsx'
 import { recordActuel } from './regles.js'
 import { ReglerRecord } from './ReglerRecord.jsx'
 import { Valeur } from './Valeur.jsx'
@@ -17,6 +20,7 @@ export function PageFiche({ app, params }) {
   const { groupe, moi, donnees, allerA } = app
   const [ouverte, setOuverte] = useState(null)
   const [regler, setRegler] = useState(false)
+  const [annoncer, setAnnoncer] = useState(false)
   const { persos } = useMoi(app)
   const record = groupe.disciplines.find((d) => d.id === params.id)
   if (!record) return <div className="page"><Empty titre="Ce record n’est plus là." action={<Btn onClick={() => allerA('records')}>Voir le mur</Btn>} /></div>
@@ -28,6 +32,8 @@ export function PageFiche({ app, params }) {
   const perfs = donnees.performances.filter((p) => p.discipline_id === record.id)
   const records = new Set(donnees.historique.map((h) => h.id))
   const essais = perfs.filter((p) => !records.has(p.id))
+  const visees = annoncesEnCours(donnees.annonces, record.id)
+  const peutAnnoncer = actuel && actuel.joueur_id !== moi.id && !groupe.archive_le && !visees.some((a) => a.joueur_id === moi.id)
   const long = actuel && afficherValeur(actuel.valeur, record).length > 7
   const ligne = (p, mot) => {
     const contenu = (
@@ -57,6 +63,8 @@ export function PageFiche({ app, params }) {
       <div className="page">
         {ecart && <p className="fort">{ecart}</p>}
         <Btn variante="primaire" onClick={() => allerA('marque', { record })}>{!actuel ? 'Le prendre' : actuel.joueur_id === moi.id ? 'Faire encore mieux' : 'Je l’ai battu'}</Btn>
+        {peutAnnoncer && <Btn onClick={() => setAnnoncer(true)}>Je vais le battre</Btn>}
+        {visees.length > 0 && <Annonces liste={visees} app={app} surFiche />}
         {actuel && perfs.some((p) => p.id === actuel.id) && <Btn onClick={() => setOuverte(perfs.find((p) => p.id === actuel.id))}>Voir la photo et les détails</Btn>}
         {avant.length > 0 && <div className="pile"><h2>Avant</h2>{avant.map((h) => ligne(h))}</div>}
         {essais.length > 0 && <div className="pile"><h2>Les essais</h2>{essais.map((p) => ligne(p, mot(p)))}</div>}
@@ -64,6 +72,7 @@ export function PageFiche({ app, params }) {
         <Btn variante="lien" onClick={() => setRegler(true)}>Changer la catégorie ou retirer du mur</Btn>
       </div>
       {ouverte && <DetailPerf perf={ouverte} app={app} onFermer={() => setOuverte(null)} />}
+      {annoncer && <ModaleAnnoncer record={record} actuel={actuel} app={app} onFermer={() => setAnnoncer(false)} />}
       {regler && <ReglerRecord record={record} app={app} onFermer={() => setRegler(false)} onRetire={() => app.allerA('records')} />}
     </>
   )

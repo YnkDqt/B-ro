@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { texteDelta } from '../classements/elo.js'
-import { enumerer, joueurDe, nommer } from '../groupes/joueurs.js'
+import { enumerer, joueurDe, majuscule, nommer } from '../groupes/joueurs.js'
 import { partieDuMatch } from '../noyau/base-parties.js'
+import { retirerPhoto } from '../noyau/base-ambiance.js'
+import { effacerFichierPreuve } from '../noyau/base-records.js'
 import { annulerResultat, confirmerResultat, contesterResultat } from '../noyau/base-resultats.js'
 import { ilYA } from '../noyau/temps.js'
 import { Deroule } from '../parties/Deroule.jsx'
@@ -9,6 +11,7 @@ import { campDe, deroule } from '../parties/deroule.js'
 import { nomsCamps } from '../parties/partie.js'
 import { Btn, Erreur, Modal } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
+import { ApresMatch } from './ApresMatch.jsx'
 import { FormulaireContester } from './FormulaireContester.jsx'
 import { motStatut, revancheDe } from './phrases.js'
 import { texteRang } from './places.js'
@@ -36,6 +39,16 @@ export function DetailResultat({ resultat: r, app, onFermer }) {
   const rejouable = !groupe.archive_le && groupe.disciplines.some((d) => d.id === r.discipline_id && !d.archivee) && camps.every((c) => c.joueurs.every((id) => joueurDe(groupe, id)?.actif))
   const auteur = groupe.joueurs.find((j) => j.user_id === r.saisi_par)
 
+  /** Ma photo part avec le match. */
+  async function effacer() {
+    if (r.photo_chemin && r.photo_par === userId) {
+      const { erreur: err } = await effacerFichierPreuve(r.photo_chemin)
+      if (err) return { erreur: err }
+      await retirerPhoto(r.id)
+    }
+    return annulerResultat(r.id)
+  }
+
   return (
     <Modal ouvert titre={groupe.disciplines.find((d) => d.id === r.discipline_id)?.nom} onFermer={onFermer}>
       <p className="discret">Noté par {auteur ? nom(auteur.id) : 'un ancien membre'}, {ilYA(r.joue_le)}{statut && `, ${statut}`}.{r.motif && ` « ${r.motif} »`}</p>
@@ -48,7 +61,7 @@ export function DetailResultat({ resultat: r, app, onFermer }) {
             <span className="ligne__libelle">
               <b>{enumerer(c.joueurs.map(nommer(groupe, moi.id, 'Toi')))}</b><br />
               <span className="discret petit">{texteRang(c.rang, camps.filter((x) => x.rang === c.rang).length > 1)}{points !== undefined && `, ${texteDelta(points)} point${Math.abs(Math.round(points)) > 1 ? 's' : ''}`}</span>
-              {resume && <><br /><span className="petit">{resume[0].toUpperCase() + resume.slice(1)}</span></>}
+              {resume && <><br /><span className="petit">{majuscule(resume)}</span></>}
             </span>
             {c.score !== null && <span className="gros">{c.score}</span>}
           </div>
@@ -56,6 +69,7 @@ export function DetailResultat({ resultat: r, app, onFermer }) {
       })}
       {suivi?.lignes.length > 0 && <Btn aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}>{ouvert ? 'Cacher le déroulé' : 'Revoir le match'}</Btn>}
       {ouvert && suivi && <Deroule titre={suivi.titre} lignes={suivi.lignes} noms={nomsCamps(partie, groupe, moi.id)} />}
+      {!contester && <ApresMatch resultat={r} app={app} />}
       <Erreur>{erreur}</Erreur>
       {contester ? (
         <FormulaireContester occupe={occupe} onRetour={() => setContester(false)} onEnvoyer={(motif) => agir(contesterResultat(r.id, motif))} />
@@ -66,7 +80,7 @@ export function DetailResultat({ resultat: r, app, onFermer }) {
           {rejouable && <Btn onClick={() => { const v = revancheDe(r.discipline_id, camps); allerA('compter', v.page === 'compter' ? v.params : { jeu: r.discipline_id, camps: [v.params.a, v.params.b] }) }}>Revanche</Btn>}
           <Btn onClick={onFermer}>Fermer</Btn>
           {droits.peutCorriger && <Btn variante="lien" onClick={() => allerA('match', { corriger: r.id })}>Corriger ce match</Btn>}
-          {droits.peutAnnuler && <Btn variante="danger" disabled={occupe} onClick={() => agir(annulerResultat(r.id))}>Effacer ce match</Btn>}
+          {droits.peutAnnuler && <Btn variante="danger" disabled={occupe} onClick={() => agir(effacer())}>Effacer ce match</Btn>}
         </div>
       )}
     </Modal>

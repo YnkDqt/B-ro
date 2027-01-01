@@ -5,6 +5,7 @@ import { useAutresGroupes } from '../journal/useAutresGroupes.js'
 import { cibleDans } from '../moi/bilan.js'
 import { dateChoisie, erreurJour, jourLocal } from '../noyau/temps.js'
 import { bonusGagne } from '../objectifs/regles.js'
+import { carteMarque } from '../partage/cartes.js'
 import { Btn, Erreur, Field, PageTitle, Question } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
 import { Puces } from '../ui/joueur.jsx'
@@ -61,6 +62,7 @@ export function PageMarque({ app, params }) {
     allerA('bravo', {
       ...(ici ? bilan(marque) : { titre: 'C’est noté.', texte: '' }), tenu: annuel && phraseAnnuel(annuel), joueurId,
       notes: [aMoi && 'Dans tes records ✓', reste.length > 0 && `Noté ${ici ? 'aussi ' : ''}dans ${enumerer(reste)} ✓`].filter(Boolean),
+      carte: carteMarque({ perf: { ...marque, joueur_id: aMoi ? moi.id : joueurId, realise_le: `${jour}T12:00:00` }, record, groupe, estRecord: false }),
       sur: [record.nom, detailTrail(marque)].filter(Boolean).join(', '), gros: afficherValeur(valeur, { unite: record.unite }), unite: record.suffixe,
       ...(ici ? { mot: 'Voir le record', vers: 'fiche', versParams: { id: ici } } : { mot: 'Voir tes records', vers: 'moi' }),
     })
