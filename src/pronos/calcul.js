@@ -29,6 +29,12 @@ export function rangs(palmares) {
   const tri = [...palmares].sort(devant)
   return tri.map((l) => ({ ...l, rang: 1 + tri.filter((x) => devant(x, l) < 0).length }))
 }
+/** Saisie d'une année passée : vide ou « 0 » valent zéro, virgule ou point. null si un nombre est illisible. */
+export function lirePalmares(lignes) {
+  const nombre = (t) => Number(t.replace(/\s/g, '').replace(',', '.'))
+  const lues = lignes.map((l) => ({ joueur: l.joueur, titres: nombre(l.titres), points: nombre(l.points) }))
+  return lues.every((l) => Number.isInteger(l.titres) && l.titres >= 0 && Number.isFinite(l.points) && l.points >= 0) ? lues : null
+}
 /** Les vainqueurs d'une saison finie ; personne si tout est à zéro. */
 export const vainqueurs = (s) => (s.fini_le ? rangs(s.palmares).filter((l) => l.rang === 1 && l.titres + l.points > 0).map((l) => l.joueur) : [])
 

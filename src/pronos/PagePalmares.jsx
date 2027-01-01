@@ -3,11 +3,10 @@ import { AjoutRapide } from '../groupes/AjoutRapide.jsx'
 import { joueursActifs } from '../groupes/joueurs.js'
 import { enregistrerPalmares } from '../noyau/base-pronos.js'
 import { useAction } from '../noyau/useAction.js'
-import { lireNombre } from '../records/valeurs.js'
 import { Btn, Erreur, Field, PageTitle, Question } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
 import { Puces } from '../ui/joueur.jsx'
-import { saisonPassee } from './calcul.js'
+import { lirePalmares, saisonPassee } from './calcul.js'
 
 const texte = (n) => String(n).replace('.', ',')
 
@@ -31,8 +30,8 @@ export function PagePalmares({ app, params }) {
   function enregistrer() {
     if (nom.trim().length < 2) return setErreur('Écris la saison, comme « 24/25 ».')
     if (!lignes.length) return setErreur('Choisis qui jouait cette année-là.')
-    const palmares = lignes.map((l) => ({ joueur: l.joueur, titres: l.titres.trim() ? lireNombre(l.titres) : 0, points: l.points.trim() ? lireNombre(l.points) : 0 }))
-    if (palmares.some((l) => l.titres === null || l.points === null || !Number.isInteger(l.titres))) return setErreur('Un des nombres n’est pas bon.')
+    const palmares = lirePalmares(lignes)
+    if (!palmares) return setErreur('Un des nombres n’est pas bon.')
     if (palmares.every((l) => l.titres + l.points === 0)) return setErreur('Écris au moins les points du champion.')
     agir(enregistrerPalmares(groupe.id, avant?.id ?? null, nom.trim(), palmares))
   }
