@@ -47,7 +47,7 @@ export function PageTableau({ app, params }) {
   const phaseFinale = (
     <section className="pile">
       {tournoi.formule === 'finale' && <><h2>La phase finale</h2><p className="discret">Les {qualifies(tournoi.camps.length)} premiers du championnat.</p></>}
-      <div className="tableau">{etat.tours.map((t) => <div key={t.nom} className="tableau__tour"><h3>{t.nom}</h3>{t.matchs.map(carte)}</div>)}</div>
+      <div className="arbre">{etat.tours.map((t) => <div key={t.nom} className="arbre__tour"><h3>{t.nom}</h3>{t.matchs.map(carte)}</div>)}</div>
     </section>
   )
   const championnat = (

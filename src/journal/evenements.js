@@ -1,7 +1,7 @@
 // Le journal du groupe : tout ce qui s'est passé, avec un titre qui chambre. Pur et testé.
 import { phraseAnnuel } from '../annee/regles.js'
 import { enumerer, nommer } from '../groupes/joueurs.js'
-import { titreJour } from '../noyau/temps.js'
+import { dateCourte, titreJour } from '../noyau/temps.js'
 import { phraseObjectif } from '../objectifs/regles.js'
 import { defisAMontrer, libelleDefi, titreDefi } from '../paris/regles.js'
 import { phraseAnnonce } from '../records/annonces.js'
@@ -86,7 +86,7 @@ export function evenements({ groupe, donnees, moiId }) {
     ...defisAMontrer(donnees.defis, moiId).map(({ defi: d, lot }) => ({ id: d.id, genre: 'defi', date: d.cree_le, titre: lot ? `${d.auteur_id === moiId ? 'Tu défies' : `${nom(d.auteur_id)} défie`} toute la bande` : titreDefi(d, moiId, nom), texte: `${discipline(d.discipline_id)?.nom ?? 'Défi'}. ${lot ? 'Chacun répond pour soi' : libelleDefi(d, moiId, nom)}.`, joueurId: d.auteur_id, vers: ['paris'] })),
     ...donnees.paris.map((p) => ({
       id: p.id, genre: 'defi', date: p.cree_le, titre: p.question, joueurId: joueurDuUser(p.cree_par), vers: ['paris'],
-      texte: p.statut === 'resolu' ? `Pari terminé : ${p.options[p.gagnante - 1]}.` : 'Les paris sont ouverts.',
+      texte: p.statut === 'resolu' ? `Pari terminé : ${p.options[p.gagnante - 1]}.` : p.verdict_le > p.ferme_le ? `Verdict le ${dateCourte(p.verdict_le)}.` : 'Les paris sont ouverts.',
     })),
     ...donnees.mots.map((m) => {
       const o = donnees.annuels.find((x) => x.id === m.objectif_id)

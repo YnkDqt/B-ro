@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { creerPari, miser } from '../noyau/base-paris.js'
 import { messageErreur } from '../noyau/erreurs.js'
+import { jourLocal } from '../noyau/temps.js'
 import { Btn, Choix, Erreur, Field, PageTitle, Question } from '../ui/atomes.jsx'
-import { ECHEANCES, echeance, nettoyerOptions } from './regles.js'
+import { echeance, FINS_PARI, finChoisie, nettoyerOptions, phraseLongue } from './regles.js'
 
 /** « On parie » : oui ou non par défaut, ou de 2 à 6 réponses au choix. */
 export function PagePari({ app }) {
@@ -12,9 +13,13 @@ export function PagePari({ app }) {
   const [libre, setLibre] = useState(false)
   const [choix, setChoix] = useState(0)
   const [delai, setDelai] = useState('semaine')
+  const [jour, setJour] = useState('')
   const [gage, setGage] = useState('')
   const [erreur, setErreur] = useState(null)
   const [occupe, setOccupe] = useState(false)
+
+  const fin = delai === 'date' ? finChoisie(jour) : echeance(delai)
+  const longue = phraseLongue(fin)
 
   async function lancer() {
     const propres = nettoyerOptions(options)
@@ -22,8 +27,9 @@ export function PagePari({ app }) {
     if (question.trim().length < 3) return setErreur('Écris sur quoi vous pariez.')
     if (propres.length < 2) return setErreur('Il faut au moins 2 réponses différentes.')
     if (!propres.includes(mien)) return setErreur('Choisis ta réponse.')
+    if (!fin) return setErreur('Choisis une date à venir, dans 50 ans au plus.')
     setOccupe(true)
-    const { data: id, erreur: err } = await creerPari(groupe.id, question.trim(), propres, echeance(delai).toISOString(), gage.trim())
+    const { data: id, erreur: err } = await creerPari(groupe.id, question.trim(), propres, fin.toISOString(), gage.trim())
     if (err) { setOccupe(false); return setErreur(messageErreur(err)) }
     const { erreur: errMise } = await miser(id, propres.indexOf(mien) + 1)
     recharger()
@@ -52,7 +58,9 @@ export function PagePari({ app }) {
           <Btn variante="lien" onClick={() => { setLibre(true); setOptions(['', '']) }}>Mettre d’autres réponses</Btn>
         </Question>
       )}
-      <Question titre="On peut répondre pendant"><Choix libelle="Durée" options={ECHEANCES} valeur={delai} onChange={setDelai} /></Question>
+      <Question titre="On saura quand ?"><Choix libelle="Fin du pari" options={FINS_PARI} valeur={delai} onChange={(id) => { setErreur(null); setDelai(id) }} /></Question>
+      {delai === 'date' && <Field libelle="Quel jour ?" type="date" min={jourLocal()} value={jour} onChange={(e) => { setErreur(null); setJour(e.target.value) }} />}
+      {longue && <p className="discret">{longue}</p>}
       <Field libelle="Ceux qui se trompent…" maxLength={140} value={gage} placeholder="font la vaisselle (facultatif)" onChange={(e) => setGage(e.target.value)} />
       <p className="discret">Jamais d’argent, seulement des gages.</p>
       <Erreur>{erreur}</Erreur>

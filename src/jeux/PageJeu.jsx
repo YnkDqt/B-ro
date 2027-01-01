@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { exercicesDe } from '../entrainement/exercices.js'
 import { CarteTitre } from '../titres/CarteTitre.jsx'
 import { titreDuJeu } from '../titres/titres.js'
 import { Btn, Empty, PageTitle } from '../ui/atomes.jsx'
@@ -28,6 +29,7 @@ export function PageJeu({ app, params }) {
         <div className="rangee">
           <Btn className="plein" onClick={() => allerA('match', { jeu: jeu.id })}>Noter un résultat</Btn>
           <Btn className="plein" onClick={() => allerA('tournoi', { jeu: jeu.id })}>Faire un tournoi</Btn>
+          {exercicesDe(modele?.cle).length > 0 && <Btn className="plein" onClick={() => allerA('entrainement', { jeu: modele.cle })}>M’entraîner en solo</Btn>}
           {joue && <Btn className="plein" onClick={() => allerA('classement', { jeu: jeu.id })}>Le classement</Btn>}
         </div>
       </div>

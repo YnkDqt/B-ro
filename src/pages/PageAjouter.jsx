@@ -35,7 +35,7 @@ export function PageAjouter({ app }) {
         <Btn onClick={() => allerA('pari')}>Parier</Btn>
         {!enCours && <Btn onClick={() => setSoiree(true)}>Lancer une soirée</Btn>}
       </div>
-      <Btn variante="lien" onClick={() => allerA('entrainement')}>M’entraîner aux fléchettes, en solo</Btn>
+      <Btn variante="lien" onClick={() => allerA('entrainement')}>M’entraîner en solo</Btn>
       <ModaleSoiree ouvert={soiree} groupe={groupe} onFermer={() => setSoiree(false)} onLancee={() => { recharger(); allerA('accueil') }} />
     </div>
   )

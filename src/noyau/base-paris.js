@@ -3,8 +3,8 @@ import { rpc, supabase } from './supabase.js'
 
 export async function chargerParisDefis(groupeId) {
   const [paris, defis, gages] = await Promise.all([
-    supabase.from('paris').select('id, question, options, gage, cree_par, cree_le, ferme_le, statut, gagnante, resolu_par')
-      .eq('groupe_id', groupeId).neq('statut', 'annule').order('cree_le', { ascending: false }).limit(100),
+    supabase.from('paris').select('id, question, options, gage, cree_par, cree_le, ferme_le, verdict_le, statut, gagnante, resolu_par')
+      .eq('groupe_id', groupeId).neq('statut', 'annule').order('statut').order('cree_le', { ascending: false }).limit(200), // les paris à trancher d'abord (a_confirmer, ouvert, resolu)
     supabase.from('v_defis').select('id, discipline_id, auteur_id, cible_id, valeur, message, gage, limite, cree_le, etat, debiteur_id')
       .eq('groupe_id', groupeId).not('etat', 'in', '(annule,refuse)').order('cree_le', { ascending: false }).limit(100),
     supabase.from('v_gages').select('source, source_id, joueur_id, gage, sujet, honore, le')
@@ -15,7 +15,7 @@ export async function chargerParisDefis(groupeId) {
     ? await supabase.from('mises').select('pari_id, joueur_id, choix').in('pari_id', ids)
     : { data: [], error: null }
   return {
-    paris: paris.data ?? [], mises: mises.data ?? [], defis: defis.data ?? [], gages: gages.data ?? [],
+    paris: (paris.data ?? []).sort((a, b) => (a.cree_le < b.cree_le ? 1 : -1)), mises: mises.data ?? [], defis: defis.data ?? [], gages: gages.data ?? [],
     erreur: paris.error ?? defis.error ?? gages.error ?? mises.error,
   }
 }

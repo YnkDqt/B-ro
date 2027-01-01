@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ELO_DEPART } from '../classements/elo.js'
 import { AjoutRapide } from '../groupes/AjoutRapide.jsx'
 import { enumerer, joueursActifs, majuscule, nommer } from '../groupes/joueurs.js'
+import { exercicesDe } from '../entrainement/exercices.js'
 import { compteursDe, modeleDe, tousLesJeux } from '../jeux/catalogue.js'
 import { optionsDe } from '../jeux/compteurs.js'
 import { ouvrirPartie } from '../noyau/base-parties.js'
@@ -20,7 +21,8 @@ export function PageCompter({ app, params }) {
   const { groupe, moi, donnees, allerA, retour, recharger } = app
   const jeu = tousLesJeux(groupe.disciplines, donnees.resultats).find((j) => j.id === params.jeu)
   const { tournoi } = params
-  const compteurs = compteursDe(jeu && modeleDe(jeu)).filter((c) => !tournoi || (!(c.min > 2) && (c.camps !== 'solo' || params.camps.every((x) => x.length === 1))))
+  const modele = jeu && modeleDe(jeu)
+  const compteurs = compteursDe(modele).filter((c) => !tournoi || (!(c.min > 2) && (c.camps !== 'solo' || params.camps.every((x) => x.length === 1))))
   const [compteurId, setCompteurId] = useState(compteurs[0].id)
   const [choisies, setChoisies] = useState({})
   const [enEquipes, setEnEquipes] = useState(Boolean(params.camps?.some((c) => c.length > 1)))
@@ -71,7 +73,7 @@ export function PageCompter({ app, params }) {
   return (
     <div className="page page--saisie">
       <PageTitle action={<Btn onClick={retour}>Retour</Btn>}>{jeu.nom}</PageTitle>
-      {modeleDe(jeu)?.cle === 'flechettes' && !tournoi && <Btn onClick={() => allerA('entrainement')}>Personne sous la main ? Joue en solo</Btn>}
+      {exercicesDe(modele?.cle).length > 0 && !tournoi && <Btn onClick={() => allerA('entrainement', { jeu: modele.cle })}>Personne sous la main ? Joue en solo</Btn>}
       <Question titre="On compte comment ?">
         <Choix libelle="Compteur" options={compteurs} valeur={compteurId} onChange={(id) => { setErreur(null); setCompteurId(id); setChoisies({}) }} />
       </Question>

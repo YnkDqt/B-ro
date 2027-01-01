@@ -17,8 +17,10 @@ export function CartePari({ pari, app }) {
   const nom = nommer(groupe, moi.id, 'Toi')
   const compte = (uid) => nommer(groupe, moi.id)(groupe.joueurs.find((j) => j.user_id === uid)?.id)
   const reponse = pari.options[pari.gagnante - 1]
+  const plusTard = pari.verdict_le > pari.ferme_le ? ` Verdict le ${dateCourte(pari.verdict_le)}.` : ''
   const info = {
-    ouvert: mien ? `Tu peux changer d’avis jusqu’au ${dateCourte(pari.ferme_le)}.` : `Touche ta réponse, jusqu’au ${dateCourte(pari.ferme_le)}.`,
+    ouvert: mien ? `Tu peux changer d’avis jusqu’au ${dateCourte(pari.ferme_le)}.${plusTard}` : `Touche ta réponse, jusqu’au ${dateCourte(pari.ferme_le)}.${plusTard}`,
+    scelle: `Les réponses sont scellées. Verdict le ${dateCourte(pari.verdict_le)}.`,
     clos: 'C’est fermé. Alors, qui avait raison ?',
     a_confirmer: `${pari.resolu_par === userId ? 'Tu dis' : `D’après ${compte(pari.resolu_par)}`} : « ${reponse} ».${droits.peutConfirmer ? ' C’est vrai ?' : ' Un autre inscrit doit confirmer.'}`,
     resolu: `Bonne réponse : « ${reponse} ».`,

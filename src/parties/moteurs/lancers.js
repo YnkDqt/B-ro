@@ -1,7 +1,7 @@
 // Mölkky, yams et bowling. Purs et testés.
 import { copie, suivant } from './outils.js'
 
-/** Mölkky. Coup : { q } points du lancer (0 = raté). 50 pile gagne, au-dessus on retombe à 25, trois ratés de suite éliminent. */
+/** Mölkky. Coup : { q } points du lancer (0 = raté). 50 pile gagne, au-dessus on retombe à 25, trois ratés de suite éliminent. Seul, on joue jusqu'à 50 ou l'élimination. */
 export const molkky = {
   creer: (_, nb) => ({ camps: Array.from({ length: nb }, () => ({ points: 0, rates: 0, dehors: false })), tour: 0, fini: false, note: null }),
   jouer(etat, { q }) {
@@ -16,7 +16,7 @@ export const molkky = {
       c.points += q
       if (c.points > 50) { c.points = 25; e.note = 'Plus de 50 : retour à 25.' }
     }
-    e.fini = c.points === 50 || e.camps.filter((x) => !x.dehors).length <= 1
+    e.fini = c.points === 50 || e.camps.filter((x) => !x.dehors).length <= (e.camps.length > 1 ? 1 : 0)
     if (e.fini) return e
     do { e.tour = suivant(e.tour, e.camps.length) } while (e.camps[e.tour].dehors)
     return e

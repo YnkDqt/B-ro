@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
--- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 21).
--- À jouer après 01 à 21. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 22).
+-- À jouer après 01 à 22. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -1077,6 +1077,11 @@ begin
   perform public.effacer_mot((select id from public.mots where texte = 'Allez 1'));
   perform public.noter_entrainement('501', 21, 0, 140);
   if (select count(*) from public.entrainements) <> 1 then raise exception 'ÉCHEC entrainement'; end if;
+  perform public.effacer_entrainement(public.noter_entrainement('flipper', 1, 0, p_score => 1250000));
+  begin
+    perform public.noter_entrainement('Flipper !', 1, 0);
+    raise exception 'ÉCHEC entrainement_genre';
+  exception when check_violation then null; end;
   begin
     perform public.noter_entrainement('501', 0, 0);
     raise exception 'ÉCHEC entrainement_invalide';
@@ -1148,6 +1153,41 @@ do $$ begin
   perform public.rappeler_objectifs();
   if (select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-00000000000a' and titre like 'Tes objectifs %' and texte = 'Encore 2 à tenir. Mets tes totaux à jour.') <> 1
   then raise exception 'ÉCHEC rappel'; end if;
+end $$;
+-- ===== 22 : paris longs, réponses scellées après un mois, rappels =====
+set local role authenticated;
+do $$
+declare g uuid := current_setting('test.g')::uuid; x uuid;
+begin
+  x := public.creer_pari(g, 'Dans dix ans', array['Oui', 'Non'], now() + interval '10 years');
+  perform set_config('test.long', x::text, true);
+  if not exists (select 1 from public.paris where id = x and ferme_le < now() + interval '31 days' and verdict_le > now() + interval '9 years') then raise exception 'ÉCHEC pari_long'; end if;
+  x := public.creer_pari(g, 'Dans une semaine', array['Oui', 'Non'], now() + interval '7 days');
+  if not exists (select 1 from public.paris where id = x and ferme_le = verdict_le) then raise exception 'ÉCHEC pari_court'; end if;
+  perform public.annuler_pari(x);
+  begin
+    perform public.creer_pari(g, 'Trop loin', array['Oui', 'Non'], now() + interval '51 years');
+    raise exception 'ÉCHEC pari_trop_loin';
+  exception when raise_exception then if sqlerrm <> 'date_invalide' then raise; end if; end;
+  begin
+    perform public.rappeler_paris();
+    raise exception 'ÉCHEC rappel_paris_appelable';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+do $$
+declare n int;
+begin
+  if (select array_agg(public.rappel_pari('2027-01-01', '2037-01-01', j::date) order by j) from unnest(array['2027-01-01', '2028-01-01', '2028-02-01', '2036-01-01', '2036-12-25', '2037-01-01', '2037-01-08', '2037-02-01']::date[]) j)
+     is distinct from array[null, 'Encore 9 ans', null, 'Plus qu’un an', 'Verdict dans une semaine', 'C’est le jour du verdict', 'Alors, qui avait raison ?', null] then raise exception 'ÉCHEC rappel_annuel'; end if;
+  if (select array_agg(public.rappel_pari('2027-01-10', '2027-07-01', j::date) order by j) from unnest(array['2027-01-15', '2027-02-01', '2027-06-01', '2027-06-02']::date[]) j)
+     is distinct from array[null, 'Encore 5 mois', 'Plus qu’un mois', null] then raise exception 'ÉCHEC rappel_mensuel'; end if;
+  if public.rappel_pari('2027-01-01', '2027-01-08', '2027-01-01') is not null or public.rappel_pari('2027-01-01', '2027-01-08', '2027-01-08') is null then raise exception 'ÉCHEC rappel_court'; end if;
+  update public.paris set cree_le = now() - interval '5 years', verdict_le = now() + interval '3 years' where id = current_setting('test.long')::uuid;
+  perform public.rappeler_paris();
+  select count(*) into n from public.notifications where user_id = '00000000-0000-0000-0000-00000000000a' and titre = 'Encore 3 ans' and texte = 'Dans dix ans';
+  if n <> 1 then raise exception 'ÉCHEC rappel_paris'; end if;
+  delete from public.paris where id = current_setting('test.long')::uuid;
 end $$;
 -- Nouvelle édition avec les objectifs à points.
 set local role authenticated;
