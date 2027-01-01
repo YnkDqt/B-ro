@@ -5,7 +5,7 @@ import { useAction } from '../noyau/useAction.js'
 import { enumerer, joueurDe, nommer } from '../groupes/joueurs.js'
 import { Btn, Choix, ConfirmDialog, Empty, Erreur, PageTitle } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
-import { pluriel, rangs } from './calcul.js'
+import { championSeul, pluriel, premiers, rangs } from './calcul.js'
 import { LignesPronos } from './LignesPronos.jsx'
 import { usePronos } from './usePronos.js'
 import { VueChampionnat } from './VueChampionnat.jsx'
@@ -26,8 +26,9 @@ export function PageSaisonPronos({ app, params }) {
 
   const nom = nommer(groupe, moi.id, 'Toi')
   const aMoi = !groupe.archive_le && (s.cree_par === userId || groupe.membres.some((m) => m.user_id === userId && m.role === 'proprietaire'))
-  const lignes = s.classement && rangs(s.classement)
-  const tete = s.fini_le ? lignes.filter((l) => l.rang === 1 && l.titres + l.points > 0).map((l) => l.joueur) : []
+  const seul = s.classement && championSeul(s.classement)
+  const tete = s.fini_le ? premiers(s.classement) : []
+  const autres = s.joueurs.filter((id) => !tete.includes(id))
   const championnat = s.championnats.find((c) => c.id === vue)
   const manque = s.championnats.filter((c) => !c.reel)
   const confirmer = () => { setDemande(null); if (demande === 'finir') finir.agir(finirPronos(s.id, true)); else effacer.agir(supprimerPronos(s.id)) }
@@ -46,7 +47,7 @@ export function PageSaisonPronos({ app, params }) {
                   <h1>{enumerer(tete.map(nom))}</h1>
                 </div>
               )}
-              <LignesPronos lignes={lignes} app={app} texte={(l) => (l.titres ? `${pluriel(l.titres, 'championnat')} gagné${l.titres > 1 ? 's' : ''}` : 'Aucun championnat gagné')} />
+              {seul ? <p>{autres.length > 0 && `${enumerer(autres.map(nommer(groupe, moi.id, 'toi')))} jou${autres.length > 1 ? 'aient' : 'ait'} aussi. `}On ne connaît que le champion.</p> : <LignesPronos lignes={rangs(s.classement)} app={app} texte={(l) => (l.titres ? `${pluriel(l.titres, 'championnat')} gagné${l.titres > 1 ? 's' : ''}` : 'Aucun championnat gagné')} />}
               <p className="discret">Gagne qui remporte le plus de championnats, puis le plus de points.{!s.fini_le && manque.length > 0 && ` Il manque le vrai classement : ${enumerer(manque.map((c) => c.nom))}.`}</p>
               {aMoi && s.limite && !s.fini_le && <Btn variante="primaire" disabled={finir.occupe || manque.length > 0} onClick={() => setDemande('finir')}>C’est fini, place au champion</Btn>}
               {aMoi && s.limite && s.fini_le && <Btn disabled={finir.occupe} onClick={() => finir.agir(finirPronos(s.id, false))}>Rouvrir pour corriger</Btn>}

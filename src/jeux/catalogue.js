@@ -155,3 +155,9 @@ export function chercherJeux(jeux, texte) {
 
 /** Jeux qui vont pour ce nombre de joueurs et cette durée. filtre : { nombre, duree }, null si peu importe. */
 export const quiConviennent = (jeux, filtre) => jeux.filter((j) => convient(modeleDe(j), filtre))
+
+/** Un jeu par son identifiant ; une idée devenue un vrai jeu entre-temps se retrouve quand même. */
+export function trouverJeu(disciplines, resultats, id) {
+  const jeux = tousLesJeux(disciplines, resultats)
+  return jeux.find((j) => j.id === id) ?? jeux.find((j) => `idee:${modeleDe(j)?.cle}` === id)
+}

@@ -1,5 +1,6 @@
 // Pronos foot : remplir, classer, raconter. Les points viennent de la base (29_pronos.sql). Pur et testé.
 import { simplifier } from '../concours/calcul.js'
+import { nomSaison } from '../palmares/calcul.js'
 
 export const NB_HAUT = 8
 export const NB_BAS = 4
@@ -35,15 +36,12 @@ export function lirePalmares(lignes) {
   const lues = lignes.map((l) => ({ joueur: l.joueur, titres: nombre(l.titres), points: nombre(l.points) }))
   return lues.every((l) => Number.isInteger(l.titres) && l.titres >= 0 && Number.isFinite(l.points) && l.points >= 0) ? lues : null
 }
-/** Les vainqueurs d'une saison finie ; personne si tout est à zéro. */
-export const vainqueurs = (s) => (s.fini_le ? rangs(s.palmares).filter((l) => l.rang === 1 && l.titres + l.points > 0).map((l) => l.joueur) : [])
-
-/** Qui a gagné quoi : [{ joueur, annees: ['24/25', '22/23'] }], le plus titré d'abord. */
-export function champions(saisons) {
-  const par = new Map()
-  for (const s of [...saisons].sort((a, b) => (a.nom < b.nom ? 1 : -1))) for (const j of vainqueurs(s)) par.set(j, [...(par.get(j) ?? []), s.nom])
-  return [...par].map(([joueur, annees]) => ({ joueur, annees })).sort((a, b) => b.annees.length - a.annees.length)
-}
+/** Une année dont on ne connaît que le champion : ni titres ni points. */
+export const championSeul = (palmares) => palmares.some((l) => l.champion)
+/** Les premiers d'un classement ; personne si tout est à zéro. */
+export const premiers = (palmares) => (championSeul(palmares) ? palmares.filter((l) => l.champion) : rangs(palmares).filter((l) => l.rang === 1 && l.titres + l.points > 0)).map((l) => l.joueur)
+/** Les vainqueurs d'une saison finie. */
+export const vainqueurs = (s) => (s.fini_le ? premiers(s.palmares) : [])
 
 /** Un championnat, du plus de points au moins ; qui n'a rien rempli a zéro. */
 export function classementChampionnat(championnat, joueurs) {
@@ -58,20 +56,12 @@ export function verdict(pronos, joueur, cle, juste) {
   return Object.fromEntries((vise ? pronos.filter((p) => nom(p) === vise).map((p) => p.joueur) : [joueur]).map((j) => [j, { [cle]: juste }]))
 }
 
-const deux = (n) => String(n % 100).padStart(2, '0')
 /** La prochaine saison : fin du mercato d'été, 2 septembre à 20 h, et son nom. */
 export function saisonSuivante(maintenant = new Date()) {
   const fin = (annee) => new Date(annee, 8, 2, 20)
   const limite = fin(maintenant.getFullYear() + (maintenant < fin(maintenant.getFullYear()) ? 0 : 1))
-  return { limite, nom: `${deux(limite.getFullYear())}/${deux(limite.getFullYear() + 1)}` }
+  return { limite, nom: nomSaison(limite.getFullYear()) }
 }
-/** La saison juste avant la plus ancienne notée, ou la dernière finie : « 25/26 » → « 24/25 ». */
-export function saisonPassee(saisons, maintenant = new Date()) {
-  const annees = saisons.filter((s) => !s.limite).map((s) => /^(\d\d)\/\d\d$/.exec(s.nom)?.[1]).filter(Boolean).map(Number)
-  const annee = annees.length ? Math.min(...annees) + 99 : maintenant.getFullYear() - (maintenant.getMonth() > 5 ? 1 : 2)
-  return `${deux(annee)}/${deux(annee + 1)}`
-}
-
 /** Une équipe par ligne, sans doublon. */
 export const lireEquipes = (texte) => [...new Set(texte.split('\n').map((l) => l.trim().slice(0, 30)).filter(Boolean))]
 /** Date → valeur d'un champ date et heure, heure locale. */

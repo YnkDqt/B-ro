@@ -12,6 +12,11 @@ export function joueursActifs(groupe, moiId) {
     .sort((a, b) => Number(b.id === moiId) - Number(a.id === moiId) || a.nom.localeCompare(b.nom, 'fr'))
 }
 
+/** Les joueurs actifs, plus ceux de ids qui sont partis depuis : pour relire une vieille saisie. */
+export function joueursAvec(groupe, moiId, ids) {
+  return [...joueursActifs(groupe, moiId), ...groupe.joueurs.filter((j) => !j.actif && ids.includes(j.id))]
+}
+
 /** Fonction identifiant → nom, avec « toi » pour la personne connectée. */
 export const nommer = (groupe, moiId, toi = 'toi') => (id) => (id === moiId ? toi : joueurDe(groupe, id)?.nom ?? 'Quelqu’un')
 

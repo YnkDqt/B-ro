@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
--- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 29).
--- À jouer après 01 à 29. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 30).
+-- À jouer après 01 à 30. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -2179,6 +2179,75 @@ begin
   if public.mes_pronos(g)::text not like '%Buteur%' then raise exception 'ÉCHEC pronos_export'; end if;
   perform public.supprimer_pronos(v);
   if exists (select 1 from public.pronos_saisons where id = v) then raise exception 'ÉCHEC pronos_supprimes'; end if;
+end $$;
+
+-- ===== 30 : années passées =====
+-- M (propriétaire) note un jeu dont on ne connaît que le champion ; E en note une autre ; P reste dehors.
+do $$
+declare g uuid := current_setting('test.og')::uuid; m uuid := current_setting('test.pm')::uuid; l uuid := current_setting('test.pl')::uuid; e uuid := current_setting('test.pe')::uuid; d uuid; a uuid; v uuid; q text;
+begin
+  insert into public.disciplines (groupe_id, nom) values (g, 'Jeu des étoiles') returning id into d;
+  a := public.enregistrer_annee(d, null, ' 16/17 ', jsonb_build_array(jsonb_build_object('joueur', l), jsonb_build_object('joueur', m, 'rang', 1)));
+  if (select places from public.annees_jeu where id = a and nom = '16/17') <> jsonb_build_array(jsonb_build_object('joueur', m, 'rang', 1), jsonb_build_object('joueur', l, 'rang', null)) then raise exception 'ÉCHEC annee_champion'; end if;
+  foreach q in array array[
+    format('select public.enregistrer_annee(%L, null, ''16/17'', %L)', d, jsonb_build_array(jsonb_build_object('joueur', m, 'rang', 1))),
+    format('select public.enregistrer_annee(%L, null, ''17/18'', %L)', d, jsonb_build_array(jsonb_build_object('joueur', m))),
+    format('select public.enregistrer_annee(%L, null, ''17/18'', %L)', d, jsonb_build_array(jsonb_build_object('joueur', m, 'rang', 1), jsonb_build_object('joueur', m))),
+    format('select public.enregistrer_annee(%L, null, ''17/18'', %L)', d, jsonb_build_array(jsonb_build_object('joueur', gen_random_uuid(), 'rang', 1)))] loop
+    begin
+      execute q;
+      raise exception 'ÉCHEC annee_invalide : %', q;
+    exception when raise_exception then if sqlerrm not in ('annee_deja_la', 'annee_incomplete', 'joueur_hors_groupe') then raise; end if; end;
+  end loop;
+  -- Un jeu qui a une histoire se range sans s'effacer.
+  if public.retirer_discipline(d) then raise exception 'ÉCHEC annee_jeu_efface'; end if;
+  begin
+    update public.annees_jeu set nom = 'Pirate' where id = a;
+    raise exception 'ÉCHEC annee_directe';
+  exception when insufficient_privilege then null; end;
+  v := public.enregistrer_palmares(g, null, '21/22', jsonb_build_array(jsonb_build_object('joueur', m, 'champion', true), jsonb_build_object('joueur', l)));
+  if (select palmares from public.pronos_saisons where id = v) <> jsonb_build_array(jsonb_build_object('joueur', m, 'champion', true), jsonb_build_object('joueur', l, 'champion', false)) then raise exception 'ÉCHEC palmares_champion'; end if;
+  perform public.supprimer_pronos(v);
+  if public.exporter_mes_donnees()::text not like '%annees_passees%16/17%' then raise exception 'ÉCHEC annee_export'; end if;
+  perform set_config('test.ad', d::text, true); perform set_config('test.aa', a::text, true);
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated"}', true); end $$;
+do $$
+declare d uuid := current_setting('test.ad')::uuid; a uuid := current_setting('test.aa')::uuid; p jsonb := jsonb_build_array(jsonb_build_object('joueur', current_setting('test.pe'), 'rang', 1)); n uuid; q text;
+begin
+  if not exists (select 1 from public.annees_jeu where id = a) then raise exception 'ÉCHEC annee_membre'; end if;
+  foreach q in array array[format('select public.enregistrer_annee(%L, %L, ''16/17'', %L)', d, a, p), format('select public.supprimer_annee(%L)', a)] loop
+    begin
+      execute q;
+      raise exception 'ÉCHEC annee_pas_a_moi : %', q;
+    exception when raise_exception then if sqlerrm <> 'annee_refusee' then raise; end if; end;
+  end loop;
+  n := public.enregistrer_annee(d, null, '17/18', p);
+  perform public.enregistrer_annee(d, n, '18/19', p);
+  perform set_config('test.an', n::text, true);
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true); end $$;
+do $$
+declare q text;
+begin
+  if exists (select 1 from public.annees_jeu where id = current_setting('test.aa')::uuid) then raise exception 'ÉCHEC annee_etranger'; end if;
+  foreach q in array array[format('select public.supprimer_annee(%L)', current_setting('test.aa')), format('select public.enregistrer_annee(%L, null, ''19/20'', ''[]'')', current_setting('test.ad'))] loop
+    begin
+      execute q;
+      raise exception 'ÉCHEC annee_etranger_ecrit : %', q;
+    exception when raise_exception then if sqlerrm not in ('annee_disparue', 'pas_membre') then raise; end if; end;
+  end loop;
+end $$;
+-- Le propriétaire peut enlever l'année d'un autre ; un joueur qui a une histoire reste.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$ begin perform public.supprimer_annee(current_setting('test.an')::uuid); end $$;
+reset role;
+do $$ begin
+  if exists (select 1 from public.annees_jeu where id = current_setting('test.an')::uuid) then raise exception 'ÉCHEC annee_supprimee'; end if;
+  begin
+    delete from public.joueurs where id = current_setting('test.pl')::uuid;
+    raise exception 'ÉCHEC annee_joueur_efface';
+  exception when raise_exception or foreign_key_violation then if sqlerrm like 'ÉCHEC%' then raise; end if; end;
 end $$;
 
 -- ===== Anonyme =====
