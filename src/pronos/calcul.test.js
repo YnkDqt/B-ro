@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { casesRemplies, champions, classementChampionnat, etatSaison, lireEquipes, mettreBonus, monter, poser, PRONO_VIDE, rangs, saisonPassee, saisonSuivante, verdict } from './calcul.js'
+import { casesRemplies, champions, classementChampionnat, etatSaison, lireEquipes, lirePalmares, mettreBonus, monter, poser, PRONO_VIDE, rangs, saisonPassee, saisonSuivante, verdict } from './calcul.js'
 import { CHAMPIONNATS } from './championnats.js'
 
 describe('remplir', () => {
@@ -22,6 +22,12 @@ describe('classer', () => {
   const saison = (nom, ...l) => ({ nom, fini_le: 'x', palmares: l.map(([joueur, titres, points]) => ({ joueur, titres, points })) })
   it('les championnats gagnés passent avant les points', () => {
     expect(rangs([{ joueur: 'r', titres: 2, points: 93.62 }, { joueur: 'y', titres: 3, points: 83.8 }, { joueur: 'd', titres: 2, points: 93.62 }]).map((l) => l.joueur + l.rang)).toEqual(['y1', 'r2', 'd2'])
+  })
+  it('lit une année passée, zéro compris', () => {
+    const lire = (titres, points) => lirePalmares([{ joueur: 'd', titres, points }])
+    expect(lire('0', '70')).toEqual([{ joueur: 'd', titres: 0, points: 70 }])
+    expect(lire('', '83,8')).toEqual([{ joueur: 'd', titres: 0, points: 83.8 }])
+    expect([lire('1,5', '3'), lire('x', '3'), lire('1', '-2')]).toEqual([null, null, null])
   })
   it('compte les années gagnées, ignore une saison en cours', () => {
     expect(champions([saison('22/23', ['y', 3, 80], ['r', 2, 82]), saison('25/26', ['r', 3, 112]), saison('23/24', ['y', 3, 83]), { nom: '27/28', fini_le: null }]))
