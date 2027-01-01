@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
+import { nomSaison } from '../classements/saison.js'
 import { enumerer, joueurDe, nommer } from '../groupes/joueurs.js'
 import { LienJoueur } from '../groupes/LienJoueur.jsx'
 import { chargerMatchsAnnee } from '../noyau/base-resultats.js'
 import { messageErreur } from '../noyau/erreurs.js'
-import { saisonDe } from '../noyau/temps.js'
+import { afficherValeur } from '../records/valeurs.js'
 import { Btn, Choix, Erreur, PageTitle } from '../ui/atomes.jsx'
+import { styleJoueur } from '../ui/couleurs.js'
 import { Duel } from '../ui/joueur.jsx'
 import { anneeDuBilan, bilanAnnee } from './regles.js'
 
@@ -25,14 +27,22 @@ export function PageBilan({ app, params }) {
   const b = pret && bilanAnnee({ ...donnees, resultats: lu.matchs, groupeId: groupe.id, annee })
   const s = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`
   const prix = b ? [
+    ...b.champions.map((c) => [groupe.saison === 'annee' ? `Le classement ${annee}` : `Saison ${nomSaison(groupe.saison, c.saison)}`, [c.joueur_id], 'En tête à la fin']),
     b.vainqueur && ['Le plus de victoires', b.vainqueur.ids, s(b.vainqueur.nb, 'victoire')],
     b.serie && ['La plus belle série', b.serie.ids, `${b.serie.nb} victoires d’affilée`],
     b.regulier && ['Le meilleur ratio', b.regulier.ids, `${b.regulier.nb}\u00a0% de victoires, 5 matchs au moins`],
     b.assidu && ['Toujours partant', b.assidu.ids, s(b.assidu.nb, 'match')],
     b.roi && ['Le plus de records', b.roi.ids, s(b.roi.nb, 'record')],
-    ...b.champions.map((c) => [`Saison ${saisonDe(c.saison)}`, [c.joueur_id], 'En tête à la fin']),
   ].filter(Boolean) : []
-  const jeu = b?.jeu && groupe.disciplines.find((d) => d.id === b.jeu.ids[0])?.nom
+  const discipline = (id) => groupe.disciplines.find((d) => d.id === id)
+  const jeu = b?.jeu && discipline(b.jeu.ids[0])?.nom
+  const palmares = (cle, titre, ids, texte, ...vers) => (
+    <button key={cle} type="button" className="ligne ligne--haute" onClick={() => app.allerA(...vers)}>
+      <span className="trait-couleur" style={styleJoueur(joueurDe(groupe, ids[0]))} />
+      <span className="ligne__libelle"><b>{titre}</b><small className="discret">{enumerer(ids.map(nom))}</small></span>
+      <span className="fort">{texte}</span>
+    </button>
+  )
 
   return (
     <div className="page">
@@ -57,6 +67,8 @@ export function PageBilan({ app, params }) {
               </div>
             ))}
           </div>
+          {b.parJeu.length > 0 && <div><h2>Qui a gagné quoi</h2>{b.parJeu.map((j) => palmares(j.discipline_id, discipline(j.discipline_id)?.nom, j.premier.ids, s(j.premier.nb, 'victoire'), 'jeu', { id: j.discipline_id }))}</div>}
+          {b.tenus.length > 0 && <div><h2>Qui a quel record</h2>{b.tenus.map((h) => palmares(h.id, discipline(h.discipline_id)?.nom, [h.joueur_id], afficherValeur(h.valeur, discipline(h.discipline_id)), 'fiche', { id: h.discipline_id }))}</div>}
           {b.duel && (
             <>
               <h2>Le duel de l’année</h2>

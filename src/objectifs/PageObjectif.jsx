@@ -42,7 +42,7 @@ export function PageObjectif({ app, params }) {
   return (
     <div className="page">
       <PageTitle action={<Btn onClick={retour}>Retour</Btn>}>Objectif à points</PageTitle>
-      <p className="discret">Celui qui le réussit, photo à l’appui, gagne les points une fois par saison.</p>
+      <p className="discret">Celui qui le réussit, photo à l’appui, gagne les points, une seule fois avant la remise à zéro du classement.</p>
       <ChoixActivite libelle="Sur quel record ?" records={records} valeur={recordId} onChange={(id) => { setErreur(null); setRecordId(id); setChamps({}) }} />
       {record && <Question titre={record.sens === 'min' ? 'Il faut faire, au plus' : 'Il faut faire, au moins'}><SaisieValeur record={record} champs={champs} onChange={(c) => { setErreur(null); setChamps(c) }} /></Question>}
       <Question titre="Ça rapporte combien de points ?">

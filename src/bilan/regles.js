@@ -14,18 +14,24 @@ const anneeDe = (date) => new Date(date).getFullYear()
 /**
  * resultats : matchs confirmés de l'année. Chaque prix vaut null quand il n'y a rien à dire.
  * duel : { a, b, gagnesA, gagnesB, nb }, deux joueurs qui se sont affrontés au moins deux fois ; regulier : meilleur pourcentage, à partir de 5 matchs.
+ * parJeu : qui a gagné le plus dans chaque jeu, le plus joué d'abord ; tenus : les records tels qu'ils étaient à la fin de l'année.
  */
 export function bilanAnnee({ resultats, historique, annuels, champions, groupeId, annee }) {
+  const parJeu = new Map()
   const [jeux, matchs, victoires, suites, series, jours, duels, rois] = Array.from({ length: 8 }, () => new Map())
   for (const r of [...resultats].sort((x, y) => new Date(x.joue_le) - new Date(y.joue_le))) {
     const camps = campsDe(r)
     const gagnant = vainqueur(camps)
     ajouter(jeux, r.discipline_id)
+    if (!parJeu.has(r.discipline_id)) parJeu.set(r.discipline_id, new Map())
     ajouter(jours, new Date(r.joue_le).toDateString())
     for (const c of camps) {
       for (const id of c.joueurs) {
         ajouter(matchs, id)
-        if (c === gagnant) ajouter(victoires, id)
+        if (c === gagnant) {
+          ajouter(victoires, id)
+          ajouter(parJeu.get(r.discipline_id), id)
+        }
         suites.set(id, c === gagnant ? (suites.get(id) ?? 0) + 1 : 0)
         series.set(id, Math.max(series.get(id) ?? 0, suites.get(id)))
       }
@@ -45,13 +51,16 @@ export function bilanAnnee({ resultats, historique, annuels, champions, groupeId
   const pourcentages = new Map([...matchs].filter(([, n]) => n >= MIN_REGULIER).map(([id, n]) => [id, Math.round(((victoires.get(id) ?? 0) / n) * 100)]))
   const records = historique.filter((h) => anneeDe(h.realise_le) === annee)
   for (const h of records) ajouter(rois, h.joueur_id)
+  // L'historique va du dernier record saisi au premier : le premier trouvé de chaque discipline est celui qui tenait à la fin de l'année.
+  const tenus = historique.filter((h, i) => anneeDe(h.realise_le) <= annee && !historique.slice(0, i).some((x) => x.discipline_id === h.discipline_id && anneeDe(x.realise_le) <= annee))
   const objectifs = annuels.filter((o) => o.annee === annee && o.groupes.includes(groupeId))
   const duel = [...duels.values()].reduce((haut, d) => (d.nb > (haut?.nb ?? 1) ? d : haut), null)
   const serie = sommet(series)
   return {
     matchs: resultats.length, jeu: sommet(jeux), assidu: sommet(matchs), vainqueur: sommet(victoires), regulier: sommet(pourcentages),
     serie: serie?.nb > 1 ? serie : null, jour: sommet(jours), duel,
-    records: records.length, roi: sommet(rois),
+    records: records.length, roi: sommet(rois), tenus,
+    parJeu: [...parJeu].map(([discipline_id, gagnes]) => ({ discipline_id, nb: jeux.get(discipline_id), premier: sommet(gagnes) })).filter((j) => j.premier).sort((a, b) => b.nb - a.nb),
     objectifs: { nb: objectifs.length, tenus: objectifs.filter((o) => o.atteint_le).length },
     champions: champions.filter((c) => Number(c.saison.slice(0, 4)) === annee),
   }

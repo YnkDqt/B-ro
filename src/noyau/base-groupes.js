@@ -5,7 +5,7 @@ const premiere = (r) => ({ ...r, data: r.data?.[0] ?? null })
 
 /** Groupes où la personne est membre actif, avec son rôle ; les archivés à la fin. */
 export async function listerMesGroupes(userId) {
-  const { data, error } = await supabase.from('membres').select('role, groupes (id, nom, archive_le, suite_de, idees_cachees)')
+  const { data, error } = await supabase.from('membres').select('role, groupes (id, nom, archive_le, suite_de, idees_cachees, saison)')
     .eq('user_id', userId).eq('statut', 'actif')
   if (error) return { groupes: [], erreur: error }
   const groupes = data.filter((m) => m.groupes).map((m) => ({ ...m.groupes, role: m.role }))
@@ -53,6 +53,12 @@ export const refaireGroupe = (groupeId, nom, archiver, objectifs) => rpc('refair
 
 export async function renommerGroupe(groupeId, nom) {
   const { error } = await supabase.from('groupes').update({ nom }).eq('id', groupeId)
+  return { erreur: error }
+}
+
+/** saison : 'annee', 'trimestre' ou 'jamais'. Réservé à qui a créé le groupe. */
+export async function changerSaison(groupeId, saison) {
+  const { error } = await supabase.from('groupes').update({ saison }).eq('id', groupeId)
   return { erreur: error }
 }
 

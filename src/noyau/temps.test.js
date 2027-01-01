@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dateCourte, debutSaison, ilYA, jourLocal, saisonDe, titreJour } from './temps.js'
+import { dateCourte, ilYA, jourLocal, titreJour } from './temps.js'
 
 const m = new Date(2026, 11, 5, 15, 0)
 describe('titreJour', () => {
@@ -18,11 +18,8 @@ describe('ilYA', () => {
     expect(ilYA(new Date(2026, 10, 20, 12, 0), m)).toMatch(/20 nov/)
   })
 })
-describe('saisonDe', () => {
-  it('trimestre civil', () => {
-    expect(saisonDe(m)).toBe('T4 2026')
-    expect(saisonDe(new Date(2027, 0, 1))).toBe('T1 2027')
-    expect(debutSaison(m)).toBe('2026-10-01')
+describe('jourLocal', () => {
+  it('au format des champs date', () => {
     expect(jourLocal(m)).toBe('2026-12-05')
   })
 })

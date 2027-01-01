@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { joueurDe, nommer, pageJoueur } from '../groupes/joueurs.js'
-import { debutSaison, saisonDe } from '../noyau/temps.js'
 import { ListeObjectifs } from '../objectifs/ListeObjectifs.jsx'
 import { recordsParJoueur } from '../records/regles.js'
 import { CarteTitre } from '../titres/CarteTitre.jsx'
@@ -9,6 +8,7 @@ import { styleJoueur } from '../ui/couleurs.js'
 import { Courbe } from '../ui/Courbe.jsx'
 import { texteDelta } from './elo.js'
 import { courbesSaison, lignesElo, lignesRecords, lignesSaison, phrasePlace } from './lignes.js'
+import { debutSaison, dureeDe, finSaison, nomSaison } from './saison.js'
 import { Notice } from './Notice.jsx'
 
 const SAISON = 'saison'
@@ -40,15 +40,15 @@ export function PageClassement({ app, params }) {
   const nom = nommer(groupe, moi.id)
   const lignes = vue === SAISON ? lignesSaison(donnees.saison) : vue === RECORDS ? lignesRecords(parJoueur) : lignesElo(donnees.elo, vue)
   const bientot = donnees.saison.filter((s) => !s.classe)
-  const courbes = vue === SAISON ? courbesSaison({ ...donnees, moiId: moi.id, debut: debutSaison() }) : []
-  const fin = new Date(`${debutSaison()}T12:00:00`)
-  fin.setMonth(fin.getMonth() + 3, 0)
+  const courbes = vue === SAISON ? courbesSaison({ ...donnees, moiId: moi.id, debut: debutSaison(groupe.saison) }) : []
+  const duree = dureeDe(groupe.saison)
+  const fin = finSaison(groupe.saison)
 
   return (
     <div className="page">
       <PageTitle>Qui est devant ?</PageTitle>
       <Choix libelle="Classement" valeur={vue} onChange={setVue}
-        options={[{ id: SAISON, nom: 'La saison' }, ...jeux.map((j) => ({ id: j.id, nom: j.nom })), ...(parJoueur.length ? [{ id: RECORDS, nom: 'Records tenus' }] : [])]} />
+        options={[{ id: SAISON, nom: duree.titre }, ...jeux.map((j) => ({ id: j.id, nom: j.nom })), ...(parJoueur.length ? [{ id: RECORDS, nom: 'Records tenus' }] : [])]} />
       <Rangs lignes={lignes} app={app} />
       {lignes.length > 0 ? <p>{vue === RECORDS ? 'Le nombre de records tenus en ce moment.' : phrasePlace(lignes, moi.id, nom)}</p>
         : <p>{bientot.length ? 'Il faut 3 matchs ou objectifs pour entrer au classement.' : 'Note un premier match et le classement démarre.'}</p>}
@@ -59,8 +59,8 @@ export function PageClassement({ app, params }) {
           <span className="gros">{texteDelta(Number(s.total))}</span>
         </div>
       ))}
-      {courbes.length > 0 && <Courbe series={courbes.map((c) => ({ id: c.joueur_id, nom: nommer(groupe, moi.id, 'Toi')(c.joueur_id), joueur: joueurDe(groupe, c.joueur_id), points: c.points }))} format={(v) => texteDelta(Math.round(v))} libelle="La saison, jour après jour" />}
-      {vue === SAISON && <p className="discret">Fin de la saison le {fin.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}, puis tout le monde repart à zéro.</p>}
+      {courbes.length > 0 && <Courbe series={courbes.map((c) => ({ id: c.joueur_id, nom: nommer(groupe, moi.id, 'Toi')(c.joueur_id), joueur: joueurDe(groupe, c.joueur_id), points: c.points }))} format={(v) => texteDelta(Math.round(v))} libelle="Les points, jour après jour" />}
+      {vue === SAISON && <p className="discret">{fin ? `Jusqu’au ${fin.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}, puis les points repartent à zéro.` : 'Les points s’additionnent, sans jamais repartir à zéro.'} Ça se change dans les Réglages.</p>}
       <div className="rangee">
         <Btn onClick={() => setNotice(true)}>Comment on compte les points ?</Btn>
         <Btn onClick={() => app.allerA('bilan')}>Le bilan de l’année</Btn>
@@ -68,11 +68,11 @@ export function PageClassement({ app, params }) {
       {vue === SAISON && <ListeObjectifs app={app} />}
       {vue === SAISON && donnees.champions.length > 0 && (
         <div className="pile">
-          <h2>Les saisons gagnées</h2>
+          <h2>{groupe.saison === 'annee' ? 'Les années gagnées' : 'Les saisons gagnées'}</h2>
           {donnees.champions.map((c) => (
             <div key={`${c.saison}-${c.joueur_id}`} className="ligne">
               <span className="trait-couleur" style={styleJoueur(joueurDe(groupe, c.joueur_id))} />
-              <span className="ligne__libelle"><b>{c.nom}</b> <span className="discret">{saisonDe(c.saison)}</span></span>
+              <span className="ligne__libelle"><b>{c.nom}</b> <span className="discret">{nomSaison(groupe.saison, c.saison)}</span></span>
               <span className="gros">{texteDelta(Number(c.total))}</span>
             </div>
           ))}
@@ -85,7 +85,7 @@ export function PageClassement({ app, params }) {
           <div className="mur">{donnees.titres.map((t) => <CarteTitre key={t.discipline_id} titre={t} app={app} onOuvrir={() => app.allerA('jeu', { id: t.discipline_id })} />)}</div>
         </div>
       )}
-      <Notice ouvert={notice} onFermer={() => setNotice(false)} />
+      <Notice ouvert={notice} duree={duree} onFermer={() => setNotice(false)} />
     </div>
   )
 }

@@ -11,7 +11,7 @@ export function useAutresGroupes({ groupe, groupes, userId, donnees }, voulu) {
     let actif = true
     const autres = groupes.filter((g) => g.id !== groupe.id && !g.archive_le)
     Promise.all(autres.map(async (g) => {
-      const [details, siennes] = await Promise.all([chargerGroupe(g.id), chargerDonnees(g.id)])
+      const [details, siennes] = await Promise.all([chargerGroupe(g.id), chargerDonnees(g.id, g.saison)])
       const complet = { ...g, ...details }
       return { groupe: complet, moi: details.erreur ? null : joueurDuCompte(complet, userId), donnees: siennes, erreur: details.erreur ?? siennes.erreur }
     })).then((apps) => {
