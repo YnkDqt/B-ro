@@ -49,7 +49,7 @@ describe('olympiade', () => {
     expect(aVenir(l, { aujourdhui: '2027-01-30' }).map((o) => o.nom)).toEqual(['bientôt', 'loin'])
     expect(aVenir(l, { aujourdhui: '2027-01-30', bientot: true }).map((o) => o.nom)).toEqual(['bientôt'])
     expect(aVenir(l, { aujourdhui: '2027-01-20', bientot: true })).toEqual([])
-    expect(['2027-02-05', '2027-02-07', '2027-03-01'].map((fin) => periode({ debut: '2027-02-05', fin }))).toEqual(['Le 5 février', 'Du 5 au 7 février', 'Du 5 février au 1 mars'])
+    expect(['2027-02-05', '2027-02-07', '2027-03-01'].map((fin) => periode({ debut: '2027-02-05', fin }))).toEqual(['Le 5 février', 'Du 5 au 7 février', 'Du 5 février au 1er mars'])
   })
   it('vérifie avant d’envoyer', () => {
     const o = { nom: 'Narbonne', debut: '2027-02-05', fin: '2027-02-07', participants: ['a', 'b'], equipes: [] }

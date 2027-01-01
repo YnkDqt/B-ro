@@ -73,7 +73,7 @@ export function PageProgramme({ app, params }) {
         <section className="pile">
           {etat.equipes.length > 0 && <Choix libelle="Classement" options={[{ id: 'equipes', nom: 'Équipes' }, { id: 'seul', nom: 'Individuel' }]} valeur={vue} onChange={setVue} />}
           <Rangs lignes={lignesPoints(parEquipes ? etat.equipes : etat.individuel)} app={app} />
-          <p className="discret petit">{BAREME.slice(0, 3).join(', ')} points pour les trois premiers, puis {BAREME.slice(3).join(', ')} et 1. {parEquipes ? 'À chaque épreuve, une équipe gagne la moyenne des points de ses membres.' : 'En équipe, chacun gagne les points de son équipe.'}</p>
+          <p className="discret petit">{BAREME.slice(0, 3).join(', ')} points pour les trois premiers, puis {BAREME.slice(3).join(', ')} et 1. {parEquipes ? 'À chaque épreuve, une équipe gagne la moyenne des points de ses membres.' : 'En équipe, chacun gagne les points de son équipe.'} À égalité, le plus d’épreuves gagnées passe devant.</p>
         </section>
       )}
       <section className="pile">

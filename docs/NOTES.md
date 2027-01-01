@@ -1,6 +1,6 @@
 # B/ro : état actuel
 
-_Mis à jour : 01/01/2027, revue globale, lots A, B et C (SQL 21), solo et paris longs (SQL 22), durée de saison (SQL 23), dates et auteurs (SQL 24), garder pour soi (SQL 25), paris entre quelques-uns et jeux en ligne (SQL 26), courses et concours._
+_Mis à jour : 01/01/2027, revue globale, lots A, B et C (SQL 21), solo et paris longs (SQL 22), durée de saison (SQL 23), dates et auteurs (SQL 24), garder pour soi (SQL 25), paris entre quelques-uns et jeux en ligne (SQL 26), courses, concours et olympiades (SQL 27)._
 
 ## Fait
 - V1 du 05/12 : comptes, groupes, matchs confirmés, Elo en base, records avec preuve privée, soirées, défis, paris, gages, notifications push (vérifiées sur Android), export et suppression de compte.
@@ -29,11 +29,12 @@ _Mis à jour : 01/01/2027, revue globale, lots A, B et C (SQL 21), solo et paris
 - **Paris entre quelques-uns (01/01/2027)**, SQL 26 : « Avec qui ? » (`paris.entre`, vide = tout le groupe) ; visible du groupe, joué et tranché par les concernés ; l'auteur note la réponse d'un pote sans compte. « Il a déjà commencé » : date de début (`paris.debut`) et barre d'avancement sur les paris longs.
 - **Jeux en ligne (01/01/2027)**, sans SQL : thème « En ligne », 12 jeux (Championnat des Étoiles, Mon Petit Prono…). Ceux qui durent une saison : on note le classement final.
 - **Courses et concours (01/01/2027)**, sans SQL : course, relais, vélo, natation, orientation et jeu de piste au chrono (départ et arrivées en direct, ou temps des montres), parcours avec distance et D+, allure et écarts ; temps saisissables aussi en notant ou corrigeant à la main ; thème « Concours » (Kahoot, quiz, blind test, goûts et odeurs, cuisine, karaoké). 94 jeux en tout.
-- SQL 01 à 26 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
+- **Olympiades (01/01/2027)**, SQL 27 : `src/olympiades`. Nom, dates, participants, équipes fixes au choix ; programme modifiable à tout moment par tous (ajouter, changer, déplacer, enlever) ; épreuves seul, en équipes fixes ou du moment, simples ou doubles. Un jeu de l'app est un match ordinaire et compte aussi au classement ; une épreuve inventée ne compte que dans l'olympiade. 10, 6, 4, 3, 2 puis 1 point ; classement individuel et par équipe ; Coupe de l'année (somme des olympiades) dans Classement et le bilan. Un match accepte désormais 20 camps (8 avant).
+- SQL 01 à 27 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
 - Vercel : https://b-ro-psi.vercel.app (`dev` = production tant que `main` n'existe pas).
 
 ## En attente côté Ynk
-- SQL 01 à 26 et 99 collés, « tout est vert », tout est en ligne jusqu'à la PR 20.
+- SQL 01 à 26 et 99 collés, « tout est vert », tout est en ligne jusqu'à la PR 20. **SQL 27 puis 99 à coller avant la mise en ligne des courses et des olympiades.**
 - À essayer en vrai : l'envoi de l'image sur WhatsApp depuis un téléphone, et la photo prise avec l'appareil.
 
 ## Points d'attention
@@ -41,7 +42,7 @@ _Mis à jour : 01/01/2027, revue globale, lots A, B et C (SQL 21), solo et paris
 - Dépôt public ; docs 01 à 04 absents.
 - Inscriptions ouvertes sans captcha : un inconnu ne voit rien sans lien d'invitation. Un membre retiré ne revient que si le propriétaire le remet ; qui est parti seul revient par un lien.
 - Un match, un record ou un pari sans autre inscrit concerné compte d'office (colonne `auto`) ; son auteur peut l'effacer.
-- Compteurs : 2 à 8 camps ; coinche en points libres (pas de contrats calculés) ; règles à relire si une fédération les change (`src/jeux/regles.js`).
+- Compteurs : 2 à 20 camps ; coinche en points libres (pas de contrats calculés) ; règles à relire si une fédération les change (`src/jeux/regles.js`).
 - Tout est par groupe (accueil, journal, records, classement). Seuls « Moi » et « Tous tes groupes » dans le journal les réunissent ; un groupe quitté n'y apparaît plus.
 - Le partage du système (`navigator.share`) gèle Vivaldi sur ordinateur : réservé aux écrans tactiles.
 - Une séance de fléchettes en solo n'est en base qu'à la fin. Courbe de saison : 1000 dernières variations. Preuves supprimées par l'API Storage seulement.

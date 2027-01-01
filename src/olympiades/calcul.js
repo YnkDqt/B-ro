@@ -63,7 +63,7 @@ export function aVenir(olympiades, { bientot = false, aujourdhui }) {
 
 /** « Le 6 février », « Du 5 au 7 février », « Du 30 janvier au 1 février ». */
 export function periode({ debut, fin }) {
-  const dire = (jour, mois = true) => new Date(`${jour}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', ...(mois && { month: 'long' }) })
+  const dire = (jour, mois = true) => new Date(`${jour}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', ...(mois && { month: 'long' }) }).replace(/^1(?!\d)/, '1er')
   return debut === fin ? `Le ${dire(debut)}` : `Du ${dire(debut, debut.slice(0, 7) !== fin.slice(0, 7))} au ${dire(fin)}`
 }
 

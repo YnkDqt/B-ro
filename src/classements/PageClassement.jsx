@@ -75,7 +75,7 @@ export function PageClassement({ app, params }) {
       {vue === SAISON && laCoupe.length > 0 && (
         <div className="pile">
           <h2>La Coupe {annee}</h2>
-          <p className="discret">Les points de toutes vos olympiades de l’année, à part du classement.</p>
+          <p className="discret">Les points de toutes vos olympiades de l’année, à part du classement. À égalité, le plus d’épreuves gagnées passe devant.</p>
           <Rangs lignes={lignesPoints(laCoupe)} app={app} />
         </div>
       )}
