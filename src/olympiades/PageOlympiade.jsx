@@ -5,6 +5,7 @@ import { joueurDe, joueursActifs } from '../groupes/joueurs.js'
 import { enregistrerOlympiade } from '../noyau/base-olympiades.js'
 import { jourLocal } from '../noyau/temps.js'
 import { useAction } from '../noyau/useAction.js'
+import { useOublier, useSaisie } from '../noyau/useSaisie.js'
 import { Btn, Erreur, Field, PageTitle, Question } from '../ui/atomes.jsx'
 import { Puces } from '../ui/joueur.jsx'
 import { erreurOlympiade } from './calcul.js'
@@ -13,9 +14,10 @@ import { erreurOlympiade } from './calcul.js'
 export function PageOlympiade({ app, params }) {
   const { groupe, moi, donnees, allerA, retour, recharger } = app
   const avant = donnees.olympiades.find((o) => o.id === params.id)
-  const [s, setS] = useState(() => avant ?? { id: null, nom: '', debut: jourLocal(), fin: jourLocal(), participants: joueursActifs(groupe, moi.id).map((j) => j.id), equipes: [] })
+  const oublier = useOublier()
+  const [s, setS] = useSaisie('s', () => avant ?? { id: null, nom: '', debut: jourLocal(), fin: jourLocal(), participants: joueursActifs(groupe, moi.id).map((j) => j.id), equipes: [] })
   const [ajout, setAjout] = useState(false)
-  const { agir, erreur, setErreur, occupe } = useAction((id) => { recharger(); if (avant) retour(); else allerA('programme', { id }) })
+  const { agir, erreur, setErreur, occupe } = useAction((id) => { oublier(); recharger(); if (avant) retour(); else allerA('programme', { id }) })
   const maj = (champs) => { setErreur(null); setS((x) => ({ ...x, ...champs })) }
   const actifs = joueursActifs(groupe, moi.id)
   // Qui est parti depuis reste affiché tant qu'on ne l'enlève pas.

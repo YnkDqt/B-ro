@@ -5,6 +5,8 @@ import { enumerer, joueurDe, nommer } from '../groupes/joueurs.js'
 import { enTemps } from '../jeux/catalogue.js'
 import { cloreOlympiade, supprimerOlympiade } from '../noyau/base-olympiades.js'
 import { useAction } from '../noyau/useAction.js'
+import { BoutonPartager } from '../partage/BoutonPartager.jsx'
+import { carteClassement } from '../partage/cartes.js'
 import { DetailResultat } from '../resultats/DetailResultat.jsx'
 import { ecrireScore } from '../resultats/scores.js'
 import { Btn, Choix, ConfirmDialog, Empty, Erreur, PageTitle } from '../ui/atomes.jsx'
@@ -74,6 +76,10 @@ export function PageProgramme({ app, params }) {
           <h1>{enumerer(tete.map((l) => nom(l.joueur)))} {tete.length > 1 ? 'gagnent' : tete[0].joueur === moi.id ? 'gagnes' : 'gagne'}</h1>
         </div>
       )}
+      {o.close_le && tete.length > 0 && <BoutonPartager carte={carteClassement({
+        sur: 'Olympiades', titre: o.nom, groupe, places: etat.individuel.filter((l) => l.points > 0).map((l) => ({ joueurs: [l.joueur], rang: l.rang, texte: `${l.points.toLocaleString('fr-FR')} point${l.points >= 2 ? 's' : ''}` })),
+        notes: [periode(o), equipesTete.length > 0 && `Équipe gagnante : ${enumerer(equipesTete.map((l) => l.nom))}`].filter(Boolean),
+      })} />}
       {etat.notees > 0 && (
         <section className="pile">
           {etat.equipes.length > 0 && <Choix libelle="Classement" options={[{ id: 'equipes', nom: 'Équipes' }, { id: 'seul', nom: 'Individuel' }]} valeur={vue} onChange={setVue} />}

@@ -1,9 +1,9 @@
-import { useState } from 'react'
 import { CarteConcours } from '../concours/CarteConcours.jsx'
 import { joueurDe, nommer } from '../groupes/joueurs.js'
 import { enTemps, modeleDe } from '../jeux/catalogue.js'
 import { noterEpreuve } from '../noyau/base-olympiades.js'
 import { useAction } from '../noyau/useAction.js'
+import { useOublier, useSaisie } from '../noyau/useSaisie.js'
 import { lireTemps } from '../records/valeurs.js'
 import { OrdreArrivee } from '../resultats/OrdreArrivee.jsx'
 import { campsDepuisPlaces } from '../resultats/places.js'
@@ -27,9 +27,10 @@ function Noter({ app, olympiade, epreuve: e }) {
   const o = { id: olympiade.id, ...sansAnimateur(olympiade, e) }
   const notes = campsEpreuve(e)
   const concours = donnees.concours.find((c) => c.epreuve_id === e.id && c.statut !== 'fini')
-  const [camps, setCamps] = useState(() => { const c = campsPrevus(e, o, notes); return e.genre === 'melange' && !c.length ? [[], []] : c })
-  const [places, setPlaces] = useState(() => [...(notes ?? [])].sort((a, b) => a.rang - b.rang).map((c) => ({ joueur: c.joueurs.join(), place: c.rang, score: null })))
-  const { agir, erreur, setErreur, occupe } = useAction(() => { recharger(); retour() })
+  const oublier = useOublier()
+  const [camps, setCamps] = useSaisie('camps', () => { const c = campsPrevus(e, o, notes); return e.genre === 'melange' && !c.length ? [[], []] : c })
+  const [places, setPlaces] = useSaisie('places', () => [...(notes ?? [])].sort((a, b) => a.rang - b.rang).map((c) => ({ joueur: c.joueurs.join(), place: c.rang, score: null })))
+  const { agir, erreur, setErreur, occupe } = useAction(() => { oublier(); recharger(); retour() })
   const nom = nommer(groupe, moi.id, 'Toi')
   const discipline = groupe.disciplines.find((d) => d.id === e.discipline_id)
   const temps = enTemps(discipline)

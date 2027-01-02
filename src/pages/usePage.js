@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { saisieOuverte } from '../noyau/brouillon.js'
 import { lirePage, retenirPage, seRetient } from './memoire.js'
 import { PAGE_DEPART, pageValide, transition } from './navigation.js'
 
 const DEPART = { page: PAGE_DEPART, params: {}, n: 0 }
 
-/** Où ouvrir l'app : là où on était il y a moins d'une heure, sinon l'accueil. Une notification (adresse avec « ? ») mène à l'accueil. */
+/** Où ouvrir l'app : sur la saisie laissée en plan, sinon là où on était il y a moins d'une heure, sinon l'accueil. Une notification (adresse avec « ? ») mène à l'accueil. */
 function depart(userId) {
-  const retenue = window.location.search ? null : lirePage(userId)
-  return retenue ? { ...retenue, n: 1 } : DEPART
+  if (window.location.search) return DEPART
+  const retenue = saisieOuverte(userId) ?? lirePage(userId)
+  return retenue ? { page: pageValide(retenue.page), params: retenue.params, n: 1 } : DEPART
 }
 
 /** Page courante et ses paramètres, reliés à l'historique : le bouton retour du téléphone remonte d'une page. */

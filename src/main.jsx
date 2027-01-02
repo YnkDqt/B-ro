@@ -8,6 +8,7 @@ import './ui/tournois.css'
 import './ui/olympiades.css'
 import './ui/palmares.css'
 import './ui/pronos.css'
+import './ui/badges.css'
 
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'

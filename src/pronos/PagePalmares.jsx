@@ -3,6 +3,7 @@ import { AjoutRapide } from '../groupes/AjoutRapide.jsx'
 import { joueursAvec } from '../groupes/joueurs.js'
 import { enregistrerPalmares } from '../noyau/base-pronos.js'
 import { useAction } from '../noyau/useAction.js'
+import { useOublier, useSaisie } from '../noyau/useSaisie.js'
 import { anneeAProposer } from '../palmares/calcul.js'
 import { ChampionSeul } from '../palmares/ChampionSeul.jsx'
 import { SAVOIR } from '../palmares/savoir.js'
@@ -17,15 +18,16 @@ const texte = (n) => String(n).replace('.', ',')
 export function PagePalmares({ app, params }) {
   const { groupe, moi, donnees, retour, recharger } = app
   const avant = params.saison
-  const [nom, setNom] = useState(avant?.nom ?? anneeAProposer(donnees.pronos.filter((s) => !s.limite).map((s) => s.nom), true))
-  const [lignes, setLignes] = useState(() => {
+  const oublier = useOublier()
+  const [nom, setNom] = useSaisie('nom', avant?.nom ?? anneeAProposer(donnees.pronos.filter((s) => !s.limite).map((s) => s.nom), true))
+  const [lignes, setLignes] = useSaisie('lignes', () => {
     if (avant) return avant.classement.map((l) => ({ joueur: l.joueur, titres: texte(l.titres ?? ''), points: texte(l.points ?? ''), rang: l.champion ? 1 : null }))
     const derniere = donnees.pronos.find((s) => !s.limite)
     return (derniere?.joueurs ?? []).map((joueur) => ({ joueur, titres: '', points: '' }))
   })
-  const [seul, setSeul] = useState(Boolean(avant) && championSeul(avant.classement))
+  const [seul, setSeul] = useSaisie('seul', Boolean(avant) && championSeul(avant.classement))
   const [ajout, setAjout] = useState(false)
-  const { agir, erreur, setErreur, occupe } = useAction(() => { recharger(); retour() })
+  const { agir, erreur, setErreur, occupe } = useAction(() => { oublier(); recharger(); retour() })
   const joueurs = joueursAvec(groupe, moi.id, lignes.map((l) => l.joueur))
   const changer = (fn) => { setErreur(null); setLignes(fn) }
   const maj = (joueur, champs) => changer(lignes.map((l) => (l.joueur === joueur ? { ...l, ...champs } : l)))

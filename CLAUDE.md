@@ -20,8 +20,8 @@ Application web pour se défier entre amis (sport, jeux, babyfoot, arcade, paris
 
 ## Stack
 React 18 (hooks) + Vite. Supabase (Auth, Postgres + RLS, Storage, Edge Functions Deno/TS, pg_cron). GitHub puis Vercel. PWA installable.
-Interdits : Tailwind, Bootstrap, MUI, React Router (navigation par état). Pas de `localStorage` pour les données ; exceptions : préférence de thème, session Supabase, dernière page ouverte (sans nom ni donnée).
-Dossiers : `src/annee`, `src/bilan`, `src/entrainement`, `src/noyau` (client Supabase, auth, accès base centralisé), `src/ui` (atomes, palette, styles globaux), `src/defis`, `src/resultats`, `src/classements`, `src/records`, `src/paris`, `src/objectifs`, `src/jeux`, `src/parties`, `src/reglages`, `src/groupes`, `src/compte`, `src/journal`, `src/moi`, `src/titres`, `src/partage`, `src/tournois`, `src/olympiades`, `src/concours`, `src/pronos`, `src/palmares`, `src/saisons`, `src/pages`, chacun avec un `LISEZMOI.md`.
+Interdits : Tailwind, Bootstrap, MUI, React Router (navigation par état). Pas de `localStorage` pour les données ; exceptions : préférence de thème, session Supabase, dernière page ouverte (sans nom ni donnée), saisie pas encore enregistrée (effacée après).
+Dossiers : `src/annee`, `src/badges`, `src/bilan`, `src/entrainement`, `src/noyau` (client Supabase, auth, accès base centralisé), `src/ui` (atomes, palette, styles globaux), `src/defis`, `src/resultats`, `src/classements`, `src/records`, `src/paris`, `src/objectifs`, `src/jeux`, `src/parties`, `src/reglages`, `src/groupes`, `src/compte`, `src/journal`, `src/moi`, `src/titres`, `src/partage`, `src/tournois`, `src/olympiades`, `src/concours`, `src/pronos`, `src/palmares`, `src/saisons`, `src/pages`, chacun avec un `LISEZMOI.md`.
 Atomes : Btn, Card, PageTitle, Field, Empty, Tuile, Choix, Question, Erreur, Modal, ConfirmDialog ; personnes : Jeton, Puces, Duel. CRUD = Empty + Modal + ConfirmDialog.
 GitHub Actions à chaque push : `npm run lint`, `npm test`, `npm run build`. Un test en échec sort avec un code d'erreur.
 
@@ -64,7 +64,7 @@ Pas de connecteur MCP ni d'IA en V1.
 7. Babyfoot : score des perdants facultatif, sans effet sur l'Elo.
 8. Général de saison : somme des variations Elo + objectifs réussis, classé à partir de 3 matchs ou objectifs. Saison = un an par défaut (révisé le 01/01/2027, c'était un trimestre) ; le groupe peut choisir trois mois ou sans fin.
 9. Corriger un résultat confirmé : un participant propose, retour en attente, nouvelle confirmation.
-10. `localStorage` : session Supabase = 2e exception ; dernière page ouverte = 3e (01/01/2027), gardée une heure pour y revenir.
+10. `localStorage` : session Supabase = 2e exception ; dernière page ouverte = 3e (01/01/2027), gardée une heure pour y revenir ; saisie ou points de partie pas encore enregistrés = 4e (02/01/2027), 24 h, effacés une fois en base et à la déconnexion.
 11. Clé : `VITE_SUPABASE_PUBLISHABLE_KEY` (les clés anon / service_role sont dépréciées d'ici fin 2026).
 12. Ordinateur : rail latéral. 13. Polices hébergées.
 14. Ex æquo (05/12/2026) : dans tous les jeux, jeux de société compris (Monopoly…), plusieurs joueurs peuvent finir à la même place, y compris premiers (partie longue, victoire partagée). Saisie « chacun pour soi » avec places libres ; rangs de compétition (1, 1, 3) ; Elo : 0,5 entre ex æquo.
@@ -90,6 +90,7 @@ Pas de connecteur MCP ni d'IA en V1.
 34. Pronos foot (01/01/2027) : une saison par an, pronos secrets jusqu'à une date limite, puis tout se révèle. Champion 5, bonne place 3, une place d'écart 2, deux places 1 ; vision 1 (un gros coup x4 et un plat du pied x2 au plus par championnat) ; crack 2. Gagne qui remporte le plus de championnats, puis le plus de points ; à part du classement des matchs. Des années passées, on ne garde que le classement.
 35. Années passées (01/01/2027) : pour n'importe quel jeu, on note qui jouait et qui a gagné, même sans le reste du classement ; une place inconnue reste vide, jamais un zéro inventé. C'est l'histoire du groupe : aucun effet sur les points ni sur les titres.
 36. Saisons en cours (01/01/2027) : on lance la saison de n'importe quel jeu (qui joue, fin et rappel si on veut, une seule à la fois) ; elle s'affiche dans « En cours », sur l'accueil et en haut de Jeux, avec les parties, tournois, olympiades, concours et pronos. Son classement final compte comme un match pour un jeu joué ailleurs, sinon il entre seulement au palmarès.
+37. Badges (02/01/2027) : un mur sur le profil, à paliers, calculé depuis ce qui est déjà noté ; aucun effet sur les points.
 
 À intégrer au modèle (phase 1) : table `camps` (rang, score) ; Elo des paires par clé de camp ; règles Elo à écrire pour défi, mêlée à la performance, 3 camps ou plus, ex æquo (départage par date de saisie) ; une performance sans preuve n'est jamais un record ; l'historique des records se calcule depuis les performances avec preuve, sans table de saisie.
 

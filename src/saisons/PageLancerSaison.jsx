@@ -5,6 +5,7 @@ import { modeleDe, surUneSaison } from '../jeux/catalogue.js'
 import { jeuEnBase } from '../jeux/jeuEnBase.js'
 import { enregistrerSaisonJeu, supprimerSaisonJeu } from '../noyau/base-saisons.js'
 import { useAction } from '../noyau/useAction.js'
+import { useOublier, useSaisie } from '../noyau/useSaisie.js'
 import { Btn, Choix, ConfirmDialog, Erreur, Field, PageTitle, Question } from '../ui/atomes.jsx'
 import { Puces } from '../ui/joueur.jsx'
 import { saisonAProposer } from './calcul.js'
@@ -15,11 +16,12 @@ const RAPPELS = [{ id: true, nom: 'Oui' }, { id: false, nom: 'Non' }]
 export function PageLancerSaison({ app, params }) {
   const { groupe, moi, retour, recharger } = app
   const { jeu, saison: avant } = params
-  const [s, setS] = useState(() => (avant ? { nom: avant.nom, fin: avant.fin ?? '', joueurs: avant.joueurs, rappel: avant.rappel }
+  const oublier = useOublier()
+  const [s, setS] = useSaisie('s', () => (avant ? { nom: avant.nom, fin: avant.fin ?? '', joueurs: avant.joueurs, rappel: avant.rappel }
     : { ...saisonAProposer(params.noms, surUneSaison(jeu)), joueurs: joueursActifs(groupe, moi.id).map((j) => j.id), rappel: true }))
   const [ajout, setAjout] = useState(false)
   const [effacer, setEffacer] = useState(false)
-  const { agir, erreur, setErreur, occupe } = useAction(() => { recharger(); retour() })
+  const { agir, erreur, setErreur, occupe } = useAction(() => { oublier(); recharger(); retour() })
   const maj = (champs) => { setErreur(null); setS((x) => ({ ...x, ...champs })) }
 
   async function envoyer() {

@@ -1,6 +1,7 @@
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { ajouterQuestions } from '../noyau/base-concours.js'
 import { useAction } from '../noyau/useAction.js'
+import { useOublier, useSaisie } from '../noyau/useSaisie.js'
 import { Btn, Choix, Erreur, Modal, Question } from '../ui/atomes.jsx'
 import { lireQuestions } from './calcul.js'
 import { ChoixPoints } from './ChoixPoints.jsx'
@@ -17,11 +18,12 @@ const NOMBRES = [1, 3, 5, 10, 15, 20].map((n) => ({ id: n, nom: String(n) }))
 /** Ajouter plusieurs questions d'un coup : on colle sa liste. */
 export function ModaleQuestions({ concours, onFermer, onFini }) {
   const id = useId()
-  const [genre, setGenre] = useState(concours.ecrit ? 'deviner' : 'numeros')
-  const [texte, setTexte] = useState('')
-  const [nombre, setNombre] = useState(5)
-  const [points, setPoints] = useState(concours.ecrit ? 2 : 1)
-  const { agir, erreur, occupe } = useAction(onFini)
+  const oublier = useOublier()
+  const [genre, setGenre] = useSaisie('genre', concours.ecrit ? 'deviner' : 'numeros')
+  const [texte, setTexte] = useSaisie('texte', '')
+  const [nombre, setNombre] = useSaisie('nombre', 5)
+  const [points, setPoints] = useSaisie('points', concours.ecrit ? 2 : 1)
+  const { agir, erreur, occupe } = useAction(() => { oublier(); onFini() })
   const liste = genre === 'numeros' ? Array.from({ length: nombre }, () => ({})) : lireQuestions(texte, genre === 'deviner')
   return (
     <Modal ouvert titre="Ajouter des questions" onFermer={onFermer}>

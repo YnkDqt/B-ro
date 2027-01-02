@@ -7,6 +7,7 @@ import { compteursDe, modeleDe, tousLesJeux } from '../jeux/catalogue.js'
 import { optionsDe } from '../jeux/compteurs.js'
 import { ouvrirPartie } from '../noyau/base-parties.js'
 import { useAction } from '../noyau/useAction.js'
+import { useOublier, useSaisie } from '../noyau/useSaisie.js'
 import { Btn, Choix, Empty, Erreur, PageTitle, Question } from '../ui/atomes.jsx'
 import { Puces } from '../ui/joueur.jsx'
 import { ENJEUX, enjeuDe } from '../paris/enjeux.js'
@@ -25,17 +26,18 @@ export function PageCompter({ app, params }) {
   const { tournoi } = params
   const modele = jeu && modeleDe(jeu)
   const compteurs = compteursDe(modele).filter((c) => !tournoi || (!(c.min > 2) && (c.camps !== 'solo' || params.camps.every((x) => x.length === 1))))
-  const [compteurId, setCompteurId] = useState(((params.camps?.length > 2 && compteurs.find((c) => c.camps !== 'deux')) || compteurs[0]).id)
-  const [choisies, setChoisies] = useState({})
-  const [enEquipes, setEnEquipes] = useState(Boolean(params.camps?.some((c) => c.length > 1)))
-  const [solo, setSolo] = useState(params.camps?.flat() ?? [moi.id])
-  const [duo, setDuo] = useState(params.camps?.length === 2 ? params.camps : [[moi.id], []])
-  const [tirage, setTirage] = useState('choix') // comment les deux équipes se font
+  const oublier = useOublier()
+  const [compteurId, setCompteurId] = useSaisie('compteurId', ((params.camps?.length > 2 && compteurs.find((c) => c.camps !== 'deux')) || compteurs[0]).id)
+  const [choisies, setChoisies] = useSaisie('choisies', {})
+  const [enEquipes, setEnEquipes] = useSaisie('enEquipes', Boolean(params.camps?.some((c) => c.length > 1)))
+  const [solo, setSolo] = useSaisie('solo', params.camps?.flat() ?? [moi.id])
+  const [duo, setDuo] = useSaisie('duo', params.camps?.length === 2 ? params.camps : [[moi.id], []])
+  const [tirage, setTirage] = useSaisie('tirage', 'choix') // comment les deux équipes se font
   const [commence, setCommence] = useState(null)
-  const [parcours, setParcours] = useState({})
-  const [enjeu, setEnjeu] = useState(null)
+  const [parcours, setParcours] = useSaisie('parcours', {})
+  const [enjeu, setEnjeu] = useSaisie('enjeu', null)
   const [ajout, setAjout] = useState(false)
-  const { agir, erreur, setErreur, occupe } = useAction((id) => { recharger(); allerA('partie', { id }) })
+  const { agir, erreur, setErreur, occupe } = useAction((id) => { oublier(); recharger(); allerA('partie', { id }) })
   if (!jeu) return <div className="page"><Empty titre="Ce jeu n’est plus là." action={<Btn onClick={() => allerA('jeux')}>Voir les jeux</Btn>} /></div>
 
   const compteur = compteurs.find((c) => c.id === compteurId)

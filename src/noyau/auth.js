@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { toutOublier } from './brouillon.js'
 import { supabase } from './supabase.js'
 import { normaliserEmail } from './saisie.js'
 
@@ -35,6 +36,7 @@ export async function enregistrerPreferences(changement) {
 }
 
 export function deconnecter() {
+  toutOublier()
   return supabase.auth.signOut()
 }
 

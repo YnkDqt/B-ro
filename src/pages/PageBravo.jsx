@@ -1,16 +1,14 @@
-import { useState } from 'react'
 import { joueurDe } from '../groupes/joueurs.js'
 import { ouvrirPartie } from '../noyau/base-parties.js'
 import { useAction } from '../noyau/useAction.js'
-import { ModalePartager } from '../partage/ModalePartager.jsx'
+import { BoutonPartager } from '../partage/BoutonPartager.jsx'
 import { ApresMatch } from '../resultats/ApresMatch.jsx'
 import { Btn, Erreur } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
 
-/** Plein écran après chaque chose racontée. params : { joueurId, sur, gros, unite, titre, texte, bonus, tenu, notes, mot, vers, versParams, revanche, resultatId, carte }. resultatId : un match ; carte : l'image d'une marque. */
+/** Plein écran après chaque chose racontée. params : { joueurId, sur, gros, unite, titre, texte, bonus, tenu, notes, mot, vers, versParams, revanche, resultatId, parcours, carte }. resultatId : un match, et parcours si c'est une course comptée ; carte : l'image d'une marque ou d'une saison. */
 export function PageBravo({ app, params: p }) {
   const { agir, erreur, occupe } = useAction((id) => { app.recharger(); app.allerA('partie', { id }) })
-  const [partage, setPartage] = useState(false)
   const resultat = p.resultatId && app.donnees.resultats.find((r) => r.id === p.resultatId)
   const rejouer = () => (p.revanche.partie ? agir(ouvrirPartie(app.groupe.id, p.revanche.partie)) : app.allerA(p.revanche.page, p.revanche.params))
   return (
@@ -23,8 +21,8 @@ export function PageBravo({ app, params: p }) {
         {p.tenu && <p><b>Objectif de l’année tenu : {p.tenu}.</b></p>}
         {p.notes?.map((n) => <b key={n}>{n}</b>)}
         <p>{p.texte}</p>
-        {resultat && <ApresMatch resultat={resultat} app={app} variante="encre" />}
-        {p.carte && <Btn variante="encre" onClick={() => setPartage(true)}>Partager en image</Btn>}
+        {resultat && <ApresMatch resultat={resultat} app={app} variante="encre" parcours={p.parcours} />}
+        {p.carte && <BoutonPartager carte={p.carte} variante="encre" />}
       </div>
       <div className="pile">
         <Erreur>{erreur}</Erreur>
@@ -32,7 +30,6 @@ export function PageBravo({ app, params: p }) {
         <Btn variante={p.revanche ? 'lien' : 'encre'} onClick={() => app.allerA(p.vers ?? 'accueil', p.versParams)}>{p.mot ?? 'Retour à l’accueil'}</Btn>
         <Btn variante="lien" onClick={() => app.allerA('ajouter')}>Ajouter autre chose</Btn>
       </div>
-      {partage && <ModalePartager carte={p.carte} onFermer={() => setPartage(false)} />}
     </div>
   )
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { chargerEntrainements, effacerEntrainement, noterEntrainement } from '../noyau/base-entrainement.js'
 import { messageErreur } from '../noyau/erreurs.js'
 import { useAction } from '../noyau/useAction.js'
+import { useOublier, useSaisie } from '../noyau/useSaisie.js'
 import { useEcranAllume } from '../noyau/useEcranAllume.js'
 import { BoutonVoix } from '../parties/BoutonVoix.jsx'
 import { useVoix } from '../parties/useVoix.js'
@@ -15,7 +16,7 @@ import { Saisie } from './Saisies.jsx'
 /** Une séance en cours : la saisie de l'exercice, puis le bilan. */
 function Seance({ genre, app, avant, onFinie, onQuitter }) {
   useEcranAllume()
-  const [coups, setCoups] = useState([])
+  const [coups, setCoups] = useSaisie('coups', [])
   const exercice = EXERCICES[genre]
   const s = derouler(genre, coups)
   const flechettes = exercice.type === 'x01'
@@ -83,15 +84,17 @@ function Exercices({ jeu, app, entrainements, onChoisir, relire }) {
 export function PageEntrainement({ app, params }) {
   const [tour, setTour] = useState(0)
   const [lu, setLu] = useState({ entrainements: [], erreur: null })
-  const [genre, setGenre] = useState(null)
-  const relire = () => { setGenre(null); setTour((t) => t + 1) }
+  const [genre, setGenre] = useSaisie('genre', null)
+  const oublier = useOublier()
+  const arreter = () => { oublier(); setGenre(null) }
+  const relire = () => { arreter(); setTour((t) => t + 1) }
   useEffect(() => {
     let actif = true
     chargerEntrainements().then((r) => { if (actif) setLu(r) })
     return () => { actif = false }
   }, [tour])
 
-  if (genre) return <Seance genre={genre} app={app} avant={lu.entrainements} onFinie={relire} onQuitter={() => setGenre(null)} />
+  if (genre) return <Seance genre={genre} app={app} avant={lu.entrainements} onFinie={relire} onQuitter={arreter} />
   const jeux = jeuxEnSolo(lu.entrainements)
   const choisi = jeux.find((j) => j.cle === params.jeu)
   return (

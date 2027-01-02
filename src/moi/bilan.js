@@ -89,20 +89,31 @@ export function situation(perso, { groupe, historique, moiId, nom }) {
 const plusGrand = (liste, note) => liste.reduce((haut, x) => (note(x) > (haut ? note(haut) : 0) ? x : haut), null)
 
 /**
- * Les matchs confirmés d'une personne. estSoi : joueur → vrai si c'est elle. Gagner : finir premier, même à plusieurs, avec quelqu'un derrière. serie : meilleure suite de victoires.
- * jeu : { nom, nb } le plus joué ; victime et beteNoire : { nom, gagnes, perdus }, une personne étant suivie d'un groupe à l'autre par son compte, sinon par son nom ; les anciens membres sont laissés de côté.
+ * Les matchs d'une personne, du plus ancien au plus récent : [{ r, camps, mien, gagne, rivaux }]. estSoi : joueur → vrai si c'est elle.
+ * gagne : premier, même à plusieurs, avec quelqu'un derrière. rivaux : [{ cle, nom, battu }], ceux classés devant ou derrière elle, suivis d'un groupe à l'autre par leur compte, sinon par leur nom ; les anciens membres sont laissés de côté.
+ */
+export function mesMatchs({ joueurs, resultats, estSoi }) {
+  const parId = new Map(joueurs.map((j) => [j.id, j]))
+  return [...resultats].sort((x, y) => new Date(x.joue_le) - new Date(y.joue_le)).flatMap((r) => {
+    const camps = campsDe(r)
+    const mien = camps.find((c) => c.joueurs.some((id) => parId.has(id) && estSoi(parId.get(id))))
+    if (!mien) return []
+    const rivaux = camps.filter((c) => c !== mien && c.rang !== mien.rang).flatMap((c) => c.joueurs.map((id) => parId.get(id)).filter((j) => j?.user_id || j?.invite)
+      .map((j) => ({ cle: j.user_id ?? cleNom(j.nom), nom: j.nom, battu: mien.rang < c.rang })))
+    return [{ r, camps, mien, gagne: vainqueurs(camps).includes(mien), rivaux }]
+  })
+}
+
+/**
+ * Les matchs confirmés d'une personne. Voir mesMatchs. serie : meilleure suite de victoires.
+ * jeu : { nom, nb } le plus joué ; victime et beteNoire : { nom, gagnes, perdus }.
  */
 export function chiffres({ joueurs, disciplines, resultats, estSoi }) {
-  const parId = new Map(joueurs.map((j) => [j.id, j]))
   const jeux = new Map()
   const rivaux = new Map()
   let [matchs, victoires, serie, suite] = [0, 0, 0, 0]
-  for (const r of [...resultats].sort((x, y) => new Date(x.joue_le) - new Date(y.joue_le))) {
-    const camps = campsDe(r)
-    const mien = camps.find((c) => c.joueurs.some((id) => parId.has(id) && estSoi(parId.get(id))))
-    if (!mien) continue
+  for (const { r, gagne, rivaux: autres } of mesMatchs({ joueurs, resultats, estSoi })) {
     matchs += 1
-    const gagne = vainqueurs(camps).includes(mien)
     victoires += gagne ? 1 : 0
     suite = gagne ? suite + 1 : 0
     serie = Math.max(serie, suite)
@@ -112,14 +123,10 @@ export function chiffres({ joueurs, disciplines, resultats, estSoi }) {
       jeu.nb += 1
       jeux.set(cleNom(nomJeu), jeu)
     }
-    for (const c of camps) {
-      if (c === mien || c.rang === mien.rang) continue
-      for (const j of c.joueurs.map((id) => parId.get(id)).filter((x) => x?.user_id || x?.invite)) {
-        const cle = j.user_id ?? cleNom(j.nom)
-        const rival = rivaux.get(cle) ?? { nom: j.nom, gagnes: 0, perdus: 0 }
-        rival[mien.rang < c.rang ? 'gagnes' : 'perdus'] += 1
-        rivaux.set(cle, rival)
-      }
+    for (const { cle, nom, battu } of autres) {
+      const rival = rivaux.get(cle) ?? { nom, gagnes: 0, perdus: 0 }
+      rival[battu ? 'gagnes' : 'perdus'] += 1
+      rivaux.set(cle, rival)
     }
   }
   const tous = [...rivaux.values()]

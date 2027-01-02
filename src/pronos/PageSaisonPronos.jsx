@@ -3,6 +3,8 @@ import { finirPronos, supprimerPronos } from '../noyau/base-pronos.js'
 import { messageErreur } from '../noyau/erreurs.js'
 import { useAction } from '../noyau/useAction.js'
 import { enumerer, joueurDe, nommer } from '../groupes/joueurs.js'
+import { BoutonPartager } from '../partage/BoutonPartager.jsx'
+import { carteClassement } from '../partage/cartes.js'
 import { Btn, Choix, ConfirmDialog, Empty, Erreur, PageTitle } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
 import { championSeul, pluriel, premiers, rangs } from './calcul.js'
@@ -47,6 +49,10 @@ export function PageSaisonPronos({ app, params }) {
                   <h1>{enumerer(tete.map(nom))}</h1>
                 </div>
               )}
+              {tete.length > 0 && <BoutonPartager carte={carteClassement({
+                sur: 'Pronos foot', titre: `Champion ${s.nom}`, groupe,
+                places: seul ? tete.map((id) => ({ joueurs: [id], rang: 1 })) : rangs(s.classement).map((l) => ({ joueurs: [l.joueur], rang: l.rang, texte: `${pluriel(l.titres, 'championnat')}, ${pluriel(l.points, 'point')}` })),
+              })} />}
               {seul ? <p>{autres.length > 0 && `${enumerer(autres.map(nommer(groupe, moi.id, 'toi')))} jou${autres.length > 1 ? 'aient' : 'ait'} aussi. `}On ne connaît que le champion.</p> : <LignesPronos lignes={rangs(s.classement)} app={app} texte={(l) => (l.titres ? `${pluriel(l.titres, 'championnat')} gagné${l.titres > 1 ? 's' : ''}` : 'Aucun championnat gagné')} />}
               <p className="discret">Gagne qui remporte le plus de championnats, puis le plus de points.{!s.fini_le && manque.length > 0 && ` Il manque le vrai classement : ${enumerer(manque.map((c) => c.nom))}.`}</p>
               {aMoi && s.limite && !s.fini_le && <Btn variante="primaire" disabled={finir.occupe || manque.length > 0} onClick={() => setDemande('finir')}>C’est fini, place au champion</Btn>}

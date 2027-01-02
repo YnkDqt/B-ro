@@ -1,7 +1,7 @@
-import { useState } from 'react'
 import { useMoi } from '../moi/useMoi.js'
 import { creerAnnuel } from '../noyau/base-annee.js'
 import { useAction } from '../noyau/useAction.js'
+import { useOublier, useSaisie } from '../noyau/useSaisie.js'
 import { catalogue, cleRecord } from '../records/catalogue.js'
 import { ChoixActivite } from '../records/ChoixActivite.jsx'
 import { SaisieValeur } from '../records/SaisieValeur.jsx'
@@ -17,14 +17,15 @@ export function PageFixer({ app, params }) {
   const { groupe, userId, donnees, retour, recharger } = app
   const { annee } = params
   const { persos } = useMoi(app)
-  const [genre, setGenre] = useState('marque')
-  const [cle, setCle] = useState(params.cle ?? '')
-  const [champs, setChamps] = useState({})
-  const [nom, setNom] = useState('')
-  const [total, setTotal] = useState('')
-  const [suffixe, setSuffixe] = useState('')
-  const [partage, setPartage] = useState(true)
-  const { agir, erreur, setErreur, occupe } = useAction(() => { recharger(); retour() })
+  const oublier = useOublier()
+  const [genre, setGenre] = useSaisie('genre', 'marque')
+  const [cle, setCle] = useSaisie('cle', params.cle ?? '')
+  const [champs, setChamps] = useSaisie('champs', {})
+  const [nom, setNom] = useSaisie('nom', '')
+  const [total, setTotal] = useSaisie('total', '')
+  const [suffixe, setSuffixe] = useSaisie('suffixe', '')
+  const [partage, setPartage] = useSaisie('partage', true)
+  const { agir, erreur, setErreur, occupe } = useAction(() => { oublier(); recharger(); retour() })
   const avec = (changer) => (v) => { setErreur(null); changer(v) }
 
   // Records du groupe et idées, puis mes records d'ailleurs.

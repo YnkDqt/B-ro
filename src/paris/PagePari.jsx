@@ -3,6 +3,7 @@ import { enumerer, joueurDe, joueursActifs } from '../groupes/joueurs.js'
 import { creerPari } from '../noyau/base-paris.js'
 import { messageErreur } from '../noyau/erreurs.js'
 import { erreurJour, jourLocal } from '../noyau/temps.js'
+import { useOublier, useSaisie } from '../noyau/useSaisie.js'
 import { Btn, Choix, Erreur, Field, PageTitle, Question } from '../ui/atomes.jsx'
 import { Puces } from '../ui/joueur.jsx'
 import { echeance, FINS_PARI, finChoisie, nettoyerOptions, phraseLongue } from './regles.js'
@@ -12,16 +13,17 @@ const TOUS = { id: 'tous', nom: 'Tout le groupe' }
 /** « On parie » : oui ou non par défaut, ou de 2 à 6 réponses au choix ; avec tout le groupe, ou seulement quelques personnes. */
 export function PagePari({ app }) {
   const { groupe, moi, allerA, retour, recharger } = app
-  const [question, setQuestion] = useState('')
-  const [options, setOptions] = useState(['Oui', 'Non'])
-  const [libre, setLibre] = useState(false)
-  const [choix, setChoix] = useState(0)
-  const [avec, setAvec] = useState([])
-  const [dits, setDits] = useState({})
-  const [delai, setDelai] = useState('semaine')
-  const [jour, setJour] = useState('')
-  const [debut, setDebut] = useState(null)
-  const [gage, setGage] = useState('')
+  const oublier = useOublier()
+  const [question, setQuestion] = useSaisie('question', '')
+  const [options, setOptions] = useSaisie('options', ['Oui', 'Non'])
+  const [libre, setLibre] = useSaisie('libre', false)
+  const [choix, setChoix] = useSaisie('choix', 0)
+  const [avec, setAvec] = useSaisie('avec', [])
+  const [dits, setDits] = useSaisie('dits', {})
+  const [delai, setDelai] = useSaisie('delai', 'semaine')
+  const [jour, setJour] = useSaisie('jour', '')
+  const [debut, setDebut] = useSaisie('debut', null)
+  const [gage, setGage] = useSaisie('gage', '')
   const [erreur, setErreur] = useState(null)
   const [occupe, setOccupe] = useState(false)
 
@@ -52,6 +54,7 @@ export function PagePari({ app }) {
       mises: Object.fromEntries([[moi.id, numero(choix)], ...sansCompte.map((j) => [j.id, numero(ditDe(j.id))])]),
     })
     if (err) { setOccupe(false); return setErreur(messageErreur(err)) }
+    oublier()
     recharger()
     allerA('bravo', {
       joueurId: moi.id, sur: 'Pari lancé', gros: mien, titre: 'Tu t’es mouillé.',

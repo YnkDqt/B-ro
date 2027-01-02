@@ -6,6 +6,7 @@ import { jeuxAnimables, modeleDe, tousLesJeux } from '../jeux/catalogue.js'
 import { jeuEnBase } from '../jeux/jeuEnBase.js'
 import { enregistrerConcours } from '../noyau/base-concours.js'
 import { useAction } from '../noyau/useAction.js'
+import { useOublier, useSaisie } from '../noyau/useSaisie.js'
 import { campsPrevus, sansAnimateur } from '../olympiades/camps.js'
 import { Btn, Choix, Erreur, Field, PageTitle, Question, Tuile } from '../ui/atomes.jsx'
 import { Puces } from '../ui/joueur.jsx'
@@ -27,7 +28,8 @@ export function PageAnimer({ app, params }) {
   const epreuve = olympiade?.epreuves.find((e) => e.id === params.epreuve)
   const jeux = tousLesJeux(groupe.disciplines, donnees.resultats)
   const animables = jeuxAnimables(jeux)
-  const [s, setS] = useState(() => {
+  const oublier = useOublier()
+  const [s, setS] = useSaisie('s', () => {
     if (avant) return { nom: avant.nom, ecrit: avant.ecrit, compte: true, jeu: null, participants: avant.camps.flatMap((c) => c.joueurs), equipes: avant.camps.some((c) => c.nom || c.joueurs.length > 1) ? avant.camps.map(camp) : [] }
     const jeu = jeux.find((j) => j.id === (epreuve?.discipline_id ?? params.jeu)) ?? null
     const sans = olympiade && sansAnimateur(olympiade, { animateur: moi.id })
@@ -38,7 +40,7 @@ export function PageAnimer({ app, params }) {
     }
   })
   const [ajout, setAjout] = useState(false)
-  const { agir, erreur, setErreur, occupe } = useAction((id) => { recharger(); if (avant) retour(); else allerA('concours', { id }) })
+  const { agir, erreur, setErreur, occupe } = useAction((id) => { oublier(); recharger(); if (avant) retour(); else allerA('concours', { id }) })
   const maj = (champs) => { setErreur(null); setS((x) => ({ ...x, ...champs })) }
   const actifs = joueursActifs(groupe, moi.id).filter((j) => j.id !== moi.id)
   const joueurs = [...actifs, ...s.participants.filter((id) => !actifs.some((j) => j.id === id)).map((id) => joueurDe(groupe, id)).filter(Boolean)]

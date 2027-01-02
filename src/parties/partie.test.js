@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { enAvance, enPause, erreurDepart, nomsCamps, pointsAffiches } from './partie.js'
+import { aRenvoyer, enAvance, enPause, erreurDepart, nomsCamps, pointsAffiches } from './partie.js'
 
 describe('partie', () => {
   it('affiche ce qui compte pour chaque jeu', () => {
@@ -28,4 +28,15 @@ it('met en pause une partie laissée une demi-heure, ou avec un mot dessus', () 
   const le = new Date('2027-01-01T12:00:00Z')
   const p = (maj_le, notes_partie = []) => enPause({ maj_le, notes_partie, etat: { moteur: 'x01' } }, le)
   expect([p('2027-01-01T11:50:00Z'), p('2027-01-01T11:20:00Z'), p('2027-01-01T11:59:00Z', [{ id: 'n' }])]).toEqual([false, true, true])
+})
+
+it('renvoie les coups gardés sur le téléphone, sauf si la partie a continué ailleurs', () => {
+  const gardee = { version: 2, etat: { coups: [1, 2, 3] } }
+  const base = (version, coups, statut = 'en_cours') => ({ version, statut, etat: { coups } })
+  expect(aRenvoyer(gardee, base(2, [1, 2]))).toBe(true)
+  expect(aRenvoyer(gardee, base(2, [1, 2, 3, 4]))).toBe(true) // j'avais annulé un coup
+  expect(aRenvoyer(gardee, base(3, [1, 2, 3]))).toBe(true) // la réponse s'était perdue
+  expect(aRenvoyer(gardee, base(3, [1, 2, 9]))).toBe(false)
+  expect(aRenvoyer(gardee, base(2, [1, 2], 'finie'))).toBe(false)
+  expect(aRenvoyer(null, base(2, []))).toBe(false)
 })
