@@ -91,6 +91,7 @@ Pas de connecteur MCP ni d'IA en V1.
 35. Années passées (01/01/2027) : pour n'importe quel jeu, on note qui jouait et qui a gagné, même sans le reste du classement ; une place inconnue reste vide, jamais un zéro inventé. C'est l'histoire du groupe : aucun effet sur les points ni sur les titres.
 36. Saisons en cours (01/01/2027) : on lance la saison de n'importe quel jeu (qui joue, fin et rappel si on veut, une seule à la fois) ; elle s'affiche dans « En cours », sur l'accueil et en haut de Jeux, avec les parties, tournois, olympiades, concours et pronos. Son classement final compte comme un match pour un jeu joué ailleurs, sinon il entre seulement au palmarès.
 37. Badges (02/01/2027) : un mur sur le profil, à paliers, calculé depuis ce qui est déjà noté ; aucun effet sur les points.
+38. Chambrage (02/01/2027) : on écrit ce qu'on veut sur un match ou une marque, 5 mots par jour au même endroit, lisible du groupe seul, effaçable par la personne visée. Qui perd un record ou un titre est prévenu, avec « Revanche ».
 
 À intégrer au modèle (phase 1) : table `camps` (rang, score) ; Elo des paires par clé de camp ; règles Elo à écrire pour défi, mêlée à la performance, 3 camps ou plus, ex æquo (départage par date de saisie) ; une performance sans preuve n'est jamais un record ; l'historique des records se calcule depuis les performances avec preuve, sans table de saisie.
 

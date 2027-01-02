@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
 
     // Réserve la file (envoyee_le) pour qu'un appel simultané n'envoie pas deux fois.
     const { data: file, error } = await db.from('notifications').update({ envoyee_le: new Date().toISOString() })
-      .is('envoyee_le', null).select('id, user_id, titre, texte')
+      .is('envoyee_le', null).select('id, user_id, titre, texte, lien')
     if (error) throw new Error(`file_illisible (${error.message})`)
 
     let envoyees = 0
@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
       for (const a of (abonnements ?? []).filter((x) => x.user_id === n.user_id)) {
         try {
           await serveur.subscribe({ endpoint: a.endpoint, keys: { p256dh: a.p256dh, auth: a.auth } })
-            .pushTextMessage(JSON.stringify({ titre: n.titre, texte: n.texte }), { ttl: 86400 })
+            .pushTextMessage(JSON.stringify({ titre: n.titre, texte: n.texte, lien: n.lien }), { ttl: 86400 })
           envoyees += 1
         } catch (e) {
           echecs += 1

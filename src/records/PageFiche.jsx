@@ -15,12 +15,12 @@ import { ReglerRecord } from './ReglerRecord.jsx'
 import { Valeur } from './Valeur.jsx'
 import { afficherValeur, detailTrail } from './valeurs.js'
 
-/** Un record : qui le tient, qui l'avait avant, les autres essais, les objectifs. params.id : la discipline. */
+/** Un record : qui le tient, qui l'avait avant, les autres essais, les objectifs. params.id : la discipline ; params.revanche : s'ouvre sur « Je vais le battre ». */
 export function PageFiche({ app, params }) {
   const { groupe, moi, donnees, allerA } = app
   const [ouverte, setOuverte] = useState(null)
   const [regler, setRegler] = useState(false)
-  const [annoncer, setAnnoncer] = useState(false)
+  const [annoncer, setAnnoncer] = useState(Boolean(params.revanche))
   const { persos } = useMoi(app)
   const record = groupe.disciplines.find((d) => d.id === params.id)
   if (!record) return <div className="page"><Empty titre="Ce record n’est plus là." action={<Btn onClick={() => allerA('records')}>Voir le mur</Btn>} /></div>
@@ -72,7 +72,7 @@ export function PageFiche({ app, params }) {
         <Btn variante="lien" onClick={() => setRegler(true)}>Changer la catégorie ou retirer du mur</Btn>
       </div>
       {ouverte && <DetailPerf perf={ouverte} app={app} onFermer={() => setOuverte(null)} />}
-      {annoncer && <ModaleAnnoncer record={record} actuel={actuel} app={app} onFermer={() => setAnnoncer(false)} />}
+      {annoncer && peutAnnoncer && <ModaleAnnoncer record={record} actuel={actuel} app={app} onFermer={() => setAnnoncer(false)} />}
       {regler && <ReglerRecord record={record} app={app} onFermer={() => setRegler(false)} onRetire={() => app.allerA('records')} />}
     </>
   )

@@ -51,3 +51,16 @@ describe('journal', () => {
     expect(r.map((e) => [e.cle, e.groupe, e.app])).toEqual([['g-annuel-1', 'Vacances', undefined], ['h-membre-u', 'Bureau', 'B'], ['g-membre-u', 'Vacances', undefined]])
   })
 })
+
+describe('mots sur un match ou une marque', () => {
+  it('mènent à ce dont ils parlent', () => {
+    const groupe = { id: 'g', disciplines: [{ id: 'd', nom: 'Babyfoot' }], membres: [], joueurs: [{ id: 'a', user_id: 'ua', nom: 'Ana' }, { id: 'b', user_id: 'ub', nom: 'Bob' }] }
+    const camp = (rang, j) => ({ numero: rang, rang, score: null, camp_joueurs: [{ joueur_id: j }] })
+    const vides = Object.fromEntries(['performances', 'historique', 'atteints', 'tournois', 'olympiades', 'concours', 'pronos', 'saisons', 'annonces', 'annuels', 'defis', 'paris', 'objectifs'].map((c) => [c, []]))
+    const donnees = { ...vides, soiree: null, resultats: [{ id: 'r', discipline_id: 'd', statut: 'confirme', joue_le: '2027-01-01T10:00:00Z', camps: [camp(1, 'a'), camp(2, 'b')] }],
+      mots: [{ id: 'm', resultat_id: 'r', auteur: 'ub', texte: 'Chance.', cree_le: '2027-01-01T11:00:00Z' }, { id: 'n', resultat_id: 'parti', auteur: 'ub', texte: 'Rien.', cree_le: '2027-01-01T11:00:00Z' }] }
+    const e = evenements({ groupe, donnees, moiId: 'a' })
+    expect(e.map((x) => x.id)).toEqual(['mot-m', 'r'])
+    expect(e[0]).toMatchObject({ titre: 'Bob chambre', texte: '«\u00a0Chance.\u00a0» (Babyfoot)', voir: { genre: 'match', id: 'r' } })
+  })
+})

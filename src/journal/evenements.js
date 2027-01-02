@@ -54,7 +54,7 @@ export function titreMatch(resultat, avant, nom, temps = false) {
   return `Un de plus pour ${gagnants}`
 }
 
-/** Événements du groupe, du plus récent au plus ancien : { id, genre, date, titre, element ou texte, mots, joueurId, vers }. mots : jeu et vrais noms, pour la recherche. */
+/** Événements du groupe, du plus récent au plus ancien : { id, genre, date, titre, element ou texte, mots, joueurId, vers, voir }. voir : { genre, id } du match ou de la marque à ouvrir. mots : jeu et vrais noms, pour la recherche. */
 export function evenements({ groupe, donnees, moiId }) {
   const nom = nommer(groupe, moiId)
   const joueurDuUser = (uid) => groupe.joueurs.find((j) => j.user_id === uid)?.id
@@ -125,7 +125,12 @@ export function evenements({ groupe, donnees, moiId }) {
       id: p.id, genre: 'defi', date: p.cree_le, titre: p.question, joueurId: joueurDuUser(p.cree_par), vers: ['paris'],
       texte: `${p.entre ? `${majuscule(enumerer(p.entre.map(nom)))}. ` : ''}${p.statut === 'resolu' ? `Pari terminé : ${p.options[p.gagnante - 1]}.` : p.verdict_le > p.ferme_le ? `Verdict le ${dateCourte(p.verdict_le)}.` : 'Les paris sont ouverts.'}`,
     })),
-    ...donnees.mots.map((m) => {
+    ...donnees.mots.filter((m) => !m.objectif_id).map((m) => {
+      const [genre, sujet] = m.resultat_id ? ['match', donnees.resultats.find((r) => r.id === m.resultat_id)] : ['marque', donnees.performances.find((p) => p.id === m.performance_id)]
+      const auteur = joueurDuUser(m.auteur)
+      return sujet && auteur && { id: `mot-${m.id}`, genre, date: m.cree_le, joueurId: auteur, mots: mots(sujet.discipline_id, [auteur]), titre: auteur === moiId ? 'Tu chambres' : `${nom(auteur)} chambre`, texte: `«\u00a0${m.texte}\u00a0» (${discipline(sujet.discipline_id)?.nom ?? 'match'})`, voir: { genre, id: sujet.id } }
+    }),
+    ...donnees.mots.filter((m) => m.objectif_id).map((m) => {
       const o = donnees.annuels.find((x) => x.id === m.objectif_id)
       const [auteur, cible] = [joueurDuUser(m.auteur), o && joueurDuUser(o.user_id)]
       return cible && { id: `mot-${m.id}`, genre: 'annuel', date: m.cree_le, joueurId: auteur, titre: `Un mot de ${nom(auteur)} pour ${nom(cible)}`, texte: `« ${m.texte} » (${o.nom})`, vers: ['annee', { annee: o.annee }] }

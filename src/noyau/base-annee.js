@@ -7,7 +7,7 @@ export async function chargerAnnuels(groupeId) {
     supabase.from('v_objectifs_perso')
     .select('id, user_id, annee, genre, nom, cible, unite, sens, suffixe, cree_le, depart, actuel, atteint_le, groupes').order('cree_le'),
     supabase.from('objectifs_perso_avancees').select('objectif_id, le').order('le', { ascending: false }).limit(200),
-    supabase.from('mots').select('id, objectif_id, auteur, texte, cree_le').eq('groupe_id', groupeId).order('cree_le', { ascending: false }).limit(100),
+    supabase.from('mots').select('id, objectif_id, resultat_id, performance_id, auteur, texte, cree_le').eq('groupe_id', groupeId).order('cree_le', { ascending: false }).limit(300),
   ])
   return { annuels: annuels.data ?? [], avancees: avancees.data ?? [], mots: mots.data ?? [], erreur: annuels.error ?? avancees.error ?? mots.error }
 }
@@ -27,4 +27,6 @@ export const avancerAnnuel = (id, quantite) => rpc('avancer_objectif_perso', { p
 export const annulerAvancee = (id) => rpc('annuler_avancee', { p_objectif: id })
 export const supprimerAnnuel = (id) => rpc('supprimer_objectif_perso', { p_objectif: id })
 export const ecrireMot = (id, groupeId, texte) => rpc('ecrire_mot', { p_objectif: id, p_groupe: groupeId, p_texte: texte })
+/** genre : 'match' ou 'marque'. */
+export const chambrer = (genre, id, texte) => rpc('chambrer', { p_genre: genre, p_id: id, p_texte: texte })
 export const effacerMot = (id) => rpc('effacer_mot', { p_mot: id })
