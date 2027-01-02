@@ -1,35 +1,32 @@
 import { useState } from 'react'
-import { Btn, Modal } from '../ui/atomes.jsx'
+import { Btn } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
+import { DetailBadge } from './DetailBadge.jsx'
+import { Paliers } from './Paliers.jsx'
 
-const Paliers = ({ niveau, sur }) => (
-  <span className="badge__paliers" role="img" aria-label={`Palier ${niveau} sur ${sur}`}>{Array.from({ length: sur }, (_, i) => <span key={i} className={i < niveau ? 'badge__palier badge__palier--fait' : 'badge__palier'} />)}</span>
-)
-
-/** Le mur des badges, à la couleur de la personne. badges : murBadges() ; seulement les gagnés pour un pote (sien). Toucher un badge dit comment il se gagne. */
-export function MurBadges({ badges, joueur, sien = false }) {
+/** Le mur des badges, à la couleur de la personne : les gagnés d'abord, les autres sur demande (jamais pour un pote, sien). badges : murBadges(). Toucher un badge dit pourquoi il est là, ou comment le gagner. */
+export function MurBadges({ app, badges, joueur, sien = false }) {
   const [ouvert, setOuvert] = useState(null)
+  const [reste, setReste] = useState(false)
   const gagnes = badges.filter((b) => b.niveau > 0)
-  const liste = sien ? gagnes : badges
-  if (!liste.length) return <p className="discret">Aucun badge pour l’instant.</p>
+  const autres = sien ? [] : badges.filter((b) => b.niveau === 0)
+  const grille = (liste) => (
+    <div className="badges" style={styleJoueur(joueur)}>
+      {liste.map((b) => (
+        <button key={b.id} type="button" className={`badge${b.niveau ? ' badge--gagne' : ''}`} onClick={() => setOuvert(b)}>
+          <b>{b.nom}</b>
+          <Paliers niveau={b.niveau} sur={b.sur} />
+        </button>
+      ))}
+    </div>
+  )
   return (
     <>
-      <p className="discret">{gagnes.length} sur {badges.length}. Chaque barre est un palier{sien ? '.' : ', touche un badge pour voir le suivant.'}</p>
-      <div className="badges" style={styleJoueur(joueur)}>
-        {liste.map((b) => (
-          <button key={b.id} type="button" className={`badge${b.niveau ? ' badge--gagne' : ''}`} onClick={() => setOuvert(b)}>
-            <b>{b.nom}</b>
-            <Paliers niveau={b.niveau} sur={b.sur} />
-          </button>
-        ))}
-      </div>
-      {ouvert && (
-        <Modal ouvert titre={ouvert.nom} onFermer={() => setOuvert(null)}>
-          <p className="fort">{ouvert.texte}.</p>
-          <p className="discret">{ouvert.suite ? `${ouvert.niveau ? 'Prochain palier' : 'Pour le gagner'} : ${ouvert.suite}.` : 'Dernier palier atteint. Respect.'}</p>
-          <Btn onClick={() => setOuvert(null)}>Fermer</Btn>
-        </Modal>
-      )}
+      <p className="discret">{gagnes.length ? `${gagnes.length} sur ${badges.length}. Touche un badge pour voir d’où il vient.` : 'Aucun badge pour l’instant.'}</p>
+      {gagnes.length > 0 && grille(gagnes)}
+      {autres.length > 0 && <Btn aria-expanded={reste} onClick={() => setReste(!reste)}>{reste ? 'Cacher ceux qui manquent' : autres.length > 1 ? `Encore ${autres.length} badges à décrocher` : 'Encore 1 badge à décrocher'}</Btn>}
+      {reste && grille(autres)}
+      {ouvert && <DetailBadge badge={ouvert} app={app} onFermer={() => setOuvert(null)} />}
     </>
   )
 }

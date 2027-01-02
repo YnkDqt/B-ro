@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Annuels } from '../annee/Annuels.jsx'
 import { anneeActive, miens } from '../annee/regles.js'
-import { murBadges, valeurs } from '../badges/badges.js'
+import { murBadges } from '../badges/badges.js'
 import { gagnesDansGroupe } from '../badges/gagnes.js'
 import { MurBadges } from '../badges/MurBadges.jsx'
+import { preuves } from '../badges/preuves.js'
 import { nommer } from '../groupes/joueurs.js'
 import { messageErreur } from '../noyau/erreurs.js'
 import { dateCourte } from '../noyau/temps.js'
@@ -24,7 +25,7 @@ import { useMoi } from './useMoi.js'
 export function PageMoi({ app }) {
   const { groupe, groupes, moi, userId, donnees, allerA } = app
   const { pret, source, persos, bilan, histo, erreur } = useMoi(app)
-  const badges = useMemo(() => source && murBadges(valeurs({ ...source, persos, histo, groupe: gagnesDansGroupe({ groupe, donnees, joueurId: moi.id }) })), [source, persos, histo, groupe, donnees, moi.id])
+  const badges = useMemo(() => source && murBadges(preuves({ ...source, persos, histo, groupe: gagnesDansGroupe({ groupe, donnees, joueurId: moi.id }) })), [source, persos, histo, groupe, donnees, moi.id])
   const [ouvert, setOuvert] = useState(null)
   const [apport, setApport] = useState(false)
   const nom = nommer(groupe, moi.id)
@@ -73,7 +74,7 @@ export function PageMoi({ app }) {
             <Btn onClick={() => allerA('annee', { annee })}>Voir ceux de la bande</Btn>
 
             <h2>Tes badges</h2>
-            <MurBadges badges={badges} joueur={moi} />
+            <MurBadges app={app} badges={badges} joueur={moi} />
 
             <h2>Tes chiffres</h2>
             <Chiffres bilan={bilan} />

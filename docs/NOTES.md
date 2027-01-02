@@ -38,13 +38,13 @@ _Mis à jour : 02/01/2027, revue globale, lots A, B et C (SQL 21), solo et paris
 - **Revenir où on était (01/01/2027)**, sans SQL : `pages/memoire.js`. Fermée par le téléphone, l'app rouvre la dernière page pendant une heure.
 - **Saisie gardée (02/01/2027)**, sans SQL : `noyau/brouillon.js`. Ce qui est tapé dans un formulaire revient après une app fermée ou une coupure (24 h, sur ce téléphone), sauf la photo ; les points d'une partie aussi. L'app elle-même ne s'ouvre pas sans réseau.
 - **Course vers records (02/01/2027)**, sans SQL : après une course, un bouton met son temps dans ses records, déjà rempli.
-- **Images et badges (02/01/2027)**, sans SQL : image à partager aussi en fin de saison, d'olympiade, de pronos, pour une année passée et le bilan ; `src/badges`, 17 badges à paliers calculés depuis les données, sur « Moi » et chez un pote.
+- **Images et badges (02/01/2027)**, sans SQL : image à partager aussi en fin de saison, d'olympiade, de pronos, pour une année passée et le bilan ; `src/badges`, 17 badges à paliers calculés depuis les données, sur « Moi » et chez un pote ; ceux qui manquent sont repliés, et chaque badge dit ce qui l'a fait gagner.
 - **Chambrage et revanche (02/01/2027)**, SQL 32 : qui perd un record ou un titre de champion reçoit une notification avec « Revanche » (`push_record_perdu`, `push_titre_perdu`) ; une notification peut mener à une page (`notifications.lien`, `pages/lien.js`) ; « Chambrer » sur un match ou une marque (`mots`, 5 par jour au même endroit, effaçable par l'auteur, la personne visée et qui a créé le groupe), visible dans le journal.
 - SQL 01 à 32 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
 - Vercel : https://b-ro-psi.vercel.app (`dev` = production tant que `main` n'existe pas).
 
 ## En attente côté Ynk
-- SQL 01 à 31 collés. SQL 32, 99 et la nouvelle version de la fonction `notifier` : à coller avant la mise en ligne du chambrage. Pronos 26/27 repris par un fichier SQL privé, hors dépôt.
+- SQL 01 à 32 et 99 collés, « tout est vert », fonction `notifier` à jour, tout est en ligne. Pronos 26/27 repris par un fichier SQL privé, hors dépôt.
 - À essayer en vrai : l'envoi de l'image sur WhatsApp depuis un téléphone, la photo prise avec l'appareil, et le bouton « Revanche » d'une notification.
 
 ## Points d'attention

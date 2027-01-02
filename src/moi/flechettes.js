@@ -15,12 +15,13 @@ function miens(partie, ids) {
   }).filter((t) => t.fleches > 0)
 }
 
+const nb180 = (tours) => tours.filter((t) => t.points === 180).length
 const somme = (liste, champ) => liste.reduce((s, x) => s + x[champ], 0)
 
 /**
  * parties : [{ resultat_id, etat }] ; resultats : les matchs confirmés, seuls à compter ; ids : les identifiants de joueur de la personne (un par groupe).
  * { nb, moyenne, meilleur, cents, max, sortie, matchs } ou null. moyenne : points par tour de 3 fléchettes ; cents : tours à 100 et plus ; max : les 180 ; sortie : plus haute fin, ou null ;
- * matchs : [{ id, le, nom (« 501 »), moyenne, meilleur }], du plus ancien au plus récent.
+ * matchs : [{ id, le, nom (« 501 »), moyenne, meilleur, max }], du plus ancien au plus récent.
  */
 export function historiqueFlechettes({ parties, resultats, ids }) {
   const dates = new Map(resultats.map((r) => [r.id, r.joue_le]))
@@ -34,8 +35,8 @@ export function historiqueFlechettes({ parties, resultats, ids }) {
   const sorties = tours.filter((t) => t.fin).map((t) => t.points)
   return {
     nb: lus.length, ...chiffres(tours),
-    cents: tours.filter((t) => t.points >= 100).length, max: tours.filter((t) => t.points === 180).length,
+    cents: tours.filter((t) => t.points >= 100).length, max: nb180(tours),
     sortie: sorties.length ? Math.max(...sorties) : null,
-    matchs: lus.map(({ tours: t, ...m }) => ({ ...m, ...chiffres(t) })),
+    matchs: lus.map(({ tours: t, ...m }) => ({ ...m, ...chiffres(t), max: nb180(t) })),
   }
 }
