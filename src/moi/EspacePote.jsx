@@ -34,8 +34,8 @@ export function EspacePote({ pote, app }) {
     const source = { joueurs: groupe.joueurs, disciplines: groupe.disciplines, resultats: lu.resultats, estSoi: (j) => j.id === pote.id }
     const siens = recordsPerso({ disciplines: groupe.disciplines, performances: lu.performances.filter((p) => p.statut !== 'conteste'), userId: pote.user_id })
     const flechettes = historiqueFlechettes({ ...lu, ids: new Set([pote.id]) })
-    return { bilan: chiffres(source), persos: siens, histo: flechettes, badges: murBadges(preuves({ ...source, persos: siens, histo: flechettes, gestes: lu.gestes, groupe: gagnesDansGroupe({ groupe, donnees, joueurId: pote.id }) })) }
-  }, [lu, groupe, donnees, pote])
+    return { bilan: chiffres(source), persos: siens, histo: flechettes, badges: murBadges(preuves({ ...source, persos: siens, histo: flechettes, gestes: lu.gestes, groupe: gagnesDansGroupe({ groupe, donnees, joueurId: pote.id, userId: app.userId }) })) }
+  }, [lu, groupe, donnees, pote, app.userId])
   if (lu?.erreur) return <Erreur>{messageErreur(lu.erreur)}</Erreur>
   if (!bilan) return null
   const communs = coteACote(miens, persos)

@@ -32,6 +32,10 @@ export const BADGES = [
   { id: 'fidele', nom: 'Fidèle', paliers: [4, 10, 26, 52], quoi: ['semaine de suite avec un match', 'semaines de suite avec un match'], recap: 'Le premier match de chaque semaine' },
   { id: 'marathonien', nom: 'Marathonien', paliers: [42, 150, 500, 1000], quoi: ['km couru', 'km courus'] },
   { id: 'maitre', nom: 'Maître du jeu', paliers: [1, 3, 8, 20], quoi: ['concours animé', 'concours animés'] },
+  { id: 'mission', nom: 'Mission accomplie', paliers: [1, 5, 15, 30], quoi: ['objectif de l’année réussi', 'objectifs de l’année réussis'] },
+  { id: 'carton', nom: 'Carton plein', paliers: [1, 2, 3, 5], quoi: ['année avec tous ses objectifs réussis, trois au moins', 'années avec tous leurs objectifs réussis, trois au moins'] },
+  { id: 'patron', nom: 'Patron', paliers: [1, 3, 8, 15], quoi: ['record tenu en ce moment dans ce groupe', 'records tenus en ce moment dans ce groupe'] },
+  { id: 'tournoi', nom: 'Vainqueur de tournoi', paliers: [1, 3, 8, 20], quoi: ['tournoi gagné', 'tournois gagnés'] },
 ]
 
 /** Le mur : [{ id, nom, niveau, sur, rang, texte, suite, etapes, recap, liste }], les plus avancés d'abord. preuves : preuves(). niveau 0 : pas encore gagné ; rang : « Or ». suite : ce qu'il faut pour le niveau d'après, ou null au dernier.

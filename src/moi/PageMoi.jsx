@@ -25,7 +25,7 @@ import { useMoi } from './useMoi.js'
 export function PageMoi({ app }) {
   const { groupe, groupes, moi, userId, donnees, allerA } = app
   const { pret, source, persos, bilan, histo, erreur } = useMoi(app)
-  const badges = useMemo(() => source && murBadges(preuves({ ...source, persos, histo, groupe: gagnesDansGroupe({ groupe, donnees, joueurId: moi.id }) })), [source, persos, histo, groupe, donnees, moi.id])
+  const badges = useMemo(() => source && murBadges(preuves({ ...source, persos, histo, groupe: gagnesDansGroupe({ groupe, donnees, joueurId: moi.id, userId }) })), [source, persos, histo, groupe, donnees, moi.id, userId])
   const [ouvert, setOuvert] = useState(null)
   const [apport, setApport] = useState(false)
   const nom = nommer(groupe, moi.id)
