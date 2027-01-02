@@ -2,14 +2,17 @@
 import { enumerer } from '../groupes/joueurs.js'
 import { enTemps } from '../jeux/catalogue.js'
 import { mesMatchs } from '../moi/bilan.js'
-import { jourLocal } from '../noyau/temps.js'
-import { cleNom } from '../records/catalogue.js'
+import { dateCourte, jourLocal, semaineDe } from '../noyau/temps.js'
+import { cleNom, distanceDe } from '../records/catalogue.js'
 import { afficherValeur } from '../records/valeurs.js'
 import { texteScore } from '../resultats/phrases.js'
 import { texteRang } from '../resultats/places.js'
+import { titresPris } from '../titres/titres.js'
 
 const HEURE_FIN_NUIT = 5
 const FOULE = 4
+const SERIE_NOIRE = 5
+const SCORE_FANNY = 5 // en dessous, finir à zéro n'a rien d'une fanny (1 à 0 aux fléchettes)
 
 const parDate = (a, b) => new Date(a.le) - new Date(b.le)
 
@@ -42,6 +45,31 @@ function plusGros(paires) {
   return gros
 }
 
+/** La plus longue suite de semaines avec un match : le premier de chacune. */
+function semaines(matchs) {
+  let [suite, belle, jalons, derniere] = [[], [], [], null]
+  for (const { item } of matchs) {
+    const s = semaineDe(new Date(item.le))
+    if (s === derniere) continue
+    suite = s - 1 === derniere ? [...suite, item] : [item]
+    derniere = s
+    if (suite.length > belle.length) { belle = suite; jalons = [...jalons, { n: suite.length, le: item.le }] }
+  }
+  return { nb: belle.length, liste: belle, jalons }
+}
+
+/** Les deux scores d'une victoire à deux camps, [le mien, l'autre] ; null s'ils manquent ou si ce sont des temps. */
+function scoresGagnes({ camps, mien, gagne, jeu }) {
+  const autre = camps.find((c) => c !== mien)
+  return gagne && camps.length === 2 && !enTemps(jeu) && mien.score != null && autre.score != null ? [Number(mien.score), Number(autre.score)] : null
+}
+
+/** Les km d'une marque de course à pied, sinon 0. */
+function kmCourus(p, record) {
+  if (!/^course/.test(cleNom(record.categorie)) && !/\b(trail|marathon|footing|running)\b/.test(cleNom(record.nom))) return 0
+  return Number(p.distance_km ?? distanceDe(record.nom) ?? 0)
+}
+
 /** « Gagné 10 à 7 contre Momo », « 3e sur 5 ». */
 function raconter({ camps, mien, gagne }, nom, temps) {
   if (camps.length > 2) return `${texteRang(mien.rang, camps.filter((c) => c.rang === mien.rang).length > 1)} sur ${camps.length}`
@@ -55,9 +83,9 @@ function raconter({ camps, mien, gagne }, nom, temps) {
 /**
  * { [badge]: { nb, liste, jalons, avec } }. nb : ce que le badge compte ; liste : [{ cle, le, titre, texte, n, match ou vers, groupeId }], de la plus ancienne à la plus récente ; jalons : [{ n, le }] ; avec : la personne visée, s'il y en a une.
  * joueurs, disciplines, resultats, estSoi : comme pour chiffres() (moi/bilan.js) ; persos : recordsPerso() ; histo : historiqueFlechettes() ou null ;
- * groupe : { titres, saisons, olympiades }, ce qui a été gagné dans le groupe ouvert (gagnes.js).
+ * gestes : { paris, annonces, mots, concours } de la personne (chargerGestes) ; groupe : { titres, saisons, olympiades }, ce qui a été gagné dans le groupe ouvert (gagnes.js).
  */
-export function preuves({ joueurs, disciplines, resultats, estSoi, persos, histo, groupe }) {
+export function preuves({ joueurs, disciplines, resultats, estSoi, persos, histo, gestes, groupe }) {
   const parId = new Map(joueurs.map((j) => [j.id, j.nom]))
   const nom = (id) => parId.get(id) ?? 'Quelqu’un'
   const matchs = mesMatchs({ joueurs, resultats, estSoi }).map((m) => {
@@ -68,10 +96,13 @@ export function preuves({ joueurs, disciplines, resultats, estSoi, persos, histo
   const perdu = ({ camps, mien, gagne }) => !gagne && camps.some((c) => c.rang < mien.rang)
 
   const revanches = []
-  const battuPar = new Map()
+  const vaincues = []
+  const battuPar = new Map() // défaites de suite contre chacun
   for (const { rivaux, item } of matchs) {
     const n = rivaux.filter(({ cle, battu }) => battu && battuPar.get(cle)).length
-    for (const { cle, battu } of rivaux) battuPar.set(cle, !battu)
+    const noires = rivaux.filter(({ cle, battu }) => battu && battuPar.get(cle) >= SERIE_NOIRE)
+    if (noires.length) vaincues.push({ ...item, n: noires.length, texte: `${item.texte}, après ${battuPar.get(noires[0].cle)} défaites de suite contre ${noires[0].nom}` })
+    for (const { cle, battu } of rivaux) battuPar.set(cle, battu ? 0 : (battuPar.get(cle) ?? 0) + 1)
     if (n) revanches.push({ ...item, n })
   }
   const jeux = new Map()
@@ -83,6 +114,26 @@ export function preuves({ joueurs, disciplines, resultats, estSoi, persos, histo
   const victime = matchs.flatMap((m) => m.rivaux).findLast((x) => x.cle === bourreau.cle)?.nom
   const parMatch = new Map(matchs.map((m) => [m.item.cle, m.item]))
   const centQuatreVingts = (histo?.matchs ?? []).filter((m) => m.max > 0).map((m) => ({ ...parMatch.get(m.id), cle: m.id, le: m.le, n: m.max }))
+
+  const jeuDe = (id) => disciplines.find((d) => d.id === id)
+  const aMoi = (ids) => ids.some((id) => joueurs.some((j) => j.id === id && estSoi(j)))
+  const pris = new Set(titresPris(resultats).filter((t) => aMoi(t.joueurs)).map((t) => t.id))
+  const courses = new Map() // une marque apportée dans un autre groupe ne se court qu'une fois
+  for (const p of persos) {
+    for (const e of p.essais) {
+      const n = kmCourus(e, p.record)
+      const cle = [n, e.valeur, e.realise_le.slice(0, 10)].join()
+      if (n && !courses.has(cle)) courses.set(cle, { ...marque(p.record, e), n })
+    }
+  }
+  const sujets = new Map() // un match chambré dix fois compte une fois
+  for (const m of [...gestes.mots].sort((a, b) => new Date(a.cree_le) - new Date(b.cree_le))) {
+    const sujet = m.resultat_id ?? m.performance_id
+    const jeu = jeuDe((m.resultats ?? m.performances)?.discipline_id)
+    if (sujets.has(sujet) || !jeu) continue
+    sujets.set(sujet, { cle: sujet, le: m.cree_le, titre: jeu.nom, texte: `« ${m.texte} »`, groupeId: m.groupe_id, ...(m.resultat_id ? { match: m.resultat_id } : { vers: ['fiche', { id: jeu.id }] }) })
+  }
+  const parisGagnes = gestes.paris.filter((p) => p.mises.some((m) => aMoi([m.joueur_id]) && m.choix === p.gagnante) && p.mises.some((m) => m.choix !== p.gagnante))
 
   return {
     partant: garder(() => true),
@@ -102,5 +153,15 @@ export function preuves({ joueurs, disciplines, resultats, estSoi, persos, histo
     olympien: cumuler(groupe.olympiades),
     perdant: suiteDe(matchs, perdu),
     lanterne: garder((m) => m.camps.length >= FOULE && perdu(m) && m.mien.rang === Math.max(...m.camps.map((c) => c.rang))),
+    fil: garder((m) => { const s = scoresGagnes(m); return s && Math.min(...s) > 0 && Math.abs(s[0] - s[1]) === 1 }),
+    fanny: garder((m) => { const s = scoresGagnes(m); return s && s[1] === 0 && s[0] >= SCORE_FANNY }),
+    tombeur: garder((m) => pris.has(m.r.id)),
+    bete: cumuler(vaincues),
+    parole: cumuler(gestes.annonces.map((a) => ({ cle: a.id, le: a.tenue_le, titre: jeuDe(a.discipline_id)?.nom ?? 'Record', texte: `Annoncé le ${dateCourte(a.cree_le)}, fait`, vers: ['fiche', { id: a.discipline_id }], groupeId: a.groupe_id })).sort(parDate)),
+    flambeur: cumuler(parisGagnes.map((p) => ({ cle: p.id, le: p.verdict_le, titre: p.question, texte: p.options[p.gagnante - 1], vers: ['paris', {}], groupeId: p.groupe_id })).sort(parDate)),
+    gueule: cumuler([...sujets.values()]),
+    fidele: semaines(matchs),
+    marathonien: cumuler([...courses.values()].sort(parDate)),
+    maitre: cumuler(gestes.concours.map((c) => ({ cle: c.id, le: c.fini_le, titre: c.nom, texte: null, vers: ['concours', { id: c.id }], groupeId: c.groupe_id })).sort(parDate)),
   }
 }
