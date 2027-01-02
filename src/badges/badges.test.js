@@ -6,8 +6,8 @@ import { preuves } from './preuves.js'
 const joueurs = [{ id: 'm', user_id: 'u', nom: 'Ynk' }, { id: 'l', user_id: 'v', nom: 'Léo' }, { id: 'k', invite: true, nom: 'Karim' }, { id: 'r', invite: true, nom: 'Roro' }]
 const disciplines = [{ id: 'd', nom: 'Babyfoot' }, { id: 'e', nom: 'Uno' }]
 const match = (jour, jeu, ...camps) => ({ id: jour + jeu, discipline_id: jeu, joue_le: jour, camps: camps.map(([id, rang], i) => ({ numero: i + 1, rang, score: null, camp_joueurs: [{ joueur_id: id }] })) })
-const groupe = { titres: [], saisons: [], olympiades: [] }
-const gestes = { paris: [], annonces: [], mots: [], concours: [] }
+const groupe = { titres: [], saisons: [], olympiades: [], objectifs: [], cartons: [], records: [] }
+const gestes = { paris: [], annonces: [], mots: [], concours: [], tournois: [] }
 const tout = (resultats, plus = {}) => preuves({ joueurs, disciplines, resultats, estSoi: (j) => j.user_id === 'u', persos: [], histo: null, gestes, groupe, ...plus })
 const nombres = (p) => Object.fromEntries(Object.entries(p).map(([id, { nb }]) => [id, nb]))
 const de = (...args) => nombres(tout(...args))
@@ -35,7 +35,7 @@ describe('badges', () => {
     const essai = (id, valeur, plus) => ({ id, valeur, realise_le: `2026-12-0${id}T10:00:00`, discipline_id: 'x', groupe_id: 'g', ...plus })
     const [a, b, c] = [essai(1, 30), essai(2, 35, { preuve_chemin: 'x' }), essai(3, 40)]
     const perso = { record: { nom: 'Pompes', unite: 'nombre' }, progression: [a, b, c], essais: [a, b, c] }
-    expect(de([], { persos: [perso], histo: { matchs: [{ id: 'q', le: '2026-12-01', max: 2 }, { id: 'z', le: '2026-12-02', max: 0 }] }, groupe: { titres: [{}], saisons: [{}, {}], olympiades: [{}, {}, {}] } })).toMatchObject({ records: 1, progres: 2, photo: 1, max: 2, titres: 1, saisons: 2, olympien: 3 })
+    expect(de([], { persos: [perso], histo: { matchs: [{ id: 'q', le: '2026-12-01', max: 2 }, { id: 'z', le: '2026-12-02', max: 0 }] }, groupe: { ...groupe, titres: [{}], saisons: [{}, {}], olympiades: [{}, {}, {}] } })).toMatchObject({ records: 1, progres: 2, photo: 1, max: 2, titres: 1, saisons: 2, olympien: 3 })
   })
   it('a quatre niveaux de plus en plus durs pour chaque badge', () => {
     for (const { id, paliers } of BADGES) expect([id, paliers.length, paliers.every((p, i) => !i || p > paliers[i - 1])]).toEqual([id, NIVEAUX.length, true])
@@ -66,6 +66,7 @@ describe('badges', () => {
     const pari = (id, moi, autre) => ({ id, groupe_id: 'g', question: 'Il vient ?', options: ['Oui', 'Non'], gagnante: 1, verdict_le: '2026-12-01', mises: [{ joueur_id: 'm', choix: moi }, { joueur_id: 'l', choix: autre }] })
     const mot = (resultat_id, texte) => ({ groupe_id: 'g', resultat_id, performance_id: null, texte, cree_le: '2026-12-01', resultats: { discipline_id: 'd' }, performances: null })
     const v = tout([], { gestes: {
+      ...gestes,
       paris: [pari('a', 1, 2), pari('b', 2, 1), pari('c', 1, 1)], annonces: [{ id: 'n', groupe_id: 'g', discipline_id: 'd', cree_le: '2026-12-01', tenue_le: '2026-12-03' }],
       mots: [mot('r1', 'Facile'), mot('r1', 'Encore'), mot('r2', 'Alors ?')], concours: [{ id: 'q', groupe_id: 'g', nom: 'Blind test', fini_le: '2026-12-31' }],
     } })
@@ -86,13 +87,33 @@ describe('badges', () => {
     expect(badge('bourreau')).toMatchObject({ niveau: 0, recap: 'Contre Léo', rang: null })
     expect(badge('curieux').liste.map((x) => x.titre)).toEqual(['Uno', 'Babyfoot'])
   })
+  it('lit les objectifs réussis, les années pleines et les records tenus', () => {
+    const but = (id, annee, atteint_le, groupes = ['g']) => ({ id, user_id: 'u', annee, atteint_le, groupes, genre: 'total', nom: `But ${id}`, cible: 1, unite: 'points', suffixe: null })
+    const g = { id: 'g', saison: 'an', joueurs, disciplines: [{ id: 'x', nom: 'Pompes', mode: 'performance', unite: 'points' }, { id: 'y', nom: 'Vieux', mode: 'performance', unite: 'points', archivee: true }] }
+    const record = (id, discipline_id, en_cours) => ({ id, discipline_id, joueur_id: 'm', valeur: 40, realise_le: '2026-05-01', en_cours })
+    const donnees = {
+      titres: [], champions: [], resultats: [], saisons: [], pronos: [], annees: [], olympiades: [], historique: [record('1', 'x', true), record('2', 'x', false), record('3', 'y', true)],
+      annuels: [but('a', 2026, '2026-06-01'), but('b', 2026, '2026-03-01'), but('c', 2026, '2026-09-01', []), but('d', 2027, '2027-01-01'), but('e', 2027, null), but('f', 2025, '2025-02-01')],
+    }
+    const vu = (userId) => gagnesDansGroupe({ groupe: g, donnees, joueurId: 'm', userId })
+    expect(vu('u').objectifs.map((x) => x.titre)).toEqual(['But f', 'But b', 'But a', 'But c', 'But d'])
+    expect(vu('u').cartons).toMatchObject([{ titre: '2026', texte: '3 objectifs sur 3', le: '2026-09-01' }])
+    expect(vu('u').records).toMatchObject([{ titre: 'Pompes', texte: '40' }])
+    expect([vu('v').objectifs.length, vu('v').cartons.length]).toEqual([4, 0])
+  })
+  it('compte les tournois gagnés, pas ceux en cours ni ceux des autres', () => {
+    const r = (cle, a, b) => ({ ...match(`2026-12-01T2${cle.at(-1)}:00:00`, 'd', [a, 1], [b, 2]), statut: 'confirme', tournoi_match: cle })
+    const t = (id, resultats) => ({ id, groupe_id: 'g', discipline_id: 'd', formule: 'arbre', camps: [['m'], ['l'], ['k']], resultats })
+    const v = tout([], { gestes: { ...gestes, tournois: [t('a', [r('a-0-1', 'l', 'k'), r('a-1-0', 'm', 'l')]), t('b', [r('a-0-1', 'l', 'k')]), t('c', [r('a-0-1', 'l', 'k'), r('a-1-0', 'l', 'm')])] } })
+    expect(v.tournoi.liste).toMatchObject([{ cle: 'a', titre: 'Babyfoot', texte: '3 joueurs' }])
+  })
   it('lit les trophées du groupe', () => {
     const donnees = {
-      titres: [{ discipline_id: 'd', joueurs: ['m', 'l'], depuis: '2026-12-01', defenses: 0 }], champions: [{ joueur_id: 'm', saison: '2025-01-01' }, { joueur_id: 'l', saison: '2024-01-01' }], resultats: [], saisons: [], pronos: [],
+      titres: [{ discipline_id: 'd', joueurs: ['m', 'l'], depuis: '2026-12-01', defenses: 0 }], champions: [{ joueur_id: 'm', saison: '2025-01-01' }, { joueur_id: 'l', saison: '2024-01-01' }], resultats: [], saisons: [], pronos: [], annuels: [], historique: [],
       annees: [{ discipline_id: 'd', nom: '2025', places: [{ joueur: 'm', rang: 1 }, { joueur: 'l', rang: null }] }],
       olympiades: [{ id: 'o', nom: 'Narbonne', fin: '2026-02-02', close_le: 'x', participants: ['m', 'l'], equipes: [], epreuves: [{ id: 'e', classement: [{ joueurs: ['m'], rang: 1 }, { joueurs: ['l'], rang: 2 }] }] }],
     }
-    const g = { id: 'g', saison: 'an', disciplines: [{ id: 'd', nom: 'Babyfoot', mode: 'match' }] }
+    const g = { id: 'g', saison: 'an', disciplines: [{ id: 'd', nom: 'Babyfoot', mode: 'match' }], joueurs }
     const noms = (id) => Object.fromEntries(Object.entries(gagnesDansGroupe({ groupe: g, donnees, joueurId: id })).map(([cle, liste]) => [cle, liste.map((x) => `${x.titre} ${x.texte ?? ''}`.trim())]))
     expect(noms('m')).toMatchObject({ saisons: ['Classement du groupe 2025', 'Babyfoot 2025'], olympiades: ['Narbonne'] })
     expect(noms('m').titres).toHaveLength(1)

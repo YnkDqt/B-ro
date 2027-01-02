@@ -3,7 +3,7 @@ import { CHAMPS_RESULTAT, saisirResultat } from './base-resultats.js'
 import { effacerFichierPreuve } from './base-records.js'
 import { rpc, supabase } from './supabase.js'
 
-const RECENTS = 10
+const RECENTS = 30
 
 /** Les derniers tournois du groupe, chacun avec ses résultats. */
 export async function chargerTournois(groupeId) {

@@ -8,6 +8,7 @@ import { afficherValeur } from '../records/valeurs.js'
 import { texteScore } from '../resultats/phrases.js'
 import { texteRang } from '../resultats/places.js'
 import { titresPris } from '../titres/titres.js'
+import { etatTournoi } from '../tournois/tableau.js'
 
 const HEURE_FIN_NUIT = 5
 const FOULE = 4
@@ -83,7 +84,7 @@ function raconter({ camps, mien, gagne }, nom, temps) {
 /**
  * { [badge]: { nb, liste, jalons, avec } }. nb : ce que le badge compte ; liste : [{ cle, le, titre, texte, n, match ou vers, groupeId }], de la plus ancienne à la plus récente ; jalons : [{ n, le }] ; avec : la personne visée, s'il y en a une.
  * joueurs, disciplines, resultats, estSoi : comme pour chiffres() (moi/bilan.js) ; persos : recordsPerso() ; histo : historiqueFlechettes() ou null ;
- * gestes : { paris, annonces, mots, concours } de la personne (chargerGestes) ; groupe : { titres, saisons, olympiades }, ce qui a été gagné dans le groupe ouvert (gagnes.js).
+ * gestes : { paris, annonces, mots, concours, tournois } de la personne (chargerGestes) ; groupe : { titres, saisons, olympiades, objectifs, cartons, records }, ce qui a été gagné dans le groupe ouvert (gagnes.js).
  */
 export function preuves({ joueurs, disciplines, resultats, estSoi, persos, histo, gestes, groupe }) {
   const parId = new Map(joueurs.map((j) => [j.id, j.nom]))
@@ -134,6 +135,13 @@ export function preuves({ joueurs, disciplines, resultats, estSoi, persos, histo
     sujets.set(sujet, { cle: sujet, le: m.cree_le, titre: jeu.nom, texte: `« ${m.texte} »`, groupeId: m.groupe_id, ...(m.resultat_id ? { match: m.resultat_id } : { vers: ['fiche', { id: jeu.id }] }) })
   }
   const parisGagnes = gestes.paris.filter((p) => p.mises.some((m) => aMoi([m.joueur_id]) && m.choix === p.gagnante) && p.mises.some((m) => m.choix !== p.gagnante))
+  const tournois = gestes.tournois.flatMap((t) => {
+    const { champions, dernier } = etatTournoi({ ...t, resultats: t.resultats.filter((r) => r.statut === 'confirme') })
+    const camp = (champions ?? []).map((i) => t.camps[i]).find(aMoi)
+    if (!camp) return []
+    const avec = camp.length > 1 ? `, avec ${enumerer(camp.filter((id) => !aMoi([id])).map(nom))}` : ''
+    return [{ cle: t.id, le: dernier, titre: jeuDe(t.discipline_id)?.nom ?? 'Tournoi', texte: `${t.camps.length} ${t.camps.some((c) => c.length > 1) ? 'équipes' : 'joueurs'}${avec}`, vers: ['tableau', { id: t.id }], groupeId: t.groupe_id }]
+  })
 
   return {
     partant: garder(() => true),
@@ -163,5 +171,9 @@ export function preuves({ joueurs, disciplines, resultats, estSoi, persos, histo
     fidele: semaines(matchs),
     marathonien: cumuler([...courses.values()].sort(parDate)),
     maitre: cumuler(gestes.concours.map((c) => ({ cle: c.id, le: c.fini_le, titre: c.nom, texte: null, vers: ['concours', { id: c.id }], groupeId: c.groupe_id })).sort(parDate)),
+    mission: cumuler(groupe.objectifs),
+    carton: cumuler(groupe.cartons),
+    patron: cumuler(groupe.records),
+    tournoi: cumuler(tournois.sort(parDate)),
   }
 }
