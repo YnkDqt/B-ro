@@ -54,13 +54,15 @@ describe('badges', () => {
     const soirs = ['2026-12-08', '2026-12-21', '2026-12-27', '2026-12-28', '2027-01-04', '2027-01-20'].map((j) => match(`${j}T20:00:00`, 'd', ['m', 1], ['l', 2]))
     expect(de(soirs).fidele).toBe(3)
   })
-  it('additionne les km courus, sans compter deux fois une marque apportée ailleurs', () => {
+  it('sépare la route et le trail, sans compter deux fois une marque apportée ailleurs', () => {
     const e = (id, valeur, plus) => ({ id, valeur, realise_le: '2026-12-01T10:00:00', discipline_id: 'x', groupe_id: 'g', ...plus })
     const perso = (nom, categorie, essais) => ({ record: { nom, categorie, unite: 'temps' }, progression: essais.slice(0, 1), essais })
-    const persos = [perso('10 km', 'Course à pied', [e('1', 3000), e('2', 3000), e('3', 2900)]), perso('Trail du coin', 'Les nôtres', [e('4', 60, { distance_km: 41.5 })]), perso('50 m nage', 'Piscine', [e('5', 40)])]
+    const persos = [perso('10 km', 'Course à pied', [e('1', 3000), e('2', 3000), e('3', 2900)]), { ...perso('Trail le plus dur', 'Course à pied', [e('4', 60.2, { distance_km: 41 })]), record: { nom: 'Trail le plus dur', categorie: 'Course à pied', unite: 'points', suffixe: 'km-effort' } }, perso('Semi-marathon', 'Course à pied', [e('6', 6000)]), perso('Marathon', 'Course à pied', [e('7', 13000)]), perso('50 m nage', 'Piscine', [e('5', 40)])]
     const v = tout([], { persos })
-    expect(v.marathonien.nb).toBe(61.5)
-    expect(murBadges(v).find((b) => b.id === 'marathonien')).toMatchObject({ rang: 'Bronze', texte: '61,5 km courus' })
+    expect(nombres(v)).toMatchObject({ marathonien: 1, traileur: 60.2 })
+    expect(v.marathonien.liste.map((x) => x.titre)).toEqual(['Marathon'])
+    expect(v.bornes.nb).toBeCloseTo(83.295)
+    expect(murBadges(v).find((b) => b.id === 'traileur')).toMatchObject({ rang: 'Bronze', texte: '60,2 km-effort en trail' })
   })
   it('compte paris gagnés, paroles tenues, chambrages et concours', () => {
     const pari = (id, moi, autre) => ({ id, groupe_id: 'g', question: 'Il vient ?', options: ['Oui', 'Non'], gagnante: 1, verdict_le: '2026-12-01', mises: [{ joueur_id: 'm', choix: moi }, { joueur_id: 'l', choix: autre }] })

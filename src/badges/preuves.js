@@ -4,7 +4,7 @@ import { enTemps } from '../jeux/catalogue.js'
 import { mesMatchs } from '../moi/bilan.js'
 import { dateCourte, jourLocal, semaineDe } from '../noyau/temps.js'
 import { cleNom, distanceDe } from '../records/catalogue.js'
-import { afficherValeur } from '../records/valeurs.js'
+import { afficherValeur, estTrail } from '../records/valeurs.js'
 import { texteScore } from '../resultats/phrases.js'
 import { texteRang } from '../resultats/places.js'
 import { titresPris } from '../titres/titres.js'
@@ -13,6 +13,7 @@ import { etatTournoi } from '../tournois/tableau.js'
 const HEURE_FIN_NUIT = 5
 const FOULE = 4
 const SERIE_NOIRE = 5
+const MARATHON = 42 // km, d'une traite
 const SCORE_FANNY = 5 // en dessous, finir à zéro n'a rien d'une fanny (1 à 0 aux fléchettes)
 
 const parDate = (a, b) => new Date(a.le) - new Date(b.le)
@@ -65,10 +66,13 @@ function scoresGagnes({ camps, mien, gagne, jeu }) {
   return gagne && camps.length === 2 && !enTemps(jeu) && mien.score != null && autre.score != null ? [Number(mien.score), Number(autre.score)] : null
 }
 
-/** Les km d'une marque de course à pied, sinon 0. */
-function kmCourus(p, record) {
-  if (!/^course/.test(cleNom(record.categorie)) && !/\b(trail|marathon|footing|running)\b/.test(cleNom(record.nom))) return 0
-  return Number(p.distance_km ?? distanceDe(record.nom) ?? 0)
+/** Une marque de course à pied : { trail, n }, n en km-effort pour un trail, en km sur route ; null si ce n'en est pas une, ou sans distance connue. */
+function course(p, record) {
+  const nom = cleNom(record.nom)
+  if (!/^course/.test(cleNom(record.categorie)) && !/\b(trail|marathon|footing|running)\b/.test(nom)) return null
+  const trail = estTrail(record) || /\btrail\b/.test(nom)
+  const n = Number((estTrail(record) ? p.valeur : p.distance_km ?? distanceDe(record.nom)) ?? 0)
+  return n ? { trail, n } : null
 }
 
 /** « Gagné 10 à 7 contre Momo », « 3e sur 5 ». */
@@ -122,11 +126,12 @@ export function preuves({ joueurs, disciplines, resultats, estSoi, persos, histo
   const courses = new Map() // une marque apportée dans un autre groupe ne se court qu'une fois
   for (const p of persos) {
     for (const e of p.essais) {
-      const n = kmCourus(e, p.record)
-      const cle = [n, e.valeur, e.realise_le.slice(0, 10)].join()
-      if (n && !courses.has(cle)) courses.set(cle, { ...marque(p.record, e), n })
+      const c = course(e, p.record)
+      const cle = [c?.n, e.valeur, e.realise_le.slice(0, 10)].join()
+      if (c && !courses.has(cle)) courses.set(cle, { ...c, item: marque(p.record, e) })
     }
   }
+  const courir = (test, compter = true) => cumuler([...courses.values()].filter(test).map((c) => (compter ? { ...c.item, n: c.n } : c.item)).sort(parDate))
   const sujets = new Map() // un match chambré dix fois compte une fois
   for (const m of [...gestes.mots].sort((a, b) => new Date(a.cree_le) - new Date(b.cree_le))) {
     const sujet = m.resultat_id ?? m.performance_id
@@ -169,7 +174,9 @@ export function preuves({ joueurs, disciplines, resultats, estSoi, persos, histo
     flambeur: cumuler(parisGagnes.map((p) => ({ cle: p.id, le: p.verdict_le, titre: p.question, texte: p.options[p.gagnante - 1], vers: ['paris', {}], groupeId: p.groupe_id })).sort(parDate)),
     gueule: cumuler([...sujets.values()]),
     fidele: semaines(matchs),
-    marathonien: cumuler([...courses.values()].sort(parDate)),
+    marathonien: courir((c) => !c.trail && c.n >= MARATHON, false),
+    bornes: courir((c) => !c.trail),
+    traileur: courir((c) => c.trail),
     maitre: cumuler(gestes.concours.map((c) => ({ cle: c.id, le: c.fini_le, titre: c.nom, texte: null, vers: ['concours', { id: c.id }], groupeId: c.groupe_id })).sort(parDate)),
     mission: cumuler(groupe.objectifs),
     carton: cumuler(groupe.cartons),
