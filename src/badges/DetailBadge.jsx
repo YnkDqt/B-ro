@@ -7,7 +7,7 @@ import { Btn, Erreur, Modal } from '../ui/atomes.jsx'
 
 const PAS = 5
 
-/** Pourquoi ce badge : les paliers et leur date, puis ce qui a compté. Une ligne du groupe ouvert mène à son match, son record ou son trophée ; celles des autres groupes se lisent seulement. */
+/** Pourquoi ce badge : les quatre niveaux et leur date, puis ce qui a compté. Une ligne du groupe ouvert mène à son match, son record ou son trophée ; celles des autres groupes se lisent seulement. */
 export function DetailBadge({ badge: b, app, onFermer }) {
   const { groupe, groupes, donnees, allerA } = app
   const [nb, setNb] = useState(PAS)
@@ -26,14 +26,12 @@ export function DetailBadge({ badge: b, app, onFermer }) {
   if (match) return <DetailResultat resultat={match} app={app} onFermer={() => setMatch(null)} />
   return (
     <Modal ouvert titre={b.nom} onFermer={onFermer}>
-      <p className="fort">{b.texte}.</p>
-      <p className="discret">{b.suite ? `${b.niveau ? 'Prochain palier' : 'Pour le gagner'} : ${b.suite}.` : 'Dernier palier atteint. Respect.'}</p>
-      {b.etapes.some((e) => e.le) && (
-        <div>
-          <h3>Paliers</h3>
-          {b.etapes.map((e) => <div key={e.texte} className="ligne"><span className="ligne__libelle">{e.texte}</span>{e.le && <b>{dateCourte(e.le)}</b>}</div>)}
-        </div>
-      )}
+      <p className="fort">{b.rang && `${b.rang}. `}{b.texte}.</p>
+      <p className="discret">{b.suite ? `${b.niveau ? 'Niveau suivant' : 'Pour le gagner'} : ${b.suite}.` : 'Dernier niveau atteint. Respect.'}</p>
+      <div>
+        <h3>Niveaux</h3>
+        {b.etapes.map((e) => <div key={e.nom} className="ligne"><span className={e.fait ? 'ligne__libelle' : 'ligne__libelle discret'}><b>{e.nom}</b> {e.texte}</span>{e.fait && <b>{e.le ? dateCourte(e.le) : 'Gagné'}</b>}</div>)}
+      </div>
       {b.liste.length > 0 && (
         <div>
           <h3>{b.recap}</h3>

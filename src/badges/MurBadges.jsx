@@ -15,7 +15,7 @@ export function MurBadges({ app, badges, joueur, sien = false }) {
       {liste.map((b) => (
         <button key={b.id} type="button" className={`badge${b.niveau ? ' badge--gagne' : ''}`} onClick={() => setOuvert(b)}>
           <b>{b.nom}</b>
-          <Paliers niveau={b.niveau} sur={b.sur} />
+          <span className="badge__rang"><Paliers niveau={b.niveau} sur={b.sur} rang={b.rang} />{b.rang && <small aria-hidden="true">{b.rang}</small>}</span>
         </button>
       ))}
     </div>

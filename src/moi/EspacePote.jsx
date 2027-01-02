@@ -26,15 +26,15 @@ export function EspacePote({ pote, app }) {
   const [ouvert, setOuvert] = useState(null)
   useEffect(() => {
     let actif = true
-    chargerPote(groupe.id, pote.id).then((r) => { if (actif) setLu(r) })
+    chargerPote(groupe.id, { id: pote.id, user_id: pote.user_id }).then((r) => { if (actif) setLu(r) })
     return () => { actif = false }
-  }, [groupe.id, pote.id, donnees.tour])
+  }, [groupe.id, pote.id, pote.user_id, donnees.tour])
   const { bilan, persos, histo, badges } = useMemo(() => {
     if (!lu || lu.erreur) return {}
     const source = { joueurs: groupe.joueurs, disciplines: groupe.disciplines, resultats: lu.resultats, estSoi: (j) => j.id === pote.id }
     const siens = recordsPerso({ disciplines: groupe.disciplines, performances: lu.performances.filter((p) => p.statut !== 'conteste'), userId: pote.user_id })
     const flechettes = historiqueFlechettes({ ...lu, ids: new Set([pote.id]) })
-    return { bilan: chiffres(source), persos: siens, histo: flechettes, badges: murBadges(preuves({ ...source, persos: siens, histo: flechettes, groupe: gagnesDansGroupe({ groupe, donnees, joueurId: pote.id }) })) }
+    return { bilan: chiffres(source), persos: siens, histo: flechettes, badges: murBadges(preuves({ ...source, persos: siens, histo: flechettes, gestes: lu.gestes, groupe: gagnesDansGroupe({ groupe, donnees, joueurId: pote.id }) })) }
   }, [lu, groupe, donnees, pote])
   if (lu?.erreur) return <Erreur>{messageErreur(lu.erreur)}</Erreur>
   if (!bilan) return null

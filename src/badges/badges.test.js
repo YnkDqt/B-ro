@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BADGES, murBadges } from './badges.js'
+import { BADGES, NIVEAUX, murBadges } from './badges.js'
 import { gagnesDansGroupe } from './gagnes.js'
 import { preuves } from './preuves.js'
 
@@ -7,7 +7,8 @@ const joueurs = [{ id: 'm', user_id: 'u', nom: 'Ynk' }, { id: 'l', user_id: 'v',
 const disciplines = [{ id: 'd', nom: 'Babyfoot' }, { id: 'e', nom: 'Uno' }]
 const match = (jour, jeu, ...camps) => ({ id: jour + jeu, discipline_id: jeu, joue_le: jour, camps: camps.map(([id, rang], i) => ({ numero: i + 1, rang, score: null, camp_joueurs: [{ joueur_id: id }] })) })
 const groupe = { titres: [], saisons: [], olympiades: [] }
-const tout = (resultats, plus = {}) => preuves({ joueurs, disciplines, resultats, estSoi: (j) => j.user_id === 'u', persos: [], histo: null, groupe, ...plus })
+const gestes = { paris: [], annonces: [], mots: [], concours: [] }
+const tout = (resultats, plus = {}) => preuves({ joueurs, disciplines, resultats, estSoi: (j) => j.user_id === 'u', persos: [], histo: null, gestes, groupe, ...plus })
 const nombres = (p) => Object.fromEntries(Object.entries(p).map(([id, { nb }]) => [id, nb]))
 const de = (...args) => nombres(tout(...args))
 const SOIREE = [match('2026-12-01T20:00:00', 'd', ['m', 2], ['l', 1]), match('2026-12-01T21:00:00', 'd', ['m', 1], ['l', 2]), match('2026-12-02T20:00:00', 'd', ['m', 1], ['l', 2]), match('2026-12-03T20:00:00', 'e', ['m', 1], ['l', 2]), match('2026-12-04T20:00:00', 'e', ['m', 1], ['k', 2])]
@@ -36,18 +37,53 @@ describe('badges', () => {
     const perso = { record: { nom: 'Pompes', unite: 'nombre' }, progression: [a, b, c], essais: [a, b, c] }
     expect(de([], { persos: [perso], histo: { matchs: [{ id: 'q', le: '2026-12-01', max: 2 }, { id: 'z', le: '2026-12-02', max: 0 }] }, groupe: { titres: [{}], saisons: [{}, {}], olympiades: [{}, {}, {}] } })).toMatchObject({ records: 1, progres: 2, photo: 1, max: 2, titres: 1, saisons: 2, olympien: 3 })
   })
+  it('a quatre niveaux de plus en plus durs pour chaque badge', () => {
+    for (const { id, paliers } of BADGES) expect([id, paliers.length, paliers.every((p, i) => !i || p > paliers[i - 1])]).toEqual([id, NIVEAUX.length, true])
+  })
+  it('lit les scores serrés, les fannys et les titres arrachés', () => {
+    const score = (jour, a, b) => { const m = match(jour, 'd', ['m', a > b ? 1 : 2], ['l', a > b ? 2 : 1]); m.camps[0].score = a; m.camps[1].score = b; return m }
+    const jours = [[9, 10], [10, 9], [10, 0], [1, 0], [0, 10], [10, 8]].map(([a, b], i) => score(`2026-12-0${i + 1}T20:00:00`, a, b))
+    expect(de(jours)).toMatchObject({ fil: 1, fanny: 1, tombeur: 2 })
+  })
+  it('voit tomber une bête noire, après cinq défaites de suite', () => {
+    const suite = (defaites) => [...Array(defaites).fill(2), 1].map((rang, i) => match(`2026-12-${10 + i}T20:00:00`, 'd', ['m', rang], ['l', 3 - rang]))
+    expect(de(suite(4)).bete).toBe(0)
+    expect(tout(suite(5)).bete.liste[0].texte).toBe('Gagné contre Léo, après 5 défaites de suite contre Léo')
+  })
+  it('compte les semaines de suite, changement d’année compris', () => {
+    const soirs = ['2026-12-08', '2026-12-21', '2026-12-27', '2026-12-28', '2027-01-04', '2027-01-20'].map((j) => match(`${j}T20:00:00`, 'd', ['m', 1], ['l', 2]))
+    expect(de(soirs).fidele).toBe(3)
+  })
+  it('additionne les km courus, sans compter deux fois une marque apportée ailleurs', () => {
+    const e = (id, valeur, plus) => ({ id, valeur, realise_le: '2026-12-01T10:00:00', discipline_id: 'x', groupe_id: 'g', ...plus })
+    const perso = (nom, categorie, essais) => ({ record: { nom, categorie, unite: 'temps' }, progression: essais.slice(0, 1), essais })
+    const persos = [perso('10 km', 'Course à pied', [e('1', 3000), e('2', 3000), e('3', 2900)]), perso('Trail du coin', 'Les nôtres', [e('4', 60, { distance_km: 41.5 })]), perso('50 m nage', 'Piscine', [e('5', 40)])]
+    const v = tout([], { persos })
+    expect(v.marathonien.nb).toBe(61.5)
+    expect(murBadges(v).find((b) => b.id === 'marathonien')).toMatchObject({ rang: 'Bronze', texte: '61,5 km courus' })
+  })
+  it('compte paris gagnés, paroles tenues, chambrages et concours', () => {
+    const pari = (id, moi, autre) => ({ id, groupe_id: 'g', question: 'Il vient ?', options: ['Oui', 'Non'], gagnante: 1, verdict_le: '2026-12-01', mises: [{ joueur_id: 'm', choix: moi }, { joueur_id: 'l', choix: autre }] })
+    const mot = (resultat_id, texte) => ({ groupe_id: 'g', resultat_id, performance_id: null, texte, cree_le: '2026-12-01', resultats: { discipline_id: 'd' }, performances: null })
+    const v = tout([], { gestes: {
+      paris: [pari('a', 1, 2), pari('b', 2, 1), pari('c', 1, 1)], annonces: [{ id: 'n', groupe_id: 'g', discipline_id: 'd', cree_le: '2026-12-01', tenue_le: '2026-12-03' }],
+      mots: [mot('r1', 'Facile'), mot('r1', 'Encore'), mot('r2', 'Alors ?')], concours: [{ id: 'q', groupe_id: 'g', nom: 'Blind test', fini_le: '2026-12-31' }],
+    } })
+    expect(nombres(v)).toMatchObject({ flambeur: 1, parole: 1, gueule: 2, maitre: 1 })
+    expect(v.flambeur.liste[0]).toMatchObject({ titre: 'Il vient ?', texte: 'Oui' })
+  })
   it('range le mur et annonce la suite', () => {
     const de = (nb) => ({ nb, liste: [], jalons: [] })
     const mur = murBadges({ ...tout([]), partant: de(12), feu: de(10) })
-    expect(mur.slice(0, 2)).toMatchObject([{ id: 'feu', niveau: 3, suite: null, texte: '10 victoires d’affilée' }, { id: 'partant', niveau: 2, suite: '50 matchs joués' }])
+    expect(mur.slice(0, 2)).toMatchObject([{ id: 'feu', niveau: 3, rang: 'Or', suite: '15 victoires d’affilée', texte: '10 victoires d’affilée' }, { id: 'partant', niveau: 1, rang: 'Bronze', suite: '50 matchs joués' }])
   })
   it('dit ce qui a compté, et quand chaque palier est tombé', () => {
     const mur = murBadges(tout(SOIREE))
     const badge = (id) => mur.find((b) => b.id === id)
-    expect(badge('feu')).toMatchObject({ niveau: 1, etapes: [{ texte: '3 victoires d’affilée', le: '2026-12-03T20:00:00' }], recap: 'La plus belle série' })
+    expect(badge('feu')).toMatchObject({ niveau: 1, etapes: [{ nom: 'Bronze', texte: '3 victoires d’affilée', fait: true, le: '2026-12-03T20:00:00' }, { fait: false, le: null }, {}, {}], recap: 'La plus belle série' })
     expect(badge('feu').liste.map((x) => x.texte)).toEqual(['Gagné contre Karim', 'Gagné contre Léo', 'Gagné contre Léo', 'Gagné contre Léo'])
     expect(badge('revanche').liste).toMatchObject([{ titre: 'Babyfoot', match: '2026-12-01T21:00:00d' }])
-    expect(badge('bourreau')).toMatchObject({ niveau: 0, recap: 'Contre Léo', etapes: [] })
+    expect(badge('bourreau')).toMatchObject({ niveau: 0, recap: 'Contre Léo', rang: null })
     expect(badge('curieux').liste.map((x) => x.titre)).toEqual(['Uno', 'Babyfoot'])
   })
   it('lit les trophées du groupe', () => {

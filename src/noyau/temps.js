@@ -17,6 +17,9 @@ export function jourLocal(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
+/** Le numéro d'une semaine (du lundi au dimanche, heure locale) : deux semaines qui se suivent ont des numéros qui se suivent. */
+export const semaineDe = (date) => Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000 + 3) / 7)
+
 /** Jour choisi dans un champ date → date à enregistrer : midi ce jour-là, ou null pour aujourd'hui. */
 export const dateChoisie = (jour) => (jour === jourLocal() ? null : new Date(`${jour}T12:00:00`).toISOString())
 
