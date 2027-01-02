@@ -8,7 +8,7 @@ Voix (501, 301, cricket), en anglais, sur le téléphone qui saisit :
 - `phrases.js` (pur, testé) : tout ce qu'elle sait dire, un identifiant par phrase = un fichier dans `public/voix/{homme,femme}`. En ajouter une : à la fin de sa liste, puis refabriquer les sons (`scripts/voix`).
 - `annonces.js` (pur, testé) : en fin de tour, score, pique au hasard sur un raté (ou bravo dès 140), « You require » pour le suivant s'il peut finir, réaction du public.
 - `lecteurVoix.js` enchaîne les sons (Web Audio) ; `useVoix.js` relie le tout et retombe sur la voix du téléphone si un son manque. `ReglerVoix` (homme, femme, coupée, public) s'ouvre depuis la partie et les Réglages ; le choix est dans les métadonnées du compte Supabase (`flechettes`), sans table.
-`usePartie.js` : affichage immédiat, envoi en file, nouvel essai sans réseau, relecture toutes les 2,5 s pour suivre sur un autre téléphone, version du serveur en cas de conflit, écran allumé. `partie.js` : pur, testé.
+`usePartie.js` : affichage immédiat, envoi en file, nouvel essai sans réseau, coups gardés sur le téléphone et renvoyés à la réouverture si personne n'a joué entre-temps, relecture toutes les 2,5 s pour suivre sur un autre téléphone, version du serveur en cas de conflit, écran allumé. `partie.js` : pur, testé.
 « Enregistrer » appelle `conclure_partie`, qui passe par le même chemin qu'un match noté à la main (confirmation, Elo).
 Revanche : après une partie comptée, la même repart en un geste, l'autre côté commence ; depuis un vieux match, `PageCompter` s'ouvre avec les mêmes joueurs (`params.camps`).
 Avant de compter : équipes au hasard ou équilibrées selon l'Elo du jeu, et qui commence (`tirage.js`, pur, testé) ; l'enjeu (`etat.enjeu`, voir `src/paris/enjeux.js`).

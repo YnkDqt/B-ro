@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { joueurDe } from '../groupes/joueurs.js'
 import { enregistrerProno } from '../noyau/base-pronos.js'
 import { useAction } from '../noyau/useAction.js'
+import { useOublier, useSaisie } from '../noyau/useSaisie.js'
 import { Btn, Choix, ConfirmDialog, Erreur, Field, PageTitle, Question } from '../ui/atomes.jsx'
 import { BONUS, CASES, casesRemplies, CRACKS, mettreBonus, NB_BAS, NB_HAUT, PRONO_VIDE } from './calcul.js'
 import { Places } from './Places.jsx'
@@ -10,10 +11,11 @@ import { Places } from './Places.jsx'
 export function PageProno({ app, params }) {
   const { groupe, moi, retour } = app
   const { championnat: c, joueur } = params
-  const [p, setP] = useState(() => { const lu = c.pronos.find((x) => x.joueur === joueur); return lu?.haut ? { haut: lu.haut, bas: lu.bas, visions: lu.visions, cracks: lu.cracks } : PRONO_VIDE })
-  const [change, setChange] = useState(false)
+  const oublier = useOublier()
+  const [p, setP] = useSaisie('p', () => { const lu = c.pronos.find((x) => x.joueur === joueur); return lu?.haut ? { haut: lu.haut, bas: lu.bas, visions: lu.visions, cracks: lu.cracks } : PRONO_VIDE })
+  const [change, setChange] = useSaisie('change', false)
   const [sortir, setSortir] = useState(false)
-  const { agir, erreur, setErreur, occupe } = useAction(() => { retour() })
+  const { agir, erreur, setErreur, occupe } = useAction(() => { oublier(); retour() })
   const maj = (champs) => { setErreur(null); setChange(true); setP((x) => ({ ...x, ...champs })) }
   const reste = CASES - casesRemplies(p)
   const vision = (v, i) => (
@@ -39,7 +41,7 @@ export function PageProno({ app, params }) {
       </Question>
       <Erreur>{erreur}</Erreur>
       <Btn variante="primaire" className="enregistrer" disabled={occupe} onClick={() => agir(enregistrerProno(c.id, joueur, p))}>Enregistrer</Btn>
-      <ConfirmDialog ouvert={sortir} titre="Sortir sans enregistrer ?" texte="Ce que tu viens de changer sera perdu." libelleConfirmer="Sortir" onAnnuler={() => setSortir(false)} onConfirmer={retour} />
+      <ConfirmDialog ouvert={sortir} titre="Sortir sans enregistrer ?" texte="Ce que tu viens de changer sera perdu." libelleConfirmer="Sortir" onAnnuler={() => setSortir(false)} onConfirmer={() => { oublier(); retour() }} />
     </div>
   )
 }

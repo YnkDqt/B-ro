@@ -4,6 +4,7 @@ import { enumerer, joueurDe, joueursActifs, nommer } from '../groupes/joueurs.js
 import { useAutresGroupes } from '../journal/useAutresGroupes.js'
 import { cibleDans } from '../moi/bilan.js'
 import { dateChoisie, erreurJour, jourLocal } from '../noyau/temps.js'
+import { useOublier, useSaisie } from '../noyau/useSaisie.js'
 import { bonusGagne } from '../objectifs/regles.js'
 import { carteMarque } from '../partage/cartes.js'
 import { Btn, Erreur, Field, PageTitle, Question } from '../ui/atomes.jsx'
@@ -18,17 +19,18 @@ import { SaisieValeur } from './SaisieValeur.jsx'
 import { Valeur } from './Valeur.jsx'
 import { afficherValeur, detailTrail, ecartEntre, estTrail, passeDevant, trailSaisi, valeurSaisie } from './valeurs.js'
 
-/** La marque : combien, qui, quand, avec la photo, et dans quels groupes. params.record : un record du groupe, une idée ou un record maison. */
+/** La marque : combien, qui, quand, avec la photo, et dans quels groupes. params.record : un record du groupe, une idée ou un record maison ; params.depart : { champs, jour } déjà connus. */
 export function PageMarque({ app, params }) {
   const { groupe, moi, userId, donnees, allerA, retour, recharger } = app
-  const { record } = params
-  const [champs, setChamps] = useState({})
-  const [joueurId, setJoueurId] = useState(moi.id)
-  const [jour, setJour] = useState(jourLocal())
+  const { record, depart } = params
+  const oublier = useOublier()
+  const [champs, setChamps] = useSaisie('champs', depart?.champs ?? {})
+  const [joueurId, setJoueurId] = useSaisie('joueurId', moi.id)
+  const [jour, setJour] = useSaisie('jour', depart?.jour ?? jourLocal())
   const [photo, setPhoto] = useState(null)
   const [erreur, setErreur] = useState(null)
   const [occupe, setOccupe] = useState(false)
-  const [voulus, setVoulus] = useState([groupe.id])
+  const [voulus, setVoulus] = useSaisie('voulus', [groupe.id])
   const faits = useRef(new Map()) // groupe → record : déjà notés, si l'envoi s'est arrêté en route
   const autres = useAutresGroupes(app, app.groupes.filter((g) => !g.archive_le).length > 1)
   const actuel = recordActuel(donnees.historique, record.id)
@@ -55,6 +57,7 @@ export function PageMarque({ app, params }) {
       if (r.message) { setOccupe(false); return setErreur(choisis.length > 1 ? `${c.groupe.nom} : ${r.message}` : r.message) }
       faits.current.set(c.groupe.id, r.id)
     }
+    oublier()
     recharger()
     const annuel = aMoi && tenuAvec({ annuels: donnees.annuels, userId, record, valeur, jour })
     const ici = faits.current.get(groupe.id)

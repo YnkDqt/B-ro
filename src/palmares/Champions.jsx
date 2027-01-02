@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { enumerer, joueurDe, nommer } from '../groupes/joueurs.js'
+import { BoutonPartager } from '../partage/BoutonPartager.jsx'
 import { Btn } from '../ui/atomes.jsx'
 import { fondCamp, styleJoueur } from '../ui/couleurs.js'
 import { champions } from './calcul.js'
@@ -10,8 +11,8 @@ const viser = (element) => element?.scrollIntoView({ block: 'start' })
 
 /**
  * Qui a le plus de titres, puis la frise : une case par année, à la couleur du champion.
- * lignes : [{ id, nom, gagnants, texte, onCorriger, onOuvrir }], la plus récente d'abord. Avec onOuvrir, la case ouvre sa page ;
- * sinon elle déplie le texte et « Corriger ». onAjouter : met la case « + Année passée » en tête. vise : la page s'ouvre ici.
+ * lignes : [{ id, nom, gagnants, texte, carte, onCorriger, onOuvrir }], la plus récente d'abord. Avec onOuvrir, la case ouvre sa page ;
+ * sinon elle déplie le texte, « Partager en image » et « Corriger ». onAjouter : met la case « + Année passée » en tête. vise : la page s'ouvre ici.
  */
 export function Champions({ lignes, app, onAjouter, vise = false }) {
   const { groupe, moi } = app
@@ -46,6 +47,7 @@ export function Champions({ lignes, app, onAjouter, vise = false }) {
             !l.onOuvrir && deplie && (
               <div key={`${l.id}-detail`} ref={montrer} className="frise__detail">
                 <p><b>{l.nom} : {noms}</b>{l.texte && <small className="discret">{l.texte}</small>}</p>
+                {l.gagnants.length > 0 && <BoutonPartager carte={l.carte} />}
                 {l.onCorriger && <Btn onClick={l.onCorriger}>Corriger</Btn>}
               </div>
             ),

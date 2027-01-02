@@ -6,6 +6,7 @@ import { tousLesJeux } from '../jeux/catalogue.js'
 import { jeuEnBase } from '../jeux/jeuEnBase.js'
 import { creerTournoi } from '../noyau/base-tournois.js'
 import { useAction } from '../noyau/useAction.js'
+import { useOublier, useSaisie } from '../noyau/useSaisie.js'
 import { formerEquipes, melanger } from '../parties/tirage.js'
 import { Btn, Choix, Erreur, PageTitle, Question } from '../ui/atomes.jsx'
 import { Puces } from '../ui/joueur.jsx'
@@ -19,14 +20,15 @@ export function PageTournoi({ app, params }) {
   const { groupe, moi, donnees, allerA, retour, recharger } = app
   const jeux = tousLesJeux(groupe.disciplines, donnees.resultats)
   const proposes = jeux.filter((j) => !j.idee || j.id === params.jeu)
-  const [jeuId, setJeuId] = useState(params.jeu ?? proposes[0]?.id)
-  const [qui, setQui] = useState([moi.id])
-  const [taille, setTaille] = useState(1)
-  const [formule, setFormule] = useState('arbre')
-  const [tirage, setTirage] = useState('hasard')
-  const [ordre, setOrdre] = useState(null) // les camps, une fois tirés
+  const oublier = useOublier()
+  const [jeuId, setJeuId] = useSaisie('jeuId', params.jeu ?? proposes[0]?.id)
+  const [qui, setQui] = useSaisie('qui', [moi.id])
+  const [taille, setTaille] = useSaisie('taille', 1)
+  const [formule, setFormule] = useSaisie('formule', 'arbre')
+  const [tirage, setTirage] = useSaisie('tirage', 'hasard')
+  const [ordre, setOrdre] = useSaisie('ordre', null) // les camps, une fois tirés
   const [ajout, setAjout] = useState(false)
-  const { agir, erreur, setErreur, occupe } = useAction((id) => { recharger(); allerA('tableau', { id }) })
+  const { agir, erreur, setErreur, occupe } = useAction((id) => { oublier(); recharger(); allerA('tableau', { id }) })
   const jeu = jeux.find((j) => j.id === jeuId)
   const nom = nommer(groupe, moi.id, 'Toi')
   const niveau = (id) => Number(donnees.elo.find((e) => e.joueur_id === id && e.discipline_id === jeuId)?.valeur ?? ELO_DEPART)

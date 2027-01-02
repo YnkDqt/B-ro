@@ -4,6 +4,7 @@ import { tousLesJeux } from '../jeux/catalogue.js'
 import { jeuEnBase } from '../jeux/jeuEnBase.js'
 import { lancerDefi, lancerDefiBande } from '../noyau/base-paris.js'
 import { messageErreur } from '../noyau/erreurs.js'
+import { useOublier, useSaisie } from '../noyau/useSaisie.js'
 import { ECHEANCES, echeance } from '../paris/regles.js'
 import { catalogue } from '../records/catalogue.js'
 import { ChoixActivite } from '../records/ChoixActivite.jsx'
@@ -21,11 +22,12 @@ export function PageDefi({ app, params }) {
   const jeux = tousLesJeux(groupe.disciplines, donnees.resultats)
   const records = catalogue(groupe)
   const cibles = joueursActifs(groupe, moi.id).filter((j) => j.id !== moi.id)
-  const [cibleId, setCibleId] = useState(params.cible ?? null)
-  const [quoiId, setQuoiId] = useState('')
-  const [champs, setChamps] = useState({})
-  const [delai, setDelai] = useState('semaine')
-  const [gage, setGage] = useState('')
+  const oublier = useOublier()
+  const [cibleId, setCibleId] = useSaisie('cibleId', params.cible ?? null)
+  const [quoiId, setQuoiId] = useSaisie('quoiId', '')
+  const [champs, setChamps] = useSaisie('champs', {})
+  const [delai, setDelai] = useSaisie('delai', 'semaine')
+  const [gage, setGage] = useSaisie('gage', '')
   const [erreur, setErreur] = useState(null)
   const [occupe, setOccupe] = useState(false)
   const quoi = [...jeux, ...records].find((x) => x.id === quoiId)
@@ -42,6 +44,7 @@ export function PageDefi({ app, params }) {
     const { erreur: err } = message ? {} : await (cible === BANDE ? lancerDefiBande(groupe.id, defi) : lancerDefi(groupe.id, { ...defi, cibleId }))
     setOccupe(false)
     if (message || err) return setErreur(message ?? messageErreur(err))
+    oublier()
     recharger()
     allerA('bravo', {
       joueurId: cible === BANDE ? moi.id : cibleId, sur: 'Défi lancé', gros: cible.nom, titre: quoi.nom,

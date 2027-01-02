@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Annuels } from '../annee/Annuels.jsx'
 import { anneeActive, miens } from '../annee/regles.js'
+import { murBadges, valeurs } from '../badges/badges.js'
+import { gagnesDansGroupe } from '../badges/gagnes.js'
+import { MurBadges } from '../badges/MurBadges.jsx'
 import { nommer } from '../groupes/joueurs.js'
 import { messageErreur } from '../noyau/erreurs.js'
 import { dateCourte } from '../noyau/temps.js'
@@ -20,7 +23,8 @@ import { useMoi } from './useMoi.js'
 /** Mon espace : records perso et chiffres, tous groupes réunis. */
 export function PageMoi({ app }) {
   const { groupe, groupes, moi, userId, donnees, allerA } = app
-  const { pret, persos, bilan, histo, erreur } = useMoi(app)
+  const { pret, source, persos, bilan, histo, erreur } = useMoi(app)
+  const badges = useMemo(() => source && murBadges(valeurs({ ...source, persos, histo, groupe: gagnesDansGroupe({ groupe, donnees, joueurId: moi.id }) })), [source, persos, histo, groupe, donnees, moi.id])
   const [ouvert, setOuvert] = useState(null)
   const [apport, setApport] = useState(false)
   const nom = nommer(groupe, moi.id)
@@ -67,6 +71,9 @@ export function PageMoi({ app }) {
             {annuels.length === 0 && <p className="discret">Rien encore. À quoi tu t’engages ?</p>}
             {!groupe.archive_le && <Btn variante="primaire" onClick={() => allerA('fixer', { annee })}>Fixer un objectif</Btn>}
             <Btn onClick={() => allerA('annee', { annee })}>Voir ceux de la bande</Btn>
+
+            <h2>Tes badges</h2>
+            <MurBadges badges={badges} joueur={moi} />
 
             <h2>Tes chiffres</h2>
             <Chiffres bilan={bilan} />

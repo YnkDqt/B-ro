@@ -20,6 +20,9 @@ export const nomsCamps = (partie, groupe, moiId) => partie.camps.map((c) => enum
 /** La version du serveur contient-elle seulement des coups que j'ai déjà ? Alors les miens sont en avance. */
 export const enAvance = (miens, serveur) => serveur.length <= miens.length && serveur.every((c, i) => JSON.stringify(c) === JSON.stringify(miens[i]))
 
+/** Les coups gardés sur ce téléphone (brouillon.js) doivent-ils encore partir ? serveur : la partie en base. Non si un autre téléphone a continué sans eux. */
+export const aRenvoyer = (gardee, serveur) => Boolean(gardee) && serveur?.statut === 'en_cours' && (gardee.version === serveur.version || enAvance(gardee.etat.coups, serveur.etat.coups))
+
 /** Message si la partie ne peut pas commencer, sinon null. */
 export function erreurDepart(compteur, camps) {
   const { min = 2, max = 20 } = compteur

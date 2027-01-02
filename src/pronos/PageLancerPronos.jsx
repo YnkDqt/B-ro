@@ -3,6 +3,7 @@ import { AjoutRapide } from '../groupes/AjoutRapide.jsx'
 import { joueursActifs, joueursAvec } from '../groupes/joueurs.js'
 import { enregistrerSaison } from '../noyau/base-pronos.js'
 import { useAction } from '../noyau/useAction.js'
+import { useOublier, useSaisie } from '../noyau/useSaisie.js'
 import { Btn, Erreur, Field, PageTitle, Question } from '../ui/atomes.jsx'
 import { Puces } from '../ui/joueur.jsx'
 import { champDate, lireEquipes, saisonSuivante } from './calcul.js'
@@ -14,7 +15,8 @@ const enTexte = (c) => ({ id: c.id, nom: c.nom, texte: c.equipes.join('\n') })
 export function PageLancerPronos({ app, params }) {
   const { groupe, moi, allerA, retour, recharger } = app
   const avant = params.saison
-  const [s, setS] = useState(() => {
+  const oublier = useOublier()
+  const [s, setS] = useSaisie('s', () => {
     if (avant) return { nom: avant.nom, limite: champDate(avant.limite), joueurs: avant.joueurs, championnats: avant.championnats.map(enTexte) }
     const { nom, limite } = saisonSuivante()
     return { nom, limite: champDate(limite), joueurs: joueursActifs(groupe, moi.id).map((j) => j.id), championnats: (params.modele?.championnats ?? CHAMPIONNATS).map((c) => enTexte({ nom: c.nom, equipes: c.equipes })) }
@@ -22,7 +24,7 @@ export function PageLancerPronos({ app, params }) {
   const [ouvert, setOuvert] = useState(null)
   const [ajout, setAjout] = useState(false)
   const champ = useId()
-  const { agir, erreur, setErreur, occupe } = useAction((id) => { recharger(); if (avant) retour(); else allerA('saisonPronos', { id }) })
+  const { agir, erreur, setErreur, occupe } = useAction((id) => { oublier(); recharger(); if (avant) retour(); else allerA('saisonPronos', { id }) })
   const maj = (champs) => { setErreur(null); setS((x) => ({ ...x, ...champs })) }
   const majChampionnat = (i, champs) => maj({ championnats: s.championnats.map((c, k) => (k === i ? { ...c, ...champs } : c)) })
   const joueurs = joueursAvec(groupe, moi.id, s.joueurs)

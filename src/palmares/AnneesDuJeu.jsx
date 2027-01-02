@@ -1,5 +1,6 @@
 import { enumerer, nommer } from '../groupes/joueurs.js'
 import { surUneSaison } from '../jeux/catalogue.js'
+import { carteAnnee } from '../partage/cartes.js'
 import { Btn } from '../ui/atomes.jsx'
 import { anneesDuJeu, gagnants, suite } from './calcul.js'
 import { Champions } from './Champions.jsx'
@@ -16,7 +17,7 @@ export function AnneesDuJeu({ jeu, app, vise }) {
     <>
       {annees.length > 0 && (
         <Champions app={app} vise={vise} onAjouter={ecrire ? () => ouvrir() : null} lignes={annees.map((a) => ({
-          id: a.id, nom: a.nom, gagnants: gagnants(a), texte: suite(a, nom, enumerer),
+          id: a.id, nom: a.nom, gagnants: gagnants(a), texte: suite(a, nom, enumerer), carte: carteAnnee(jeu, a, groupe),
           onCorriger: ecrire && !a.match && (proprietaire || a.cree_par === userId) ? () => ouvrir(a) : null,
         }))} />
       )}

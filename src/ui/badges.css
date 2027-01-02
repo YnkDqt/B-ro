@@ -1,0 +1,9 @@
+/* Le mur des badges : gagné, à la couleur de la personne ; pas encore, en pointillés. */
+.badges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.badge { min-height: 96px; padding: 10px; border-radius: var(--rayon); border: 2px dashed var(--trait); color: var(--muted); display: flex; flex-direction: column; justify-content: space-between; gap: var(--e2); text-align: left; }
+.badge b { font-family: var(--font-titre); font-size: 22px; font-weight: 800; line-height: 1; overflow-wrap: break-word; hyphens: auto; }
+.badge--gagne { background: var(--j); border: 2px solid var(--j); color: var(--encre); }
+.badge__paliers { display: flex; gap: 2px; }
+.badge__palier { width: 16px; height: 18px; clip-path: polygon(40% 0, 100% 0, 60% 100%, 0 100%); background: currentcolor; opacity: 0.3; }
+.badge__palier--fait { opacity: 1; }
+@media (min-width: 768px) { .badges { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }

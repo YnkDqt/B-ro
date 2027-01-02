@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
+import { murBadges, valeurs } from '../badges/badges.js'
+import { gagnesDansGroupe } from '../badges/gagnes.js'
+import { MurBadges } from '../badges/MurBadges.jsx'
 import { chargerPote } from '../noyau/base-moi.js'
 import { messageErreur } from '../noyau/erreurs.js'
 import { dateCourte } from '../noyau/temps.js'
@@ -25,11 +28,13 @@ export function EspacePote({ pote, app }) {
     chargerPote(groupe.id, pote.id).then((r) => { if (actif) setLu(r) })
     return () => { actif = false }
   }, [groupe.id, pote.id, donnees.tour])
-  const { bilan, persos, histo } = useMemo(() => (!lu || lu.erreur ? {} : {
-    bilan: chiffres({ joueurs: groupe.joueurs, disciplines: groupe.disciplines, resultats: lu.resultats, estSoi: (j) => j.id === pote.id }),
-    persos: recordsPerso({ disciplines: groupe.disciplines, performances: lu.performances.filter((p) => p.statut !== 'conteste'), userId: pote.user_id }),
-    histo: historiqueFlechettes({ ...lu, ids: new Set([pote.id]) }),
-  }), [lu, groupe, pote])
+  const { bilan, persos, histo, badges } = useMemo(() => {
+    if (!lu || lu.erreur) return {}
+    const source = { joueurs: groupe.joueurs, disciplines: groupe.disciplines, resultats: lu.resultats, estSoi: (j) => j.id === pote.id }
+    const siens = recordsPerso({ disciplines: groupe.disciplines, performances: lu.performances.filter((p) => p.statut !== 'conteste'), userId: pote.user_id })
+    const flechettes = historiqueFlechettes({ ...lu, ids: new Set([pote.id]) })
+    return { bilan: chiffres(source), persos: siens, histo: flechettes, badges: murBadges(valeurs({ ...source, persos: siens, histo: flechettes, groupe: gagnesDansGroupe({ groupe, donnees, joueurId: pote.id }) })) }
+  }, [lu, groupe, donnees, pote])
   if (lu?.erreur) return <Erreur>{messageErreur(lu.erreur)}</Erreur>
   if (!bilan) return null
   const communs = coteACote(miens, persos)
@@ -64,6 +69,8 @@ export function EspacePote({ pote, app }) {
           </div>
         </>
       )}
+      <h2>Ses badges</h2>
+      <MurBadges badges={badges} joueur={pote} sien />
       <h2>Ses chiffres ici</h2>
       <Chiffres bilan={bilan} qui="pote" />
       {histo && <><h2>Ses fléchettes</h2><HistoriqueFlechettes histo={histo} joueur={pote} /></>}

@@ -6,21 +6,22 @@ import { NouveauRecord } from './NouveauRecord.jsx'
 import { recordActuel } from './regles.js'
 import { afficherValeur } from './valeurs.js'
 
-/** « Un record de quoi ? » : chercher, choisir, ou inventer le sien. */
-export function PageRecord({ app }) {
+/** « Un record de quoi ? » : chercher, choisir, ou inventer le sien. params.depart : un temps déjà connu ({ champs, jour }), on ne montre que les records au temps. */
+export function PageRecord({ app, params }) {
   const { groupe, moi, donnees, allerA, retour } = app
   const [texte, setTexte] = useState('')
   const [creation, setCreation] = useState(false)
-  const tout = catalogue(groupe)
+  const { depart } = params
+  const tout = catalogue(groupe).filter((r) => !depart || (r.unite === 'temps' && r.sens === 'min'))
   const trouves = chercher(tout, texte)
   const nom = nommer(groupe, moi.id, 'Toi')
   const pris = trouves.map((record) => ({ record, actuel: recordActuel(donnees.historique, record.id) })).filter((x) => x.actuel)
   const libres = trouves.filter((r) => !pris.some((x) => x.record === r))
-  const choisir = (record) => allerA('marque', { record })
+  const choisir = (record) => allerA('marque', { record, depart })
 
   return (
     <div className="page page--saisie">
-      <PageTitle action={<Btn onClick={retour}>Retour</Btn>}>Un record de quoi ?</PageTitle>
+      <PageTitle action={<Btn onClick={retour}>Retour</Btn>}>{depart ? 'C’était sur quelle distance ?' : 'Un record de quoi ?'}</PageTitle>
       {creation ? (
         <NouveauRecord nomDepart={texte.trim()} categories={categories(tout)} disciplines={groupe.disciplines} onCreer={choisir} />
       ) : (

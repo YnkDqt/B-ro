@@ -31,6 +31,7 @@ import { PageObjectifs } from './objectifs/PageObjectifs.jsx'
 import { Coquille } from './pages/Coquille.jsx'
 import { PageAccueil } from './pages/PageAccueil.jsx'
 import { PageAjouter } from './pages/PageAjouter.jsx'
+import { PageGardee } from './pages/PageGardee.jsx'
 import { PageBravo } from './pages/PageBravo.jsx'
 import { PageReglages } from './reglages/PageReglages.jsx'
 import { avecCadre } from './pages/navigation.js'
@@ -171,7 +172,7 @@ function Application({ session, profil, setProfil, themeDepart }) {
     }
     const Page = PAGES_GROUPE[page]
     const app = { groupe, groupes, userId, moi, donnees, allerA, retour, recharger, changerGroupe, oublierGroupe }
-    return <Page key={`${groupe.id}-${page}-${n}`} app={app} params={params} />
+    return <PageGardee key={`${groupe.id}-${page}-${n}`} userId={userId} groupeId={groupe.id} page={page} params={params}><Page app={app} params={params} /></PageGardee>
   }
 
   return (

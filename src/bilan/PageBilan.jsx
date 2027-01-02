@@ -6,6 +6,8 @@ import { chargerMatchsAnnee } from '../noyau/base-resultats.js'
 import { messageErreur } from '../noyau/erreurs.js'
 import { coupe, premiers } from '../olympiades/calcul.js'
 import { vainqueurs as vainqueursPronos } from '../pronos/calcul.js'
+import { BoutonPartager } from '../partage/BoutonPartager.jsx'
+import { carteBilan } from '../partage/cartes.js'
 import { afficherValeur } from '../records/valeurs.js'
 import { Btn, Choix, Erreur, PageTitle } from '../ui/atomes.jsx'
 import { styleJoueur } from '../ui/couleurs.js'
@@ -72,6 +74,7 @@ export function PageBilan({ app, params }) {
               </div>
             ))}
           </div>
+          {prix.length > 0 && <BoutonPartager carte={carteBilan({ groupe, annee, prix })} />}
           {b.parJeu.length > 0 && <div><h2>Qui a gagné quoi</h2>{b.parJeu.map((j) => palmares(j.discipline_id, discipline(j.discipline_id)?.nom, j.premier.ids, s(j.premier.nb, 'victoire'), 'jeu', { id: j.discipline_id }))}</div>}
           {b.tenus.length > 0 && <div><h2>Qui a quel record</h2>{b.tenus.map((h) => palmares(h.id, discipline(h.discipline_id)?.nom, [h.joueur_id], afficherValeur(h.valeur, discipline(h.discipline_id)), 'fiche', { id: h.discipline_id }))}</div>}
           {b.duel && (

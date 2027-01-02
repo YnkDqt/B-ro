@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { proposerObjectif } from '../noyau/base-objectifs.js'
 import { messageErreur } from '../noyau/erreurs.js'
+import { useOublier, useSaisie } from '../noyau/useSaisie.js'
 import { catalogue } from '../records/catalogue.js'
 import { ChoixActivite } from '../records/ChoixActivite.jsx'
 import { recordEnBase } from '../records/recordEnBase.js'
@@ -15,9 +16,10 @@ const PALIERS = [10, 20, 30, 50].map((n) => ({ id: String(n), nom: String(n) }))
 export function PageObjectif({ app, params }) {
   const { groupe, donnees, allerA, retour, recharger } = app
   const records = catalogue(groupe)
-  const [recordId, setRecordId] = useState(params.disciplineId ?? '')
-  const [champs, setChamps] = useState({})
-  const [points, setPoints] = useState('20')
+  const oublier = useOublier()
+  const [recordId, setRecordId] = useSaisie('recordId', params.disciplineId ?? '')
+  const [champs, setChamps] = useSaisie('champs', {})
+  const [points, setPoints] = useSaisie('points', '20')
   const [erreur, setErreur] = useState(null)
   const [occupe, setOccupe] = useState(false)
   const record = records.find((r) => r.id === recordId)
@@ -35,6 +37,7 @@ export function PageObjectif({ app, params }) {
     const { erreur: err } = message ? {} : await proposerObjectif(groupe.id, id, seuil, n)
     setOccupe(false)
     if (message || err) return setErreur(message ?? messageErreur(err))
+    oublier()
     recharger()
     allerA('classement')
   }

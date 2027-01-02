@@ -8,6 +8,7 @@ import { corrigerResultat, saisirResultat } from '../noyau/base-resultats.js'
 import { finirSaisonJeu } from '../noyau/base-saisons.js'
 import { messageErreur } from '../noyau/erreurs.js'
 import { dateChoisie, dateCorrigee, erreurJour, jourLocal } from '../noyau/temps.js'
+import { useOublier, useSaisie } from '../noyau/useSaisie.js'
 import { lireTemps, tempsTape } from '../records/valeurs.js'
 import { Btn, Choix, Erreur, Field, PageTitle, Question } from '../ui/atomes.jsx'
 import { Puces } from '../ui/joueur.jsx'
@@ -45,10 +46,11 @@ export function PageMatch({ app, params }) {
   const resultat = params.corriger
   const saison = params.saison
   const jeux = tousLesJeux(groupe.disciplines, donnees.resultats)
-  const [s, setS] = useState(() => depart({ resultat, params, moi, jeux, resultats: donnees.resultats }))
-  const [nomJeu, setNomJeu] = useState('')
+  const oublier = useOublier()
+  const [s, setS] = useSaisie('s', () => depart({ resultat, params, moi, jeux, resultats: donnees.resultats }))
+  const [nomJeu, setNomJeu] = useSaisie('nomJeu', '')
   const [ajout, setAjout] = useState(false)
-  const [jour, setJour] = useState(jourLocal(resultat ? new Date(resultat.joue_le) : undefined))
+  const [jour, setJour] = useSaisie('jour', jourLocal(resultat ? new Date(resultat.joue_le) : undefined))
   const [erreur, setErreur] = useState(null)
   const [occupe, setOccupe] = useState(false)
   const maj = (champs) => { setErreur(null); setS((x) => ({ ...x, ...champs })) }
@@ -88,6 +90,7 @@ export function PageMatch({ app, params }) {
     const { data: id, erreur: err } = await (resultat ? corrigerResultat(resultat.id, camps, jeuId, dateCorrigee(jour, resultat.joue_le)) : saison ? finirSaisonJeu(saison.id, { camps, joueLe: dateChoisie(jour) }) : saisirResultat(groupe.id, jeuId, camps, dateChoisie(jour)))
     setOccupe(false)
     if (err) return setErreur(messageErreur(err))
+    oublier()
     recharger()
     allerA('bravo', bravoMatch({ resultatId: resultat?.id ?? id, camps, temps, jeu: jeu?.nom ?? nomJeu.trim(), jeuId, groupe, moiId: moi.id, revanche: resultat || saison ? undefined : revancheDe(jeuId, camps) }))
   }

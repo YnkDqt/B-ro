@@ -79,7 +79,7 @@ export function DetailResultat({ resultat: r, app, onFermer }) {
       {suivi?.lignes.length > 0 && <Btn aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}>{ouvert ? 'Cacher le déroulé' : 'Revoir le match'}</Btn>}
       {ouvert && suivi && <Deroule titre={suivi.titre} lignes={suivi.lignes} noms={nomsCamps(partie, groupe, moi.id)} />}
       {lue && !contester && <NotesPartie partieId={lue.id} app={app} />}
-      {!contester && <ApresMatch resultat={r} app={app} />}
+      {!contester && <ApresMatch resultat={r} app={app} parcours={partie?.parcours} />}
       <Erreur>{erreur}</Erreur>
       {contester ? (
         <FormulaireContester occupe={occupe} onRetour={() => setContester(false)} onEnvoyer={(motif) => agir(contesterResultat(r.id, motif))} />
