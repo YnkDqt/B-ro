@@ -1,4 +1,5 @@
 import { nommer } from '../groupes/joueurs.js'
+import { Chambrer } from '../journal/Chambrer.jsx'
 import { ajouterPhoto, retirerPhoto } from '../noyau/base-ambiance.js'
 import { effacerFichierPreuve } from '../noyau/base-records.js'
 import { useAction } from '../noyau/useAction.js'
@@ -42,6 +43,7 @@ export function ApresMatch({ resultat: r, app, variante, parcours }) {
       {r.photo_chemin && <Photo chemin={r.photo_chemin} texte="La photo de la partie" />}
       {!r.photo_chemin && !groupe.archive_le && (occupe ? <p>Envoi de la photo…</p> : <ChoixPhoto fichier={null} onChange={(f) => f && agir(envoyer(f))} aide="Pour le souvenir. Seul ton groupe la voit." />)}
       <Erreur>{erreur}</Erreur>
+      <Chambrer app={app} resultat={r} variante={variante} />
       <BoutonPartager carte={carte} variante={variante} />
       {r.photo_chemin && r.photo_par === userId && <Btn variante="lien" disabled={occupe} onClick={() => agir(retirer())}>Retirer ma photo</Btn>}
     </div>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { exercicesDe } from '../entrainement/exercices.js'
+import { joueursActifs } from '../groupes/joueurs.js'
 import { anneesDuJeu } from '../palmares/calcul.js'
 import { AnneesDuJeu } from '../palmares/AnneesDuJeu.jsx'
 import { BlocSaison } from '../saisons/BlocSaison.jsx'
@@ -12,9 +13,9 @@ import { enBref } from './fiches.js'
 import { Regles } from './Regles.jsx'
 import { ReglesMaison } from './ReglesMaison.jsx'
 
-/** Un jeu : compter en direct, noter un résultat, lire les règles. params.id : discipline ou idée ; params.champions : s'ouvre sur ses champions. */
+/** Un jeu : compter en direct, noter un résultat, lire les règles. params.id : discipline ou idée ; params.champions : s'ouvre sur ses champions ; params.cible : qui vient de me prendre le titre. */
 export function PageJeu({ app, params }) {
-  const { groupe, donnees, allerA, retour } = app
+  const { groupe, moi, donnees, allerA, retour } = app
   const [id, setId] = useState(params.id)
   const [ecrire, setEcrire] = useState(false)
   const jeu = trouverJeu(groupe.disciplines, donnees.resultats, id)
@@ -23,6 +24,7 @@ export function PageJeu({ app, params }) {
   const saison = surUneSaison(jeu)
   const temps = enTemps(jeu)
   const titre = titreDuJeu(donnees.titres, jeu.id)
+  const voleur = !groupe.archive_le && params.cible !== moi.id && joueursActifs(groupe, moi.id).find((j) => j.id === params.cible)
   const enCours = saisonDuJeu(donnees.saisons, jeu.id)
   const attente = saisonAConfirmer(donnees.saisons, jeu.id)
   const lancerSaison = () => allerA('lancerSaison', { jeu, noms: [...anneesDuJeu(donnees.annees, donnees.resultats, jeu, donnees.saisons), ...(attente ? [attente] : [])].map((a) => a.nom) })
@@ -33,6 +35,7 @@ export function PageJeu({ app, params }) {
       <PageTitle action={<Btn onClick={retour}>Retour</Btn>}>{jeu.nom}</PageTitle>
       {modele && <p className="discret">{enBref(modele)}</p>}
       {titre && <CarteTitre titre={titre} app={app} />}
+      {voleur && <Btn variante="primaire" onClick={() => allerA('defi', { cible: voleur.id, quoi: jeu.id })}>Revanche contre {voleur.nom}</Btn>}
       <div className="pile">
         {enCours && saison && <BlocSaison saison={enCours} jeu={jeu} app={app} />}
         {saison && !enCours && (
@@ -42,7 +45,7 @@ export function PageJeu({ app, params }) {
             <p className="discret">Vous jouez là-bas, le résultat reste ici. Lancée, la saison s’affiche dans « En cours » ; à la fin, son classement compte comme un match.</p>
           </>
         )}
-        {!saison && <Btn variante="primaire" onClick={() => allerA('compter', { jeu: jeu.id })}>{temps ? 'Lancer le chrono' : 'Compter les points'}</Btn>}
+        {!saison && <Btn variante={voleur ? 'secondaire' : 'primaire'} onClick={() => allerA('compter', { jeu: jeu.id })}>{temps ? 'Lancer le chrono' : 'Compter les points'}</Btn>}
         {jeuxAnimables([jeu]).length > 0 && <Btn variante="primaire" onClick={() => allerA('animer', { jeu: jeu.id })}>Animer : questions et réponses dans l’app</Btn>}
         <div className="rangee">
           {!saison && <Btn className="plein" onClick={() => allerA('match', { jeu: jeu.id })}>Noter un résultat</Btn>}

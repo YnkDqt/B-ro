@@ -37,6 +37,7 @@ import { PageReglages } from './reglages/PageReglages.jsx'
 import { avecCadre } from './pages/navigation.js'
 import { useActions } from './pages/useActions.js'
 import { useDonnees } from './pages/useDonnees.js'
+import { useLien } from './pages/useLien.js'
 import { usePage } from './pages/usePage.js'
 import { PagePari } from './paris/PagePari.jsx'
 import { PageGages } from './paris/PageGages.jsx'
@@ -147,6 +148,7 @@ function Application({ session, profil, setProfil, themeDepart }) {
     if (!r.erreur) { majProfil({ groupe_courant: id }); recharger() }
     return r
   }
+  useLien({ groupes, groupe, changerGroupe, allerA })
   const oublierGroupe = () => majProfil({ groupe_courant: null })
 
   function contenu() {
@@ -172,7 +174,7 @@ function Application({ session, profil, setProfil, themeDepart }) {
     }
     const Page = PAGES_GROUPE[page]
     const app = { groupe, groupes, userId, moi, donnees, allerA, retour, recharger, changerGroupe, oublierGroupe }
-    return <PageGardee key={`${groupe.id}-${page}-${n}`} userId={userId} groupeId={groupe.id} page={page} params={params}><Page app={app} params={params} /></PageGardee>
+    return <PageGardee key={`${groupe.id}-${page}-${n}-${params.ouvrir?.id ?? params.id ?? ''}`} userId={userId} groupeId={groupe.id} page={page} params={params}><Page app={app} params={params} /></PageGardee>
   }
 
   return (

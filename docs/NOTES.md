@@ -1,6 +1,6 @@
 # B/ro : état actuel
 
-_Mis à jour : 02/01/2027, revue globale, lots A, B et C (SQL 21), solo et paris longs (SQL 22), durée de saison (SQL 23), dates et auteurs (SQL 24), garder pour soi (SQL 25), paris entre quelques-uns et jeux en ligne (SQL 26), courses, concours et olympiades (SQL 27), concours avec un animateur (SQL 28), pronos foot (SQL 29), années passées (SQL 30), saisons en cours (SQL 31), saisie gardée, images et badges (sans SQL)._
+_Mis à jour : 02/01/2027, revue globale, lots A, B et C (SQL 21), solo et paris longs (SQL 22), durée de saison (SQL 23), dates et auteurs (SQL 24), garder pour soi (SQL 25), paris entre quelques-uns et jeux en ligne (SQL 26), courses, concours et olympiades (SQL 27), concours avec un animateur (SQL 28), pronos foot (SQL 29), années passées (SQL 30), saisons en cours (SQL 31), saisie gardée, images et badges (sans SQL), chambrage et revanche (SQL 32)._
 
 ## Fait
 - V1 du 05/12 : comptes, groupes, matchs confirmés, Elo en base, records avec preuve privée, soirées, défis, paris, gages, notifications push (vérifiées sur Android), export et suppression de compte.
@@ -39,12 +39,13 @@ _Mis à jour : 02/01/2027, revue globale, lots A, B et C (SQL 21), solo et paris
 - **Saisie gardée (02/01/2027)**, sans SQL : `noyau/brouillon.js`. Ce qui est tapé dans un formulaire revient après une app fermée ou une coupure (24 h, sur ce téléphone), sauf la photo ; les points d'une partie aussi. L'app elle-même ne s'ouvre pas sans réseau.
 - **Course vers records (02/01/2027)**, sans SQL : après une course, un bouton met son temps dans ses records, déjà rempli.
 - **Images et badges (02/01/2027)**, sans SQL : image à partager aussi en fin de saison, d'olympiade, de pronos, pour une année passée et le bilan ; `src/badges`, 17 badges à paliers calculés depuis les données, sur « Moi » et chez un pote.
-- SQL 01 à 31 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
+- **Chambrage et revanche (02/01/2027)**, SQL 32 : qui perd un record ou un titre de champion reçoit une notification avec « Revanche » (`push_record_perdu`, `push_titre_perdu`) ; une notification peut mener à une page (`notifications.lien`, `pages/lien.js`) ; « Chambrer » sur un match ou une marque (`mots`, 5 par jour au même endroit, effaçable par l'auteur, la personne visée et qui a créé le groupe), visible dans le journal.
+- SQL 01 à 32 + `99_tests_rls.sql` verts sur Postgres 16 local. App parcourue avec plusieurs comptes d'essai contre cette base (390 et 1200 px, sombre et clair).
 - Vercel : https://b-ro-psi.vercel.app (`dev` = production tant que `main` n'existe pas).
 
 ## En attente côté Ynk
-- SQL 01 à 31 et 99 collés, « tout est vert », tout est en ligne jusqu'à la PR 31 (revenir où on était). Pronos 26/27 repris par un fichier SQL privé, hors dépôt.
-- À essayer en vrai : l'envoi de l'image sur WhatsApp depuis un téléphone, et la photo prise avec l'appareil.
+- SQL 01 à 31 collés. SQL 32, 99 et la nouvelle version de la fonction `notifier` : à coller avant la mise en ligne du chambrage. Pronos 26/27 repris par un fichier SQL privé, hors dépôt.
+- À essayer en vrai : l'envoi de l'image sur WhatsApp depuis un téléphone, la photo prise avec l'appareil, et le bouton « Revanche » d'une notification.
 
 ## Points d'attention
 - Une marque perso est une performance notée dans un groupe. Sans photo elle ne prend pas le record du groupe ; refusée par le groupe elle reste un record perso (mais n'avance pas un objectif de l'année, calculé en base) ; effacée du groupe elle disparaît de « Moi » (confirmation demandée). La ligne reste en base (`statut = 'annule'`).

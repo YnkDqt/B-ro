@@ -1,6 +1,6 @@
 -- 99_tests_rls.sql : vérifie les droits et les règles. Tout se passe dans une transaction annulée à la fin :
--- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 31).
--- À jouer après 01 à 31. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
+-- rien n'est conservé. Joué d'abord sur Postgres local, puis collable dans Supabase > SQL Editor (après 01 à 32).
+-- À jouer après 01 à 32. Supabase interdit d'effacer un fichier en SQL : la suppression des preuves
 -- (API Storage, propriétaire seulement) se vérifie dans l'app, pas ici.
 -- Succès : une ligne « Tests RLS : tout est vert » (le SQL Editor n'affiche que le dernier résultat).
 -- Échec : une erreur « ÉCHEC … » qui nomme le test.
@@ -2331,6 +2331,144 @@ do $$ begin
   perform public.supprimer_saison_jeu(public.enregistrer_saison_jeu(current_setting('test.ad')::uuid, null, '27/28', array[current_setting('test.pm'), current_setting('test.pl')]::uuid[], null, false));
 end $$;
 reset role;
+
+-- ===== 32 : record et titre perdus, chambrer =====
+-- P (compte neuf) et M jouent dans un groupe neuf ; E reste dehors. P et M ont activé les notifications.
+reset role;
+insert into auth.users (id, email, aud, role) values ('00000000-0000-0000-0000-0000000000f2', 'f2@test.invalid', 'authenticated', 'authenticated');
+insert into public.abonnements_push (endpoint, user_id, p256dh, auth) values
+  ('https://push.invalid/32p', '00000000-0000-0000-0000-0000000000f2', 'k', 'a'), ('https://push.invalid/32m', '00000000-0000-0000-0000-00000000000b', 'k', 'a');
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000f2","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid; d uuid;
+begin
+  g := public.creer_groupe('Chambrage');
+  perform set_config('test.cg', g::text, true);
+  perform set_config('test.ccode', public.creer_invitation(g), true);
+  insert into public.disciplines (groupe_id, nom, mode, unite) values (g, 'Chambre 5 km', 'performance', 'temps') returning id into d;
+  perform set_config('test.cd', d::text, true);
+  perform set_config('test.cj', (select id::text from public.disciplines where groupe_id = g and nom = 'Babyfoot'), true);
+  perform set_config('test.cp', public.mon_joueur(g)::text, true);
+  insert into storage.objects (bucket_id, name, owner, owner_id) values ('preuves', g || '/32p.jpg', auth.uid(), auth.uid()::text);
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid := current_setting('test.cg')::uuid; p uuid := current_setting('test.cp')::uuid; r uuid;
+begin
+  perform public.rejoindre_groupe(current_setting('test.ccode'), true);
+  perform set_config('test.cm', public.mon_joueur(g)::text, true);
+  insert into storage.objects (bucket_id, name, owner, owner_id) values ('preuves', g || '/32m.jpg', auth.uid(), auth.uid()::text);
+  -- M gagne le premier titre et prend le premier record : personne n'a rien perdu.
+  perform set_config('test.cr1', public.saisir_resultat(g, current_setting('test.cj')::uuid, jsonb_build_array(
+    jsonb_build_object('rang', 1, 'joueurs', jsonb_build_array(public.mon_joueur(g))), jsonb_build_object('rang', 2, 'joueurs', jsonb_build_array(p))), now() - interval '2 hours')::text, true);
+  perform set_config('test.cp1', public.saisir_performance(g, current_setting('test.cd')::uuid, public.mon_joueur(g), 1500, null, g || '/32m.jpg')::text, true);
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000f2","role":"authenticated"}', true); end $$;
+do $$
+declare g uuid := current_setting('test.cg')::uuid; m uuid := current_setting('test.cm')::uuid;
+begin
+  perform public.confirmer_resultat(current_setting('test.cr1')::uuid);
+  perform public.confirmer_performance(current_setting('test.cp1')::uuid);
+  perform set_config('test.cr2', public.saisir_resultat(g, current_setting('test.cj')::uuid, jsonb_build_array(
+    jsonb_build_object('rang', 1, 'joueurs', jsonb_build_array(public.mon_joueur(g))), jsonb_build_object('rang', 2, 'joueurs', jsonb_build_array(m))), now() - interval '1 hour')::text, true);
+  perform set_config('test.cp2', public.saisir_performance(g, current_setting('test.cd')::uuid, public.mon_joueur(g), 1400, null, g || '/32p.jpg')::text, true);
+end $$;
+set constraints all immediate;
+set constraints all deferred;
+reset role;
+do $$ begin
+  if exists (select 1 from public.notifications where titre like 'Ton %' and lien like '/?groupe=' || current_setting('test.cg') || '&%') then raise exception 'ÉCHEC perdu_trop_tot'; end if;
+  -- Tout se passe dans la même transaction : la première marque est vieillie pour garder l'ordre des saisies.
+  update public.performances set saisi_le = saisi_le - interval '1 hour' where id = current_setting('test.cp1')::uuid;
+end $$;
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$ begin
+  perform public.confirmer_resultat(current_setting('test.cr2')::uuid);
+  perform public.confirmer_performance(current_setting('test.cp2')::uuid);
+  if (select joueurs from public.titres(current_setting('test.cg')::uuid)) is distinct from array[current_setting('test.cp')::uuid] then raise exception 'ÉCHEC titre_wrapper'; end if;
+end $$;
+set constraints all immediate;
+set constraints all deferred;
+reset role;
+do $$ begin
+  if (select string_agg(titre || ' ' || right(user_id::text, 1) || ' ' || (lien like '/?groupe=' || current_setting('test.cg') || '&page=%&cible=' || current_setting('test.cp')), ',' order by titre)
+      from public.notifications where titre like 'Ton %' and lien like '/?groupe=' || current_setting('test.cg') || '&%') is distinct from 'Ton record est tombé b true,Ton titre est tombé b true' then
+    raise exception 'ÉCHEC perdu : %', (select string_agg(titre || ' ' || user_id || ' ' || coalesce(lien, '-'), ',') from public.notifications where titre like 'Ton %' and lien like '/?groupe=' || current_setting('test.cg') || '&%');
+  end if;
+  delete from public.notifications where lien like '/?groupe=' || current_setting('test.cg') || '&%';
+end $$;
+-- M chambre sur le match et sur la marque de P ; cinq par jour au même endroit, rien en direct.
+set local role authenticated;
+do $$
+declare i int; q text;
+begin
+  for i in 1..5 loop perform public.chambrer('match', current_setting('test.cr2')::uuid, ' Chance ' || i || ' '); end loop;
+  perform public.chambrer('marque', current_setting('test.cp2')::uuid, 'Vent dans le dos');
+  foreach q in array array[
+    format('select public.chambrer(''match'', %L, ''Encore'')|trop_de_mots', current_setting('test.cr2')),
+    format('select public.chambrer(''marque'', %L, '' x '')|mot_invalide', current_setting('test.cp2')),
+    format('select public.chambrer(''marque'', %L, ''Perdu'')|mot_sans_sujet', current_setting('test.cr2')),
+    format('select public.chambrer(''autre'', %L, ''Perdu'')|mot_sans_sujet', current_setting('test.cr2'))] loop
+    begin
+      execute split_part(q, '|', 1);
+      raise exception 'ÉCHEC chambrer : %', q;
+    exception when raise_exception then if sqlerrm <> split_part(q, '|', 2) then raise; end if; end;
+  end loop;
+  begin
+    insert into public.mots (groupe_id, resultat_id, auteur, texte) values (current_setting('test.cg')::uuid, current_setting('test.cr2')::uuid, auth.uid(), 'Direct');
+    raise exception 'ÉCHEC chambrer_direct';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+do $$ begin
+  if (select count(*) filter (where user_id = '00000000-0000-0000-0000-0000000000f2') || '/' || count(*) from public.notifications where titre like 'Ça chambre%' and lien like '/?groupe=' || current_setting('test.cg') || '&%') <> '6/6' then raise exception 'ÉCHEC chambrer_notifie'; end if;
+end $$;
+set local role authenticated;
+-- E ne lit, n'écrit et n'efface rien.
+do $$ begin perform set_config('test.cmot', (select id::text from public.mots where performance_id = current_setting('test.cp2')::uuid), true);
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated"}', true); end $$;
+do $$ begin
+  if exists (select 1 from public.mots where groupe_id = current_setting('test.cg')::uuid) then raise exception 'ÉCHEC mots_etranger'; end if;
+  begin
+    perform public.chambrer('match', current_setting('test.cr2')::uuid, 'Dehors');
+    raise exception 'ÉCHEC chambrer_etranger';
+  exception when raise_exception then if sqlerrm <> 'mot_sans_sujet' then raise; end if; end;
+  begin
+    perform public.effacer_mot(current_setting('test.cmot')::uuid);
+    raise exception 'ÉCHEC effacer_etranger';
+  exception when raise_exception then if sqlerrm <> 'mot_refuse' then raise; end if; end;
+end $$;
+-- P, visé, lit tout et efface. Il répond ; M, présent dans la conversation, est prévenu. M n'efface pas le mot de P sur la marque de P.
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000f2","role":"authenticated"}', true); end $$;
+do $$ begin
+  if (select count(*) from public.mots where groupe_id = current_setting('test.cg')::uuid) <> 6 then raise exception 'ÉCHEC mots_lus'; end if;
+  perform public.chambrer('marque', current_setting('test.cp2')::uuid, 'Viens la chercher');
+  perform set_config('test.cmot2', (select id::text from public.mots where texte = 'Viens la chercher'), true);
+  perform public.effacer_mot(current_setting('test.cmot')::uuid);
+end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true); end $$;
+do $$ begin
+  begin
+    perform public.effacer_mot(current_setting('test.cmot2')::uuid);
+    raise exception 'ÉCHEC effacer_pas_vise';
+  exception when raise_exception then if sqlerrm <> 'mot_refuse' then raise; end if; end;
+  begin
+    perform public.notifier_vers(array[auth.uid()], 'x', 'x', '/?x');
+    raise exception 'ÉCHEC notifier_vers_ouvert';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+do $$ begin
+  if not exists (select 1 from public.notifications where titre like 'Ça chambre%' and user_id = '00000000-0000-0000-0000-00000000000b' and lien like '%&page=journal&genre=marque&id=' || current_setting('test.cp2')) then raise exception 'ÉCHEC chambrer_reponse'; end if;
+  -- Gardée pour soi, une marque cache ses mots aux autres.
+  update public.performances set statut = 'conteste', perso = true where id = current_setting('test.cp2')::uuid;
+end $$;
+set local role authenticated;
+do $$ begin
+  if exists (select 1 from public.mots where performance_id = current_setting('test.cp2')::uuid) then raise exception 'ÉCHEC mots_perso'; end if;
+end $$;
 
 -- ===== Anonyme =====
 reset role;

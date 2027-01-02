@@ -16,7 +16,7 @@ import { Puces } from '../ui/joueur.jsx'
 
 const BANDE = { id: 'bande', nom: 'Toute la bande' }
 
-/** « Je défie » : qui, à quoi (un match, ou une marque à battre), avec un gage si on veut. params.cible facultatif. */
+/** « Je défie » : qui, à quoi (un match, ou une marque à battre), avec un gage si on veut. params.cible et params.quoi (jeu ou record) facultatifs. */
 export function PageDefi({ app, params }) {
   const { groupe, moi, donnees, allerA, retour, recharger } = app
   const jeux = tousLesJeux(groupe.disciplines, donnees.resultats)
@@ -24,7 +24,7 @@ export function PageDefi({ app, params }) {
   const cibles = joueursActifs(groupe, moi.id).filter((j) => j.id !== moi.id)
   const oublier = useOublier()
   const [cibleId, setCibleId] = useSaisie('cibleId', params.cible ?? null)
-  const [quoiId, setQuoiId] = useSaisie('quoiId', '')
+  const [quoiId, setQuoiId] = useSaisie('quoiId', params.quoi ?? '')
   const [champs, setChamps] = useSaisie('champs', {})
   const [delai, setDelai] = useSaisie('delai', 'semaine')
   const [gage, setGage] = useSaisie('gage', '')

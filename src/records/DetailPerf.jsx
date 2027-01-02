@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { nommer } from '../groupes/joueurs.js'
+import { Chambrer } from '../journal/Chambrer.jsx'
 import { ajouterPreuve, annulerPerformance, confirmerPerformance, contesterPerformance, daterPerformance, effacerFichierPreuve, garderPourMoi, retirerPreuve } from '../noyau/base-records.js'
 import { dateCourte } from '../noyau/temps.js'
 import { useAction } from '../noyau/useAction.js'
@@ -75,6 +76,7 @@ export function DetailPerf({ perf: p, app, onFermer }) {
           {droits.peutConfirmer && <Btn variante="primaire" disabled={occupe} onClick={() => agir(confirmerPerformance(p.id))}>Oui, c’est vrai</Btn>}
           {droits.peutConfirmer && <Btn onClick={() => setContester(true)}>Non, à revoir</Btn>}
           {droits.peutGarder && <Btn disabled={occupe} onClick={() => agir(garderPourMoi(p.id))}>Garder pour moi</Btn>}
+          <Chambrer app={app} perf={p} />
           {carte && <Btn onClick={() => setPartage(true)}>Partager en image</Btn>}
           <Btn onClick={onFermer}>Fermer</Btn>
           {droits.peutDater && !groupe.archive_le && <Btn variante="lien" onClick={() => setDater(true)}>Changer la date</Btn>}
