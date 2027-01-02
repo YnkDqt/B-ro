@@ -13,7 +13,7 @@ const partiesFinies = () => supabase.from('parties').select('resultat_id, etat')
 export async function chargerMoi(userId) {
   const [joueurs, disciplines, resultats, parties] = await Promise.all([
     supabase.from('v_joueurs').select('id, groupe_id, user_id, nom, invite'),
-    supabase.from('disciplines').select('id, groupe_id, nom, mode, unite, sens, categorie, suffixe'),
+    supabase.from('disciplines').select('id, groupe_id, nom, mode, unite, sens, categorie, suffixe, modele'),
     supabase.from('resultats').select(MATCH)
       .eq('statut', 'confirme').order('joue_le', { ascending: false }).limit(TOUT),
     partiesFinies(),

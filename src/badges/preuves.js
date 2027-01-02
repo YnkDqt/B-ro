@@ -1,0 +1,106 @@
+// Ce qui a fait gagner chaque badge : les matchs, marques et trophées comptés, et quand chaque palier est tombé. Pur et testé.
+import { enumerer } from '../groupes/joueurs.js'
+import { enTemps } from '../jeux/catalogue.js'
+import { mesMatchs } from '../moi/bilan.js'
+import { jourLocal } from '../noyau/temps.js'
+import { cleNom } from '../records/catalogue.js'
+import { afficherValeur } from '../records/valeurs.js'
+import { texteScore } from '../resultats/phrases.js'
+import { texteRang } from '../resultats/places.js'
+
+const HEURE_FIN_NUIT = 5
+const FOULE = 4
+
+const parDate = (a, b) => new Date(a.le) - new Date(b.le)
+
+/** Chaque chose ajoute n (1 par défaut) ; jalons : ce qu'on avait atteint, et quand. */
+function cumuler(liste) {
+  let total = 0
+  const jalons = liste.map((x) => { total += x.n ?? 1; return { n: total, le: x.le } })
+  return { nb: total, liste, jalons }
+}
+
+/** La plus longue suite de matchs qui passent le test. */
+function suiteDe(matchs, test) {
+  let [suite, belle, jalons] = [[], [], []]
+  for (const m of matchs) {
+    suite = test(m) ? [...suite, m.item] : []
+    if (suite.length > belle.length) { belle = suite; jalons = [...jalons, { n: suite.length, le: m.item.le }] }
+  }
+  return { nb: belle.length, liste: belle, jalons }
+}
+
+/** Le paquet le plus gros. paires : [clé, chose], dans l'ordre → avec sa clé. */
+function plusGros(paires) {
+  const paquets = new Map()
+  let gros = { nb: 0, liste: [], jalons: [], cle: null }
+  for (const [cle, item] of paires) {
+    const liste = [...(paquets.get(cle) ?? []), item]
+    paquets.set(cle, liste)
+    if (liste.length > gros.nb) gros = { nb: liste.length, liste, jalons: [...gros.jalons, { n: liste.length, le: item.le }], cle }
+  }
+  return gros
+}
+
+/** « Gagné 10 à 7 contre Momo », « 3e sur 5 ». */
+function raconter({ camps, mien, gagne }, nom, temps) {
+  if (camps.length > 2) return `${texteRang(mien.rang, camps.filter((c) => c.rang === mien.rang).length > 1)} sur ${camps.length}`
+  const autre = camps.find((c) => c !== mien)
+  const contre = `contre ${enumerer(autre.joueurs.map(nom))}`
+  if (mien.rang === autre.rang) return `Égalité ${contre}`
+  const score = gagne ? texteScore(mien.score, autre.score, temps) : texteScore(autre.score, mien.score, temps)
+  return [gagne ? 'Gagné' : 'Perdu', score, contre].filter(Boolean).join(' ')
+}
+
+/**
+ * { [badge]: { nb, liste, jalons, avec } }. nb : ce que le badge compte ; liste : [{ cle, le, titre, texte, n, match ou vers, groupeId }], de la plus ancienne à la plus récente ; jalons : [{ n, le }] ; avec : la personne visée, s'il y en a une.
+ * joueurs, disciplines, resultats, estSoi : comme pour chiffres() (moi/bilan.js) ; persos : recordsPerso() ; histo : historiqueFlechettes() ou null ;
+ * groupe : { titres, saisons, olympiades }, ce qui a été gagné dans le groupe ouvert (gagnes.js).
+ */
+export function preuves({ joueurs, disciplines, resultats, estSoi, persos, histo, groupe }) {
+  const parId = new Map(joueurs.map((j) => [j.id, j.nom]))
+  const nom = (id) => parId.get(id) ?? 'Quelqu’un'
+  const matchs = mesMatchs({ joueurs, resultats, estSoi }).map((m) => {
+    const jeu = disciplines.find((d) => d.id === m.r.discipline_id)
+    return { ...m, jeu, item: { cle: m.r.id, le: m.r.joue_le, titre: jeu?.nom ?? 'Match', texte: raconter(m, nom, enTemps(jeu)), match: m.r.id, groupeId: jeu?.groupe_id } }
+  })
+  const garder = (test) => cumuler(matchs.filter(test).map((m) => m.item))
+  const perdu = ({ camps, mien, gagne }) => !gagne && camps.some((c) => c.rang < mien.rang)
+
+  const revanches = []
+  const battuPar = new Map()
+  for (const { rivaux, item } of matchs) {
+    const n = rivaux.filter(({ cle, battu }) => battu && battuPar.get(cle)).length
+    for (const { cle, battu } of rivaux) battuPar.set(cle, !battu)
+    if (n) revanches.push({ ...item, n })
+  }
+  const jeux = new Map()
+  for (const { jeu, item } of matchs) if (jeu && !jeux.has(cleNom(jeu.nom))) jeux.set(cleNom(jeu.nom), item)
+
+  const marque = (record, p, texte) => ({ cle: p.id, le: p.realise_le, titre: record.nom, texte: [afficherValeur(p.valeur, record), texte].filter(Boolean).join(', '), vers: ['fiche', { id: p.discipline_id }], groupeId: p.groupe_id })
+  const marques = (choisir) => cumuler(persos.flatMap((p) => choisir(p).map(([perf, texte]) => marque(p.record, perf, texte))).sort(parDate))
+  const bourreau = plusGros(matchs.flatMap((m) => (m.gagne ? m.rivaux.map((x) => [x.cle, m.item]) : [])))
+  const victime = matchs.flatMap((m) => m.rivaux).findLast((x) => x.cle === bourreau.cle)?.nom
+  const parMatch = new Map(matchs.map((m) => [m.item.cle, m.item]))
+  const centQuatreVingts = (histo?.matchs ?? []).filter((m) => m.max > 0).map((m) => ({ ...parMatch.get(m.id), cle: m.id, le: m.le, n: m.max }))
+
+  return {
+    partant: garder(() => true),
+    gagnant: garder((m) => m.gagne),
+    feu: suiteDe(matchs, (m) => m.gagne),
+    revanche: cumuler(revanches),
+    bourreau: { ...bourreau, avec: victime },
+    curieux: cumuler([...jeux.values()]),
+    journee: plusGros(matchs.map((m) => [jourLocal(new Date(m.r.joue_le)), m.item])),
+    nuit: garder(({ r }) => new Date(r.joue_le).getHours() < HEURE_FIN_NUIT),
+    records: marques((p) => [[p.progression[0]]]),
+    progres: marques((p) => p.progression.slice(1).map((x, i) => [x, `au lieu de ${afficherValeur(p.progression[i].valeur, p.record)}`])),
+    photo: marques((p) => p.essais.filter((e) => e.preuve_chemin).map((e) => [e])),
+    max: cumuler(centQuatreVingts),
+    titres: cumuler(groupe.titres),
+    saisons: cumuler(groupe.saisons),
+    olympien: cumuler(groupe.olympiades),
+    perdant: suiteDe(matchs, perdu),
+    lanterne: garder((m) => m.camps.length >= FOULE && perdu(m) && m.mien.rang === Math.max(...m.camps.map((c) => c.rang))),
+  }
+}

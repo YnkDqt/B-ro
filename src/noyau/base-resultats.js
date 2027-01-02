@@ -5,6 +5,12 @@ export const RECENTS = 50
 const TOUT = 1000
 export const CHAMPS_RESULTAT = 'id, discipline_id, statut, saisi_par, saisi_le, joue_le, motif, conteste_par, auto, photo_chemin, photo_par, enjeu, camps (numero, rang, score, camp_joueurs (joueur_id))'
 
+/** Un seul match, pour l'ouvrir quand il est trop ancien pour être déjà chargé ; null s'il n'est plus là. */
+export async function chargerResultat(id) {
+  const { data, error } = await supabase.from('resultats').select(CHAMPS_RESULTAT).eq('id', id).neq('statut', 'annule').maybeSingle()
+  return { resultat: data, erreur: error }
+}
+
 /** Derniers résultats non annulés du groupe, avec camps et variations Elo. tout : les 1000 derniers, pour chercher dans le journal. */
 export async function chargerResultats(groupeId, tout = false) {
   const { data, error } = await supabase.from('resultats')

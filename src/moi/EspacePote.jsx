@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { murBadges, valeurs } from '../badges/badges.js'
+import { murBadges } from '../badges/badges.js'
 import { gagnesDansGroupe } from '../badges/gagnes.js'
 import { MurBadges } from '../badges/MurBadges.jsx'
+import { preuves } from '../badges/preuves.js'
 import { chargerPote } from '../noyau/base-moi.js'
 import { messageErreur } from '../noyau/erreurs.js'
 import { dateCourte } from '../noyau/temps.js'
@@ -33,7 +34,7 @@ export function EspacePote({ pote, app }) {
     const source = { joueurs: groupe.joueurs, disciplines: groupe.disciplines, resultats: lu.resultats, estSoi: (j) => j.id === pote.id }
     const siens = recordsPerso({ disciplines: groupe.disciplines, performances: lu.performances.filter((p) => p.statut !== 'conteste'), userId: pote.user_id })
     const flechettes = historiqueFlechettes({ ...lu, ids: new Set([pote.id]) })
-    return { bilan: chiffres(source), persos: siens, histo: flechettes, badges: murBadges(valeurs({ ...source, persos: siens, histo: flechettes, groupe: gagnesDansGroupe({ groupe, donnees, joueurId: pote.id }) })) }
+    return { bilan: chiffres(source), persos: siens, histo: flechettes, badges: murBadges(preuves({ ...source, persos: siens, histo: flechettes, groupe: gagnesDansGroupe({ groupe, donnees, joueurId: pote.id }) })) }
   }, [lu, groupe, donnees, pote])
   if (lu?.erreur) return <Erreur>{messageErreur(lu.erreur)}</Erreur>
   if (!bilan) return null
@@ -70,7 +71,7 @@ export function EspacePote({ pote, app }) {
         </>
       )}
       <h2>Ses badges</h2>
-      <MurBadges badges={badges} joueur={pote} sien />
+      <MurBadges app={app} badges={badges} joueur={pote} sien />
       <h2>Ses chiffres ici</h2>
       <Chiffres bilan={bilan} qui="pote" />
       {histo && <><h2>Ses fléchettes</h2><HistoriqueFlechettes histo={histo} joueur={pote} /></>}
